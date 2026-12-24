@@ -74,7 +74,8 @@ local function only_numbers(s)
   return n > 1 or reference
 end
 
--- A cross-reference is raw Word code by now; its runs need the style themselves
+-- A cross-reference is raw Word code by now, alone or, from officedown 0.4.3 on,
+-- in a link; its runs need the style themselves
 local function shade_raw(el)
   return pandoc.RawInline(el.format,
     (el.text:gsub("<w:rPr/>", '<w:rPr><w:rStyle w:val="Placeholder"/></w:rPr>')))
@@ -116,6 +117,8 @@ local function mark_placeholders(inlines)
           parts:insert(pandoc.Str(text))
         elseif queue[j].t == "RawInline" then
           parts:insert(shade_raw(queue[j]))
+        elseif queue[j].t == "Link" then
+          parts:insert(queue[j]:walk({ RawInline = shade_raw }))
         else
           parts:insert(queue[j])
         end

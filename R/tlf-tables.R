@@ -566,8 +566,8 @@ finish_header <- function(ft) {
 #' read_study(example_study())
 #' tlf_effect(notes = "Analysis of covariance with treatment, centre and baseline.")
 #' # An odds ratio from another program
-#' tlf_effect(contrasts = data.frame(arm = "Product X", estimate = 2.1, lower = 1.2, upper = 3.7, p = 0.01),
-#'            ratio = TRUE)
+#' odds <- data.frame(arm = "Product X", estimate = 2.1, lower = 1.2, upper = 3.7, p = 0.01)
+#' tlf_effect(contrasts = odds, ratio = TRUE)
 tlf_effect <- function(means = NULL, contrasts = NULL, digits = 2, ratio = FALSE,
                        level = 0.95, test = TRUE, notes = NULL, study = current_study()) {
   if (is_single(study)) stop2("A single-arm trial has no control to compare with. See tlf_response() and tlf_survival().")
