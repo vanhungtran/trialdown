@@ -1,5 +1,8 @@
 url: https://vanhungtran.github.io/trialdown
 
+# Only the HTML pages, no text copy of each page
+llm-docs: false
+
 template:
   bootstrap: 5
   bootswatch: flatly
