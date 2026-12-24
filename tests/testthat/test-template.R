@@ -148,8 +148,11 @@ test_that("the finished example is a trial of its own", {
   for (design in c(designs, "single_arm")) {
     dir <- file.path(withr::local_tempdir(), "example")
     expect_message(create_trial(dir, design, style = "teal", example = TRUE), "finished example of an invented trial")
+    code <- example_code(design)
+    expect_true("simulate-data.R" %in% code)
+    expect_false(anyNA(purpose_of(code)))
     expect_setequal(list.files(dir), c("study.yml", "schedule.csv", "references.bib", "protocol.Rmd", "sap.Rmd", "report.Rmd",
-                                       "simulate-data.R", "example.Rproj"))
+                                       code, "example.Rproj"))
     study <- read_study(file.path(dir, "study.yml"))
     expect_identical(study$design, design)
     expect_identical(study$style, "teal")
@@ -158,7 +161,7 @@ test_that("the finished example is a trial of its own", {
     expect_error(create_trial(dir, design, example = TRUE), "Not overwriting")
     dir <- file.path(withr::local_tempdir(), "tables")
     suppressMessages(use_report(dir, "tables", design = design, example = TRUE))
-    expect_setequal(list.files(dir), c("study.yml", "schedule.csv", "references.bib", "report.Rmd", "simulate-data.R", "tables.Rproj"))
+    expect_setequal(list.files(dir), c("study.yml", "schedule.csv", "references.bib", "report.Rmd", code, "tables.Rproj"))
     expect_identical(read_study(file.path(dir, "study.yml"))$documents$report$title, "Statistical Report")
     # Another document of the same example
     suppressMessages(use_sap(dir, example = TRUE))

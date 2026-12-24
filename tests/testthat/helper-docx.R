@@ -257,3 +257,43 @@ heading_numbers <- function(body) {
 
 # Words of a comparison between arms, which a single-arm trial does not have
 single_arm_words <- "[Rr]andomisation list|[Cc]ontrol group (is|was)|per arm|[Vv]ehicle|[Pp]lacebo|[Uu]nblinded"
+
+# The finished example of a design: nothing is open, nothing is without an explanation,
+# and the numbers and references are right
+expect_finished_example <- function(design, documents = c("protocol", "sap", "report"), report = "csr", env = parent.frame()) {
+  dir <- withr::local_tempdir(.local_envir = env)
+  suppressMessages(create_trial(dir, design, documents = documents, report = report, example = TRUE))
+  info <- paste(design, report)
+  testthat::expect_identical(check_placeholders(dir)$text, character(), info = info)
+  testthat::expect_identical(check_study(file.path(dir, "study.yml"))$message, character(), info = info)
+
+  # Without the header or an argument that asks for it, no guidance is there to print
+  testthat::expect_no_warning(said <- testthat::capture_messages(files <- render_trial(dir)))
+  testthat::expect_no_match(said, "from the code")
+  testthat::expect_no_match(said, "Without an explanation")
+  testthat::expect_identical(sum(grepl("No placeholder left", said)), length(documents), info = info)
+
+  study <- read_study(file.path(dir, "study.yml"))
+  docs <- setNames(lapply(files, read_word), documents)
+  for (doc in documents) {
+    x <- docs[[doc]]
+    here <- paste(info, doc)
+    text <- expect_sound_word(x)
+    testthat::expect_no_match(text, "\\[[^]]*[A-Za-z][^]]*\\]", info = here)
+    # A citation without an entry in references.bib is printed as (key?)
+    testthat::expect_no_match(text, "[A-Za-z0-9]\\?[);]", info = here)
+    testthat::expect_length(w_find(x$body, "//w:p[w:pPr/w:pStyle/@w:val = 'Guidance'] | //w:r[w:rPr/w:rStyle/@w:val = 'Placeholder']"), 0)
+    # Shells of tables have xx, the report has numbers
+    if (doc == "report") testthat::expect_no_match(text, "\\bxx(\\.x+)?\\b", info = here)
+    heads <- paste(unlist(lapply(x$heads, function(h) w_text(w_find(h, "//w:p")))), collapse = " ")
+    own <- document_info(doc, study)
+    for (k in c(study$id, own$version, own$date, own$status)) testthat::expect_match(heads, k, fixed = TRUE, info = here)
+    testthat::expect_match(own$status, "invented example", info = here)
+    # Tables, figures and references
+    caption <- w_text(w_find(x$body, "//w:p[w:pPr/w:pStyle[@w:val = 'TableCaption' or @w:val = 'ImageCaption']]"))
+    testthat::expect_gt(sum(startsWith(caption, "Table ")), 5)
+    testthat::expect_gt(sum(startsWith(caption, "Figure ")), 0)
+    testthat::expect_gt(length(w_find(x$body, "//w:p[w:pPr/w:pStyle/@w:val = 'Bibliography']")), 3)
+  }
+  invisible(docs)
+}

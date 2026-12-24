@@ -134,6 +134,7 @@ create_trial <- function(path,
 purpose_of <- function(files) {
   known <- c("study.yml" = "facts that the documents share, typed once", "schedule.csv" = "schedule of assessments",
              "references.bib" = "references", "simulate-data.R" = "simulated data of the report",
+             "statistics.R" = "functions for the statistical methods of the report",
              "protocol.Rmd" = "text of the protocol", "sap.Rmd" = "text and table shells of the analysis plan",
              "report.Rmd" = "text, tables and figures of the report")
   out <- unname(known[files])
@@ -143,7 +144,7 @@ purpose_of <- function(files) {
 
 # The new files of a trial with their lines: templates, or the finished example
 trial_files <- function(documents, options, example = FALSE) {
-  files <- c("study.yml", "schedule.csv", "references.bib", if (example && "report" %in% documents) "simulate-data.R")
+  files <- c("study.yml", "schedule.csv", "references.bib", if (example && "report" %in% documents) example_code(options$design))
   source <- if (example) function(f) pkg_file("examples", options$design, f) else function(f) pkg_file("templates", f)
   out <- lapply(setNames(files, files), function(f) resolve_template(read_lines(source(f)), options))
   for (doc in documents) out[[paste0(doc, ".Rmd")]] <- document_lines(doc, options, example)
@@ -152,6 +153,10 @@ trial_files <- function(documents, options, example = FALSE) {
   }
   out
 }
+
+# The R files of a finished example: simulated data and, where the report needs them,
+# functions for its statistical methods
+example_code <- function(design) list.files(pkg_file("examples", design), "\\.R$")
 
 document_lines <- function(document, options, example = FALSE) {
   file <- if (example) pkg_file("examples", options$design, paste0(document, ".Rmd")) else
@@ -192,9 +197,10 @@ add_document <- function(document, path, options, example = FALSE) {
   file <- file.path(path, paste0(document, ".Rmd"))
   if (file.exists(file)) stop2("Not overwriting '", file, "'.")
   write_lines(document_lines(document, options, example), file)
-  data <- file.path(path, "simulate-data.R")
-  if (example && document == "report" && !file.exists(data)) {
-    write_lines(read_lines(pkg_file("examples", options$design, "simulate-data.R")), data)
+  if (example && document == "report") {
+    for (f in example_code(options$design)) {
+      if (!file.exists(file.path(path, f))) write_lines(read_lines(pkg_file("examples", options$design, f)), file.path(path, f))
+    }
   }
   file
 }
