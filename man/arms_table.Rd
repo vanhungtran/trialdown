@@ -30,7 +30,7 @@ objectives that have one.}
 
 \item{file}{Path to the schedule.}
 
-\item{orientation}{\code{"portrait"} or \code{"landscape"}.}
+\item{orientation}{\code{"portrait"} or \code{"landscape"}: the page on which the schedule stands.}
 }
 \value{
 A flextable.
@@ -45,6 +45,17 @@ and no other entry becomes a heading.
 \details{
 In a single-arm trial the entries under \verb{arms:} are the cohorts, and
 \code{arms_table()} prints their \verb{population:} next to the treatment they share.
+
+A schedule with up to about eight columns fits a portrait page. A wider one, or any
+other wide table, gets a landscape page between two lines in the R Markdown file, each
+in a paragraph of its own:
+
+\if{html}{\out{<div class="sourceCode">}}\preformatted{<!---BLOCK_LANDSCAPE_START--->
+
+(the chunk with schedule_table("schedule.csv"))
+
+<!---BLOCK_LANDSCAPE_STOP--->
+}\if{html}{\out{</div>}}
 }
 \examples{
 study <- read_study(example_study())

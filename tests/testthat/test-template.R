@@ -219,6 +219,15 @@ test_that("placeholders are listed with file and line", {
   expect_equal(nrow(check_placeholders(file)), 0)
 })
 
+test_that("comments are not part of the text", {
+  x <- c("One <!-- a --> two", "<!--", "Text in [brackets] and an ABC.", "-->", "three <!-- b", "c", "d --> four", "five <!-- open", "six")
+  expect_identical(drop_comments(x), c("One  two", "", "", "", "three ", "", " four", "five <!-- open", "six"))
+  file <- withr::local_tempfile(fileext = ".Rmd")
+  write_lines(x[1:7], file)
+  expect_equal(nrow(check_placeholders(file)), 0)
+  expect_identical(terms_in_file(file, read_study(example_study())), character())
+})
+
 test_that("numbers in brackets are not for the writer, in the text and in tables", {
   open <- c("[1:1]", "[20%]", "[0.80]", "[number]", "[a dose, 5 mg]", "[0000-000000-00-00]", "[...]")
   numbers <- c("[12]", "[3-5]", "[3\u20135]", "[1, 2, 5\u20137]", "[\u22124.25, \u22121.99]", "[1.2; 3.4]",

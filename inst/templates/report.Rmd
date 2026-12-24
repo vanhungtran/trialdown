@@ -2,11 +2,19 @@
 output:
   trialdown::trial_docx:
     document: report
-    study: study.yml
     guidance: true
 bibliography: references.bib
 link-citations: true
 ---
+
+<!--
+The report of one trial. Facts that the documents share stand in study.yml and are
+printed from there. Text in square brackets is still to be written. A block that begins
+with "::: guidance" is a note to you: delete it, or leave all of them out of the Word file
+with guidance: false above. Sections, tables and figures can be changed, moved, added or
+deleted; a table can be any flextable and a figure any ggplot of your own code.
+render_trial() writes the Word file, and so does the Knit button of RStudio.
+-->
 
 ```{r setup, include=FALSE}
 library(trialdown)
@@ -16,7 +24,7 @@ study <- trial_setup("study.yml", "report")
 ```{r data, include=FALSE}
 # Simulated data, so that the report can be rendered before the real data exist.
 # Put the files of your analysis data sets into the folder data, next to this file,
-# and replace the line below by
+# for example adsl.sas7bdat, adsl.xpt, adsl.csv or adsl.rds, and replace the line below by
 #   d <- read_trial_data("data")
 # vignette("report") lists the data sets, columns and codes. The note "Simulated
 # data" stays under every table as long as example_trial_data() is used.
@@ -149,7 +157,7 @@ objectives_table()
 
 `r study$design_text`. The protocol is given in appendix 16.1.1.
 
-```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+```{r fig-schema, fig.cap="Study design"}
 fig_schema()
 ```
 
@@ -193,15 +201,25 @@ arms_table()
 Use one heading per item, 9.4.1 to 9.4.8, if each needs more than a paragraph (ICH E3 9.4).
 :::
 
+<!-- if: design == "single_arm" -->
 <!---BLOCK_LANDSCAPE_START--->
 
+<!-- end -->
 ## Efficacy and safety variables
 
 ```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+# if: design == "single_arm"
 schedule_table("schedule.csv")
+# end
+# if: design != "single_arm"
+# More than about 8 columns need a landscape page: see the help of schedule_table()
+schedule_table("schedule.csv", orientation = "portrait")
+# end
 ```
+<!-- if: design == "single_arm" -->
 
 <!---BLOCK_LANDSCAPE_STOP--->
+<!-- end -->
 
 ## Data quality assurance
 
@@ -280,7 +298,7 @@ abbreviation_table()
 
 This report gives the results of trial `r study$id`. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`; differences are given in section \@ref(changes). The database was locked on [date].
 
-```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+```{r fig-schema, fig.cap="Study design"}
 fig_schema()
 ```
 
@@ -297,12 +315,12 @@ fig_schema()
 <!-- end -->
 
 <!-- if: design != "crossover" -->
-```{r fig-flow, fig.cap="Participant flow", fig.height=fig_height(fig_flow(adsl, sets = sets))}
+```{r fig-flow, fig.cap="Participant flow"}
 fig_flow(adsl, sets = sets)
 ```
 <!-- end -->
 <!-- if: design == "crossover" -->
-```{r fig-flow, fig.cap="Participant flow", fig.height=fig_height(fig_flow(adsl, arm = "TRTSEQP", sets = sets))}
+```{r fig-flow, fig.cap="Participant flow"}
 fig_flow(adsl, arm = "TRTSEQP", sets = sets)
 ```
 <!-- end -->
@@ -436,7 +454,7 @@ Table \@ref(tab:tbl-response) shows the best overall response and the response r
 tlf_response(d$adrs, also = c("Disease control at week 16" = "DCRFL"))
 ```
 
-```{r fig-waterfall, fig.cap="Best change in the sum of the diameters", fig.height=fig_height(fig_waterfall(d$adrs))}
+```{r fig-waterfall, fig.cap="Best change in the sum of the diameters"}
 fig_waterfall(d$adrs)
 ```
 
@@ -617,7 +635,7 @@ models <- rbind(models, groups)
 shifted <- tipping_point(eff, formula(fit), shifts = 0:8, imputations = 50)
 ```
 
-```{r fig-forest, fig.cap="Treatment difference in the planned analyses and subgroups", fig.height=fig_height(fig_forest(models, group = "arm"))}
+```{r fig-forest, fig.cap="Treatment difference in the planned analyses and subgroups"}
 fig_forest(models, group = "arm", xlab = "Difference in mean change from baseline (95% CI)")
 ```
 
@@ -626,7 +644,7 @@ tlf_table(interactions, widths = c(3, 3.5))
 ```
 
 <!-- if: multicentre -->
-```{r fig-centres, fig.cap="Treatment difference by centre", fig.height=fig_height(fig_forest(centres, group = "arm")), eval=!is.null(centres)}
+```{r fig-centres, fig.cap="Treatment difference by centre", eval=!is.null(centres)}
 fig_forest(centres, group = "arm", xlab = "Difference in mean change from baseline (95% CI)")
 ```
 <!-- end -->
@@ -656,7 +674,7 @@ models <- rbind(
 )
 ```
 
-```{r fig-forest, fig.cap="Treatment difference in the planned analyses", fig.height=fig_height(fig_forest(models, group = "arm"))}
+```{r fig-forest, fig.cap="Treatment difference in the planned analyses"}
 fig_forest(models, group = "arm", xlab = "Difference in mean change from baseline (95% CI)", digits = 3)
 ```
 <!-- end -->
@@ -687,7 +705,7 @@ responders <- d$adrs$USUBJID[d$adrs$AVALC %in% c("CR", "PR")]
 course <- subset(d$adex, USUBJID %in% responders)
 ```
 
-```{r fig-swimmer, fig.cap="Course of the participants with a response", fig.height=fig_height(fig_swimmer(course, d$admark))}
+```{r fig-swimmer, fig.cap="Course of the participants with a response"}
 fig_swimmer(course, d$admark)
 ```
 
@@ -695,7 +713,7 @@ fig_swimmer(course, d$admark)
 tlf_survival(subset(d$adtte, PARAMCD == "PFS"), followup = FALSE)
 ```
 
-```{r fig-pfs, fig.cap="Progression-free survival", fig.height=fig_height(fig_survival(subset(d$adtte, PARAMCD == "PFS")))}
+```{r fig-pfs, fig.cap="Progression-free survival"}
 fig_survival(subset(d$adtte, PARAMCD == "PFS"), ylab = "Alive without progression (%)")
 ```
 
@@ -703,7 +721,7 @@ fig_survival(subset(d$adtte, PARAMCD == "PFS"), ylab = "Alive without progressio
 tlf_survival(subset(d$adtte, PARAMCD == "OS"))
 ```
 
-```{r fig-os, fig.cap="Overall survival", fig.height=fig_height(fig_survival(subset(d$adtte, PARAMCD == "OS")))}
+```{r fig-os, fig.cap="Overall survival"}
 fig_survival(subset(d$adtte, PARAMCD == "OS"), ylab = "Alive (%)")
 ```
 
@@ -808,8 +826,9 @@ tlf_baseline(d$adex, vars = c("Duration of treatment (days)" = "TRTDURD"), arm =
 exposure <- d$adex
 exposure[c("NINTER", "NREDUC")] <- lapply(exposure[c("NINTER", "NREDUC")], cut, c(-Inf, 0, 1, Inf), c("None", "1", "2 or more"))
 tlf_baseline(exposure, arm = "TRTA", vars = c(
-  "Duration of treatment (months)" = "TRTDURM", "Dose intensity (mg per day)" = "AVGDOSE",
-  "Relative dose intensity (%)" = "RDI", "Interruptions of the dose" = "NINTER", "Reductions of the dose" = "NREDUC"
+  "Duration of treatment (months)" = "TRTDURM", "Cycles begun" = "NCYCLE",
+  "Dose intensity (mg per day)" = "AVGDOSE", "Relative dose intensity (%)" = "RDI",
+  "Interruptions of the dose" = "NINTER", "Reductions of the dose" = "NREDUC"
 ))
 # end
 ```

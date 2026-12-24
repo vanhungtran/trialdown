@@ -176,3 +176,20 @@ test_that("tables of values stop if the visit or the parameter has no rows", {
   x <- d$advs[d$advs$AVISIT == "Baseline", ]
   expect_error(tlf_change(x), "no value and change at 'Baseline'")
 })
+
+test_that("CSV files are read with their dates, numbers and identifiers", {
+  study <- read_study(example_study())
+  d <- example_trial_data(study)
+  dir <- withr::local_tempdir()
+  d$adsl$TRTSDT <- as.Date("2027-03-01") + seq_len(nrow(d$adsl))
+  for (k in names(d)) utils::write.csv(d[[k]], file.path(dir, paste0(toupper(k), ".csv")), row.names = FALSE, na = "")
+  got <- read_trial_data(dir)
+  expect_no_warning(check_trial_data(got))
+  expect_setequal(names(got), names(d))
+  expect_identical(got$adsl$SITEID, d$adsl$SITEID)
+  expect_s3_class(got$adsl$TRTSDT, "Date")
+  expect_equal(got$adsl$TRTSDT, d$adsl$TRTSDT)
+  expect_equal(got$adeff$CHG, d$adeff$CHG)
+  expect_identical(levels(got$adeff$AVISIT), levels(d$adeff$AVISIT))
+  expect_equal(rows_of(tlf_ae_overview(got$adae, arm_n(got$adtrt, "TRTA"))), rows_of(tlf_ae_overview(d$adae, arm_n(d$adtrt, "TRTA"))))
+})

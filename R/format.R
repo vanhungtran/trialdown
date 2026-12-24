@@ -138,6 +138,10 @@ finish_docx <- function(file, document, study) {
 #' earlier render. Warnings of the code are not printed in the document;
 #' [render_trial()] lists them.
 #'
+#' Figures are 6.4 inches wide and 3.8 inches high. A figure of this package that grows
+#' with its content, such as the participant flow, gets the height that suits it (see
+#' [fig_height()]), if its chunk has a `fig.cap` and no `fig.height` of its own.
+#'
 #' @param study Path to the study file.
 #' @param document `"protocol"`, `"sap"` or `"report"`; tells the cover page and
 #'   the version history which entry of `study.yml` to use.
@@ -154,14 +158,36 @@ trial_setup <- function(study = "study.yml", document = c("protocol", "sap", "re
   # converge, or that a figure left out values.
   knitr::opts_chunk$set(
     echo = FALSE, message = FALSE, warning = NA, comment = NA,
-    fig.width = 6.4, fig.height = 3.8, dpi = 220, dev = "png"
+    fig.width = 6.4, fig.height = structure(3.8, auto = TRUE), dpi = 220, dev = "png"
   )
+  knitr::opts_hooks$set(fig.cap = fit_height)
   flextable::set_flextable_defaults(
     font.family = trial_font(s), font.size = 9.5, padding = 3, digits = 2,
     big.mark = "", na_str = "", table.layout = "fixed"
   )
   ggplot2::theme_set(theme_trial())
   s
+}
+
+# The size of a picture is set before the code of its chunk runs, so a figure that asks
+# for a height is made once more beforehand. The mark "auto" is on the default height
+# only, not on one that the writer gave.
+fit_height <- function(options) {
+  if (!isTRUE(attr(options$fig.height, "auto"))) return(options)
+  options$fig.height <- as.numeric(options$fig.height)
+  if (isFALSE(options$eval) || !any(grepl("\\bfig_[a-z]+\\(", options$code))) return(options)
+  if (exists(".Random.seed", globalenv(), inherits = FALSE)) {
+    old <- get(".Random.seed", globalenv())
+    on.exit(assign(".Random.seed", old, globalenv()))
+  }
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off(), add = TRUE)
+  plot <- tryCatch(
+    suppressMessages(suppressWarnings(eval(parse(text = options$code), new.env(parent = knitr::knit_global())))),
+    error = function(e) NULL
+  )
+  if (!is.null(attr(plot, "fig_height"))) options$fig.height <- fig_height(plot)
+  options
 }
 
 #' Render the documents of a trial

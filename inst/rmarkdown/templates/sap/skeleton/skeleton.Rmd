@@ -2,11 +2,19 @@
 output:
   trialdown::trial_docx:
     document: sap
-    study: study.yml
     guidance: true
 bibliography: references.bib
 link-citations: true
 ---
+
+<!--
+The statistical analysis plan of one trial. Facts that the documents share stand in study.yml and are
+printed from there. Text in square brackets is still to be written. A block that begins
+with "::: guidance" is a note to you: delete it, or leave all of them out of the Word file
+with guidance: false above. Sections, tables and figures can be changed, moved, added or
+deleted; a table can be any flextable and a figure any ggplot of your own code.
+render_trial() writes the Word file, and so does the Knit button of RStudio.
+-->
 
 ```{r setup, include=FALSE}
 library(trialdown)
@@ -107,7 +115,7 @@ ICH E9(R1) A.3.3 names the attributes. List every intercurrent event that is lik
 
 `r study$design_text`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatments.
 
-```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+```{r fig-schema, fig.cap="Study design"}
 fig_schema()
 ```
 
@@ -139,15 +147,12 @@ Codes are disclosed for the analysis after the database lock.
 ICH E3 9.4.3 and 9.4.6; ICH E9 2.3.1 and 2.3.2; Gamble 2017 item 10.
 :::
 
-<!---BLOCK_LANDSCAPE_START--->
-
 ## Study variables
 
 ```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
-schedule_table("schedule.csv")
+# More than about 8 columns need a landscape page: see the help of schedule_table()
+schedule_table("schedule.csv", orientation = "portrait")
 ```
-
-<!---BLOCK_LANDSCAPE_STOP--->
 
 # Determination of sample size
 
@@ -564,7 +569,7 @@ tlf_listing(NULL, c(
 
 # Figure shells {.appendix}
 
-```{r fig-shell-flow, fig.cap="Shell: participant flow", fig.height=fig_height(fig_flow(sets = sets))}
+```{r fig-shell-flow, fig.cap="Shell: participant flow"}
 fig_flow(sets = sets)
 ```
 
@@ -576,6 +581,6 @@ fig_profile(visits = c("Baseline", "Visit 2", "Visit 3"), ylab = "Mean change fr
 analyses <- c("Primary analysis", "Sensitivity analysis", "Per-protocol set", "Subgroup 1", "Subgroup 2")
 ```
 
-```{r fig-shell-forest, fig.cap="Shell: treatment difference in the planned analyses", fig.height=fig_height(fig_forest(shell_labels = analyses))}
+```{r fig-shell-forest, fig.cap="Shell: treatment difference in the planned analyses"}
 fig_forest(shell_labels = analyses)
 ```

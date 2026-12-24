@@ -2,11 +2,19 @@
 output:
   trialdown::trial_docx:
     document: sap
-    study: study.yml
     guidance: true
 bibliography: references.bib
 link-citations: true
 ---
+
+<!--
+The statistical analysis plan of one trial. Facts that the documents share stand in study.yml and are
+printed from there. Text in square brackets is still to be written. A block that begins
+with "::: guidance" is a note to you: delete it, or leave all of them out of the Word file
+with guidance: false above. Sections, tables and figures can be changed, moved, added or
+deleted; a table can be any flextable and a figure any ggplot of your own code.
+render_trial() writes the Word file, and so does the Knit button of RStudio.
+-->
 
 ```{r setup, include=FALSE}
 library(trialdown)
@@ -121,7 +129,7 @@ ICH E9(R1) A.3.3 names the attributes. A single-arm trial has an estimand as wel
 
 The response rate of each cohort is compared with `r stage$p0`. [Source of this rate: results with the present treatment, with references.] [Why a response can be ascribed to the treatment, for example because these tumours do not shrink without it.] The time to progression and survival also depend on the course of the disease itself. They are described and not tested, because a trial without a control group cannot separate the two [@fda2018].
 
-```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+```{r fig-schema, fig.cap="Study design"}
 fig_schema()
 ```
 
@@ -921,19 +929,19 @@ tlf_listing(NULL, c(
 
 # Figure shells {.appendix}
 
-```{r fig-shell-flow, fig.cap="Shell: participant flow", fig.height=fig_height(fig_flow(sets = sets))}
+```{r fig-shell-flow, fig.cap="Shell: participant flow"}
 fig_flow(sets = sets)
 ```
 
-```{r fig-shell-waterfall, fig.cap="Shell: best change in the sum of the diameters", fig.height=fig_height(fig_waterfall())}
+```{r fig-shell-waterfall, fig.cap="Shell: best change in the sum of the diameters"}
 fig_waterfall()
 ```
 
-```{r fig-shell-swimmer, fig.cap="Shell: course of the participants with a response", fig.height=fig_height(fig_swimmer())}
+```{r fig-shell-swimmer, fig.cap="Shell: course of the participants with a response"}
 fig_swimmer()
 ```
 
-```{r fig-shell-survival, fig.cap="Shell: progression-free survival (overall survival and duration of response alike)", fig.height=fig_height(fig_survival())}
+```{r fig-shell-survival, fig.cap="Shell: progression-free survival (overall survival and duration of response alike)"}
 fig_survival(ylab = "Alive without progression (%)")
 ```
 <!-- if: pk -->

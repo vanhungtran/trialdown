@@ -271,11 +271,23 @@ eligibility_list <- function(which = c("inclusion", "exclusion"), study = curren
 #' In a single-arm trial the entries under `arms:` are the cohorts, and
 #' `arms_table()` prints their `population:` next to the treatment they share.
 #'
+#' A schedule with up to about eight columns fits a portrait page. A wider one, or any
+#' other wide table, gets a landscape page between two lines in the R Markdown file, each
+#' in a paragraph of its own:
+#'
+#' ```
+#' <!---BLOCK_LANDSCAPE_START--->
+#'
+#' (the chunk with schedule_table("schedule.csv"))
+#'
+#' <!---BLOCK_LANDSCAPE_STOP--->
+#' ```
+#'
 #' @inheritParams cover_page
 #' @param which Number of the objective whose estimand is shown, among the
 #'   objectives that have one.
 #' @param file Path to the schedule.
-#' @param orientation `"portrait"` or `"landscape"`.
+#' @param orientation `"portrait"` or `"landscape"`: the page on which the schedule stands.
 #' @return A flextable.
 #' @export
 #' @examples

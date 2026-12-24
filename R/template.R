@@ -123,12 +123,22 @@ create_trial <- function(path,
   for (f in names(new)) write_lines(new[[f]], file.path(path, f))
   files <- c(names(new), add_project_file(path))
 
-  message("Created ", path, if (example) ", the finished example of an invented trial", ":\n  ",
-          paste(files, collapse = "\n  "), "\nNext: ",
+  message("Created ", path, if (example) ", the finished example of an invented trial", ":\n",
+          paste0("  ", format(files), "  ", purpose_of(files), collapse = "\n"), "\nNext: ",
           if (example) "read the files and change what you like. " else paste0(
-            "fill in study.yml and the text. check_placeholders(\"", path, "\") lists what is open,\n"),
+            "fill in study.yml and the text. check_placeholders(\"", path, "\") lists what is open.\n"),
           "render_trial(\"", path, "\") writes the Word ", if (length(documents) > 1) "files." else "file.")
   invisible(path)
+}
+
+purpose_of <- function(files) {
+  known <- c("study.yml" = "facts that the documents share, typed once", "schedule.csv" = "schedule of assessments",
+             "references.bib" = "references", "simulate-data.R" = "simulated data of the report",
+             "protocol.Rmd" = "text of the protocol", "sap.Rmd" = "text and table shells of the analysis plan",
+             "report.Rmd" = "text, tables and figures of the report")
+  out <- unname(known[files])
+  out[grepl("\\.Rproj$", files)] <- "opens the folder in RStudio"
+  out
 }
 
 # The new files of a trial with their lines: templates, or the finished example

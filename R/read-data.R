@@ -2,8 +2,8 @@
 #'
 #' Both functions are for the first chunk of `report.Rmd`. `read_trial_data()`
 #' takes the place of [example_trial_data()]: it reads every data set of a folder,
-#' each from the file with its name, such as `adsl.sas7bdat`, `adsl.xpt` or
-#' `adsl.rds`. `check_trial_data()` compares the data sets with what the report
+#' each from the file with its name, such as `adsl.sas7bdat`, `adsl.xpt`,
+#' `adsl.rds` or `adsl.csv`. `check_trial_data()` compares the data sets with what the report
 #' uses and gives a warning for each difference, so that [render_trial()] lists
 #' them.
 #'
@@ -21,7 +21,9 @@
 #' codes that the report does not count, such as `AEREL` with `"Y"` in place of
 #' `"RELATED"`. `vignette("report")` lists the data sets, columns and codes.
 #'
-#' SAS files are read with the package haven.
+#' SAS files are read with the package haven. In a CSV file, which separates its columns
+#' by commas, dates have the form 2027-03-31 and the first line has the column names.
+#' Numbers with a leading zero, such as the centre 01, stay text.
 #'
 #' @param path Folder with the files, or a named list of data frames that were read
 #'   in another way.
@@ -55,19 +57,32 @@ read_folder <- function(path) {
   if (!dir.exists(path)) {
     stop2("There is no folder '", path, "'. The analysis data sets belong there, for example adsl.sas7bdat.")
   }
-  files <- list.files(path, "\\.(sas7bdat|xpt|rds)$", ignore.case = TRUE, full.names = TRUE)
-  if (!length(files)) stop2("No file with the ending .sas7bdat, .xpt or .rds in '", path, "'.")
+  files <- list.files(path, "\\.(sas7bdat|xpt|rds|csv)$", ignore.case = TRUE, full.names = TRUE)
+  if (!length(files)) stop2("No file with the ending .sas7bdat, .xpt, .rds or .csv in '", path, "'.")
   name <- tolower(tools::file_path_sans_ext(basename(files)))
   twice <- unique(name[duplicated(name)])
   if (length(twice)) stop2("More than one file for ", paste(twice, collapse = ", "), " in '", path, "'.")
   type <- tolower(tools::file_ext(files))
-  if (any(type != "rds") && !requireNamespace("haven", quietly = TRUE)) {
+  if (any(type %in% c("sas7bdat", "xpt")) && !requireNamespace("haven", quietly = TRUE)) {
     stop2("SAS files are read with the package haven. Install it with install.packages(\"haven\").")
   }
   d <- Map(function(file, type) {
-    switch(type, rds = readRDS(file), xpt = haven::read_xpt(file), haven::read_sas(file))
+    switch(type, rds = readRDS(file), csv = read_csv(file), xpt = haven::read_xpt(file), haven::read_sas(file))
   }, files, type)
   stats::setNames(d, name)
+}
+
+read_csv <- function(file) {
+  x <- read.csv(file, colClasses = "character", na.strings = c("", "NA"), check.names = FALSE,
+                encoding = "UTF-8", fileEncoding = "UTF-8-BOM")
+  x[] <- lapply(x, function(v) {
+    given <- v[!is.na(v)]
+    # An identifier such as 01 would lose its zero
+    if (any(grepl("^0[0-9]", given))) return(v)
+    if (length(given) && all(grepl("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", given))) return(as.Date(v))
+    utils::type.convert(v, as.is = TRUE)
+  })
+  x
 }
 
 tidy_data <- function(x, name, recode = NULL) {
@@ -145,7 +160,7 @@ needed_columns <- function(study = current_study()) {
     adcm = c("USUBJID", group, "CMCLAS", "CMDECOD"),
     admh = c("USUBJID", group, "MHBODSYS", "MHDECOD"),
     addv = c("USUBJID", if (cross) "TRTSEQP" else "TRTP", "DVCAT", "DVTERM"),
-    adex = c("USUBJID", "TRTA", if (single) c("TRTDURM", "ONGOFL", "AVGDOSE", "RDI", "NINTER", "NREDUC") else c("TRTDURD", "COMPL")),
+    adex = c("USUBJID", "TRTA", if (single) c("TRTDURM", "ONGOFL", "NCYCLE", "AVGDOSE", "RDI", "NINTER", "NREDUC") else c("TRTDURD", "COMPL")),
     adpc = if (pk) c("USUBJID", "TRTA", "ATPTN", "AVAL", "BLQFL"),
     adpp = if (pk) c("USUBJID", "TRTA", "PARAM", "AVAL", if (design == "dose_escalation") "DOSE")
   )

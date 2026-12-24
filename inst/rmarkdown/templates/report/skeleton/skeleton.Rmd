@@ -2,11 +2,19 @@
 output:
   trialdown::trial_docx:
     document: report
-    study: study.yml
     guidance: true
 bibliography: references.bib
 link-citations: true
 ---
+
+<!--
+The report of one trial. Facts that the documents share stand in study.yml and are
+printed from there. Text in square brackets is still to be written. A block that begins
+with "::: guidance" is a note to you: delete it, or leave all of them out of the Word file
+with guidance: false above. Sections, tables and figures can be changed, moved, added or
+deleted; a table can be any flextable and a figure any ggplot of your own code.
+render_trial() writes the Word file, and so does the Knit button of RStudio.
+-->
 
 ```{r setup, include=FALSE}
 library(trialdown)
@@ -16,7 +24,7 @@ study <- trial_setup("study.yml", "report")
 ```{r data, include=FALSE}
 # Simulated data, so that the report can be rendered before the real data exist.
 # Put the files of your analysis data sets into the folder data, next to this file,
-# and replace the line below by
+# for example adsl.sas7bdat, adsl.xpt, adsl.csv or adsl.rds, and replace the line below by
 #   d <- read_trial_data("data")
 # vignette("report") lists the data sets, columns and codes. The note "Simulated
 # data" stays under every table as long as example_trial_data() is used.
@@ -87,7 +95,7 @@ abbreviation_table()
 
 This report gives the results of trial `r study$id`. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`; differences are given in section \@ref(changes). The database was locked on [date].
 
-```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+```{r fig-schema, fig.cap="Study design"}
 fig_schema()
 ```
 
@@ -97,7 +105,7 @@ fig_schema()
 
 `r nrow(adsl)` participants were screened and `r nrow(randomised)` were randomised (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being randomised and for discontinuation, and any difference between the arms.]
 
-```{r fig-flow, fig.cap="Participant flow", fig.height=fig_height(fig_flow(adsl, sets = sets))}
+```{r fig-flow, fig.cap="Participant flow"}
 fig_flow(adsl, sets = sets)
 ```
 
@@ -234,7 +242,7 @@ models <- rbind(models, groups)
 shifted <- tipping_point(eff, formula(fit), shifts = 0:8, imputations = 50)
 ```
 
-```{r fig-forest, fig.cap="Treatment difference in the planned analyses and subgroups", fig.height=fig_height(fig_forest(models, group = "arm"))}
+```{r fig-forest, fig.cap="Treatment difference in the planned analyses and subgroups"}
 fig_forest(models, group = "arm", xlab = "Difference in mean change from baseline (95% CI)")
 ```
 
@@ -242,7 +250,7 @@ fig_forest(models, group = "arm", xlab = "Difference in mean change from baselin
 tlf_table(interactions, widths = c(3, 3.5))
 ```
 
-```{r fig-centres, fig.cap="Treatment difference by centre", fig.height=fig_height(fig_forest(centres, group = "arm")), eval=!is.null(centres)}
+```{r fig-centres, fig.cap="Treatment difference by centre", eval=!is.null(centres)}
 fig_forest(centres, group = "arm", xlab = "Difference in mean change from baseline (95% CI)")
 ```
 

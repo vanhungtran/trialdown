@@ -21,6 +21,11 @@ the default look of tables and figures, and forgets any simulated data of an
 earlier render. Warnings of the code are not printed in the document;
 \code{\link[=render_trial]{render_trial()}} lists them.
 }
+\details{
+Figures are 6.4 inches wide and 3.8 inches high. A figure of this package that grows
+with its content, such as the participant flow, gets the height that suits it (see
+\code{\link[=fig_height]{fig_height()}}), if its chunk has a \code{fig.cap} and no \code{fig.height} of its own.
+}
 \examples{
 study <- trial_setup(example_study(), "sap")
 }

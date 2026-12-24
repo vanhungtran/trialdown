@@ -28,8 +28,8 @@ invisibly.
 \description{
 Both functions are for the first chunk of \code{report.Rmd}. \code{read_trial_data()}
 takes the place of \code{\link[=example_trial_data]{example_trial_data()}}: it reads every data set of a folder,
-each from the file with its name, such as \code{adsl.sas7bdat}, \code{adsl.xpt} or
-\code{adsl.rds}. \code{check_trial_data()} compares the data sets with what the report
+each from the file with its name, such as \code{adsl.sas7bdat}, \code{adsl.xpt},
+\code{adsl.rds} or \code{adsl.csv}. \code{check_trial_data()} compares the data sets with what the report
 uses and gives a warning for each difference, so that \code{\link[=render_trial]{render_trial()}} lists
 them.
 }
@@ -49,7 +49,9 @@ records where the report expects one, such as two endpoints in \code{adeff}, and
 codes that the report does not count, such as \code{AEREL} with \code{"Y"} in place of
 \code{"RELATED"}. \code{vignette("report")} lists the data sets, columns and codes.
 
-SAS files are read with the package haven.
+SAS files are read with the package haven. In a CSV file, which separates its columns
+by commas, dates have the form 2027-03-31 and the first line has the column names.
+Numbers with a leading zero, such as the centre 01, stay text.
 }
 \examples{
 study <- read_study(example_study())

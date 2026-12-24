@@ -113,3 +113,26 @@ test_that("render_trial() lists the warnings of the code by chunk", {
   expect_match(render_with(chunk("many", "for (i in 1:12) warning(\"No. \", i)")), "12 warning.*many: No. 10\n    and 2 more\n")
   expect_no_match(render_with(chunk("none", "x <- 1")), "warning")
 })
+
+test_that("a figure gets the height it needs, unless the chunk gives one", {
+  study <- read_study(example_study())
+  options <- list(label = "x", eval = TRUE, code = "fig_schema(study)", fig.height = structure(3.8, auto = TRUE))
+  height <- function(...) as.numeric(fit_height(modifyList(options, list(...)))$fig.height)
+  assign("study", study, knitr::knit_global())
+  withr::defer(rm("study", envir = knitr::knit_global()))
+  expect_equal(height(), fig_height(fig_schema(study)))
+  expect_equal(height(code = "x <- 1; plot(1)"), 3.8)
+  expect_equal(height(code = "fig_schema(nothing)"), 3.8)
+  expect_equal(height(eval = FALSE), 3.8)
+  options$fig.height <- 2
+  expect_equal(height(), 2)
+  # The random numbers of the document stay the same
+  options$fig.height <- structure(3.8, auto = TRUE)
+  set.seed(1)
+  before <- .Random.seed
+  height(code = "x <- rnorm(3); fig_schema(study)")
+  expect_identical(.Random.seed, before)
+  devices <- grDevices::dev.list()
+  height(code = "print(fig_schema(study))")
+  expect_identical(grDevices::dev.list(), devices)
+})

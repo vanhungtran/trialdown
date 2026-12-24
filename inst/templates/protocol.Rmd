@@ -2,11 +2,19 @@
 output:
   trialdown::trial_docx:
     document: protocol
-    study: study.yml
     guidance: true
 bibliography: references.bib
 link-citations: true
 ---
+
+<!--
+The protocol of one trial. Facts that the documents share stand in study.yml and are
+printed from there. Text in square brackets is still to be written. A block that begins
+with "::: guidance" is a note to you: delete it, or leave all of them out of the Word file
+with guidance: false above. Sections, tables and figures can be changed, moved, added or
+deleted; a table can be any flextable and a figure any ggplot of your own code.
+render_trial() writes the Word file, and so does the Knit button of RStudio.
+-->
 
 ```{r setup, include=FALSE}
 library(trialdown)
@@ -135,7 +143,7 @@ ICH M11 3; SPIRIT 2025 items 10 and 16.
 
 `r study$design_text`. The trial is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The trial ends with the last visit of the last participant [or: other definition].
 
-```{r fig-schema, fig.cap="Design of the trial", fig.height=fig_height(fig_schema())}
+```{r fig-schema, fig.cap="Design of the trial"}
 fig_schema()
 ```
 
@@ -227,13 +235,23 @@ Participants who sign the consent form but are not enrolled are screening failur
 
 [Describe each visit briefly, in the order of Table \@ref(tab:tbl-schedule).]
 
+<!-- if: design == "single_arm" -->
 <!---BLOCK_LANDSCAPE_START--->
 
+<!-- end -->
 ```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+# if: design == "single_arm"
 schedule_table("schedule.csv")
+# end
+# if: design != "single_arm"
+# More than about 8 columns need a landscape page: see the help of schedule_table()
+schedule_table("schedule.csv", orientation = "portrait")
+# end
 ```
+<!-- if: design == "single_arm" -->
 
 <!---BLOCK_LANDSCAPE_STOP--->
+<!-- end -->
 
 ::: guidance
 The table reads `schedule.csv`, which opens in any spreadsheet program. Notes go into `schedule_notes` in `study.yml` (ICH M11 1.3; SPIRIT 2025 item 18).

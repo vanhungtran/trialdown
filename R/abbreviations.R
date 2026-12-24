@@ -95,6 +95,21 @@ abbreviations_in_tables <- function(study) {
   terms_in(x, study)
 }
 
+# Without <!-- comments -->, also those over several lines; the number of lines stays
+drop_comments <- function(x) {
+  x <- gsub("<!--.*?-->", "", x, perl = TRUE)
+  from <- grep("<!--", x, fixed = TRUE)
+  for (i in from) {
+    to <- grep("-->", x, fixed = TRUE)
+    to <- to[to > i][1]
+    if (is.na(to)) next
+    x[i] <- sub("<!--.*$", "", x[i])
+    x[to] <- sub("^.*?-->", "", x[to], perl = TRUE)
+    x[setdiff(seq(i, to), c(i, to))] <- ""
+  }
+  x
+}
+
 # The prose of an R Markdown file: no YAML header, code, comments, guidance
 # blocks, links or placeholders. Inline values are filled in from the study.
 document_text <- function(file, study = NULL, keep_placeholders = FALSE) {
@@ -114,7 +129,7 @@ document_text <- function(file, study = NULL, keep_placeholders = FALSE) {
       x[i] <- ""
     }
   }
-  x <- gsub("<!--.*?-->", "", x, perl = TRUE)
+  x <- drop_comments(x)
   x <- gsub("`r [^`]*`", "", x)
   x <- gsub("`[^`]*`", "", x)
   x <- gsub("\\[([^]]*)\\]\\([^)]*\\)", "\\1", x)

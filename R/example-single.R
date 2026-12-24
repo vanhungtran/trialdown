@@ -69,7 +69,7 @@ sim_single <- function(study) {
   adsl$HEIGHTBL <- round(stats::rnorm(m, ifelse(adsl$SEX == "Male", 176, 163), 7))
   adsl$WEIGHTBL <- round(stats::rnorm(m, 24.4, 3) * (adsl$HEIGHTBL / 100)^2, 1)
   adsl$BMIBL <- round(adsl$WEIGHTBL / (adsl$HEIGHTBL / 100)^2, 1)
-  adsl$ECOGBL <- pick(0:1, m, c(0.45, 0.55))
+  adsl$ECOGBL <- as.character(pick(0:1, m, c(0.45, 0.55)))
   adsl$PRIORLN <- pick(c("1", "2", "3 or more"), m, c(0.5, 0.35, 0.15))
   adsl$SAFFL <- adsl$FASFL <- ifelse(seq_len(m) <= n, "Y", "N")
   # Death before the first assessment counts as evaluable
@@ -122,7 +122,7 @@ sim_single <- function(study) {
   interrupted <- stats::rpois(n, 0.7)
   reduced <- pmin(2L, stats::rpois(n, 0.35))
   dose <- round(400 * pmin(1, 1 - 0.045 * interrupted - 0.11 * reduced + stats::rnorm(n, 0, 0.015)))
-  adex <- data.frame(treated[c("USUBJID", "APERIOD", "TRTA")], TRTDURD = days, TRTDURM = round(month(days), 1),
+  adex <- data.frame(treated[c("USUBJID", "APERIOD", "TRTA")], TRTDURD = days, TRTDURM = round(month(days), 1), NCYCLE = ceiling(days / 28),
                      ONGOFL = ifelse(goes_on, "Y", "N"), AVGDOSE = dose, RDI = round(dose / 4, 1),
                      NINTER = interrupted, NREDUC = reduced)
   pk <- sim_pk(treated, study)
