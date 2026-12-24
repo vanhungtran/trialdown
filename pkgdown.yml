@@ -1,0 +1,15 @@
+pandoc: 3.8.3
+pkgdown: 2.2.1
+pkgdown_sha: ~
+articles:
+  analysis-plan: analysis-plan.html
+  designs: designs.html
+  articles/examples: examples.html
+  protocol: protocol.html
+  report: report.html
+  tables-figures: tables-figures.html
+  trialdown: trialdown.html
+last_built: 2026-12-24T21:53Z
+urls:
+  reference: https://vanhungtran.github.io/trialdown/reference
+  article: https://vanhungtran.github.io/trialdown/articles
