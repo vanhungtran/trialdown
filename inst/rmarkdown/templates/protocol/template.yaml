@@ -1,0 +1,5 @@
+name: Clinical trial protocol (Word)
+description: >
+  Protocol of a parallel trial, with its study.yml.
+  trialdown::create_trial() writes all three documents and covers other designs.
+create_dir: true

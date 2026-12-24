@@ -1,0 +1,18 @@
+Activity,Screening,Period 1 baseline,Period 1 treatment,Washout,Period 2 baseline,Period 2 treatment,Follow-up
+Visit number,1,2,3,,4,5,6
+Eligibility and consent,,,,,,,
+Informed consent,X,,,,,,
+Inclusion and exclusion criteria,X,X,,,X,,
+Demographic data and medical history,X,,,,,,
+Prior and concomitant medication,X,X,X,X,X,X,X
+Randomisation to a sequence,,X,,,,,
+Treatment,,,,,,,
+Administration of investigational product,,,X,,,X,
+Efficacy,,,,,,,
+Spirometry (FEV1),X,X,X,,X,X,
+Safety,,,,,,,
+Physical examination,X,,,,,,X
+Vital signs,X,X,X,,X,X,X
+Clinical laboratory,X,,,,,,X
+Pregnancy test (if applicable),X,X,,,X,,
+Adverse events,,X,X,X,X,X,X

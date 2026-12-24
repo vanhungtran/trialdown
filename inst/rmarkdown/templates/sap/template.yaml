@@ -1,0 +1,5 @@
+name: Statistical analysis plan (Word)
+description: >
+  Analysis plan of a parallel trial, with table shells and its study.yml.
+  trialdown::create_trial() writes all three documents and covers other designs.
+create_dir: true

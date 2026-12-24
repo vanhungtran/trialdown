@@ -1,0 +1,76 @@
+---
+title: "Finished examples"
+---
+
+```{r, include = FALSE}
+# Links to the Word files on GitHub. The page is not built if a file is missing.
+base <- "https://github.com/vanhungtran/trialdown"
+word <- function(file) {
+  stopifnot(file.exists(file.path("../../examples-rendered", file)))
+  sprintf("[%s](%s/raw/main/examples-rendered/%s)", basename(file), base, file)
+}
+plan <- function(id) {
+  source <- file.path("examples-rendered/complete-SAPs/source", id)
+  stopifnot(file.exists(file.path("../..", source, "sap.Rmd")))
+  sprintf("Word file: %s. Source: [%s](%s/tree/main/%s).",
+          word(sprintf("complete-SAPs/%s_SAP_v1.0.docx", id)), id, base, source)
+}
+```
+
+These Word files were made with the package. The trials, products, people and results in them are invented, and the data of the report are simulated.
+
+## Protocol and report as the templates give them
+
+DEMO-01 is a parallel trial of a cream against its vehicle. `create_trial("demo", example = TRUE)` writes the files of its three documents.
+
+The protocol still holds the guidance to the writer, and the text to be filled in is highlighted. Word file: `r word("DEMO-01_Protocol_v1.0.docx")`.
+
+![Three pages of the protocol: title page, synopsis, and the estimand with a drawing of the design](demo-01-protocol.png)
+
+The report has tables and figures from simulated data. Word file: `r word("DEMO-01_Report_v0.1.docx")`.
+
+![Three pages of the report: participant flow, primary analysis with a check of the model, and forest plots by subgroup and centre](demo-01-report.png)
+
+## Five complete analysis plans
+
+In these plans every open place is filled in and the guidance is left out. To see how a plan was written, open its `study.yml` and `sap.Rmd`. `render_trial()` on a copy of the folder gives the Word file.
+
+### DEMO-01: parallel groups
+
+A cream and its vehicle are compared for 12 weeks in 168 participants with atopic dermatitis. The plan has three estimands, an analysis of covariance, a tipping point analysis for missing values, and secondary endpoints that are tested in a fixed order.
+
+`r plan("DEMO-01")`
+
+![Three pages of the plan: title page, estimands with the design, and empty figures](demo-01-sap.png)
+
+### DEMO-02: cross-over
+
+Each participant with asthma receives one dose of an inhaler and of placebo, in two periods. The plan has a mixed model with the baseline of each period, and does not test for a carry-over effect first.
+
+`r plan("DEMO-02")`
+
+![Three pages of the plan: objectives and estimand, design and treatments, and empty figures](demo-02-sap.png)
+
+### DEMO-03: ascending doses
+
+The first trial of a product in humans, with four cohorts of eight healthy adults. The plan has pharmacokinetic parameters, dose proportionality and the QT interval; the results are described, not tested.
+
+`r plan("DEMO-03")`
+
+![Three pages of the plan: design and treatments, pharmacokinetic parameters, and empty figures](demo-03-sap.png)
+
+### DEMO-04: two doses, each crossing over with placebo
+
+Participants with a pollen allergy receive one of two doses of eye drops and placebo, and are challenged in an exposure chamber. The two doses are tested in a fixed order, and one model is fitted to both dose groups.
+
+`r plan("DEMO-04")`
+
+![Three pages of the plan: design and treatments, sample size with the analysis sets, and empty figures](demo-04-sap.png)
+
+### DEMO-05: one arm, three cohorts, two stages
+
+One drug is given to participants with three kinds of cancer. Each cohort starts with 18 participants and goes on to 29 if 3 or more of them respond. The plan has the decision table, rules for the best overall response, and the times to progression and to death.
+
+`r plan("DEMO-05")`
+
+![Three pages of the plan: design with the decisions, results after both stages, and the course of the participants with a response](demo-05-sap.png)

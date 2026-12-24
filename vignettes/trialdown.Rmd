@@ -1,0 +1,160 @@
+---
+title: "From one study file to three Word documents"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{From one study file to three Word documents}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.4, fig.height = 3, dpi = 90)
+# A folder of its own, since the guides are built in one session
+dir.create(folder <- tempfile("guide-"))
+knitr::opts_knit$set(root.dir = folder)
+```
+
+trialdown writes the protocol, the statistical analysis plan (SAP) and the report of a clinical trial as R Markdown files and renders them to Word. All three read one file, `study.yml`, so a title, an arm or a version number is typed once. This page shows how they work together. The guides lead through each step:
+
+* `vignette("protocol")`: write a protocol
+* `vignette("analysis-plan")`: write a SAP, also without the other two documents
+* `vignette("report")`: put in the data and write the report
+* `vignette("designs")`: the four designs, their sample size and their analysis
+* `vignette("tables-figures")`: all tables and figures, as shell and with data
+
+[Finished Word files](https://vanhungtran.github.io/trialdown/articles/examples.html) of invented trials are on the website of the package.
+
+## Create the files
+
+```{r}
+library(trialdown)
+create_trial("demo", design = "parallel", example = TRUE)
+```
+
+With `example = TRUE` the study file describes an invented trial, and the documents can be rendered at once. Leave it out for your own trial; the fields then hold `[placeholders]`.
+
+The text is chosen by these arguments:
+
+| Argument | Values | What it changes |
+|:--|:--|:--|
+| `design` | `"parallel"`, `"crossover"`, `"dose_escalation"`, `"single_arm"` | design, randomisation, baseline, primary analysis, tables |
+| `product` | `"drug"`, `"device"` | safety definitions, reporting, identifiers, title of the protocol |
+| `report` | `"tables"`, `"csr"` | tables, listings and figures only, or a clinical study report in the order of ICH E3 |
+| `pk` | `TRUE`, `FALSE` | pharmacokinetic sections in all documents |
+| `multicentre` | `TRUE`, `FALSE` | centre in the randomisation, the model and the figures |
+| `style` | `"navy"`, `"teal"`, `"grey"` | colours |
+
+The choice is made once. The files are yours from then on, and later versions of the package do not change them.
+
+In RStudio the three documents for a parallel trial are also listed under *File > New File > R Markdown > From Template*.
+
+## Fill in the study file
+
+`study.yml` holds the identifiers, the sponsor, the arms, the objectives with their estimands, the eligibility criteria, the analysis sets, the assumptions of the sample size, and the version, date and history of each document. The schedule of assessments is a table of its own, `schedule.csv`, which opens in a spreadsheet program.
+
+```{r}
+study <- read_study("demo/study.yml")
+study
+```
+
+`check_study()` looks for contradictions. Here the version of the SAP was raised without a new line in its history:
+
+```{r}
+study$documents$sap$version <- "1.0"
+check_study(study)
+```
+
+The sample size is calculated from its assumptions, and the protocol, the synopsis and the SAP print the same sentence:
+
+```{r}
+writeLines(strwrap(sample_size_text(study)))
+```
+
+## Write the text
+
+Open `protocol.Rmd`, `sap.Rmd` and `report.Rmd` and write in them as in any R Markdown file.
+
+* Text in `[square brackets]` is still to be filled in. It is highlighted in Word, and `check_placeholders()` lists it with file and line; of `study.yml` it takes the fields that the document prints. Reference numbers such as `[12]` and intervals such as `[1.2, 3.4]` are left alone.
+* Blocks between `::: guidance` and `:::` tell the writer what belongs in a section and name the source, for example "ICH E9 5.2.1". `render_trial("demo", guidance = FALSE)` leaves them out.
+* `\@ref(tab:tbl-arms)` prints the number of a table, `\@ref(fig:fig-schema)` that of a figure, and `\@ref(randomisation)` that of a section with the id `{#randomisation}`.
+* The list of abbreviations follows the text. Terms that are not in the dictionary of the package go under `abbreviations:` in `study.yml`; `check_abbreviations()` lists those without an explanation.
+
+## The shell and the table are one call
+
+Without data a table function prints the shell for the SAP. With data the same call prints the table for the report.
+
+```{r}
+study <- read_study("demo/study.yml")
+tlf_sets()
+```
+
+```{r}
+d <- example_trial_data()
+tlf_sets(d$adsl)
+```
+
+This holds for all functions whose names begin with `tlf_` and for most figures (`fig_`). Results that no function covers go through `tlf_table()`, which gives any data frame the same look. `fmt_num()` and `fmt_p()` format numbers in the text as the tables do. `fig_height()` gives the value of the chunk option `fig.height` for the figures that grow with the number of arms, rows or participants, such as the design, the participant flow and the forest plot.
+
+```{r, fig.height = fig_height(fig_flow(d$adsl)), fig.alt = "Flow of the participants: assessed, randomised, treated, discontinued and analysed, by arm"}
+fig_flow(d$adsl)
+```
+
+## Put in the real data
+
+The report starts with simulated data, so that its layout can be reviewed before the database is locked. Each table then carries the note "Simulated data". Put the files of your analysis data sets (SAS or R) into the folder `data` of the trial, and replace the line `d <- example_trial_data(study)` in the first chunk by
+
+```r
+d <- read_trial_data("data")
+```
+
+The names follow CDISC ADaM. `check_trial_data()`, in the same chunk, says which data sets, columns or codes the report does not find. `vignette("report")` lists them.
+
+The estimates come from the model that the SAP describes. `arm_means()` takes a model from `lm()` or `nlme::lme()` and returns the least-squares means and the differences from the control; `tlf_effect()` prints them. Estimates of another program can be given to `tlf_effect()` as a data frame.
+
+## Render
+
+```{r, eval = FALSE}
+render_trial("demo")                    # all three, with guidance
+render_trial("demo", "sap", guidance = FALSE)
+```
+
+The files are named after the study, the document and its version, for example `DEMO-01_SAP_v0.2.docx`. The Word file does not show the warnings of the code, for example that a model did not converge; the call lists them with the name of the chunk. The numbers of tables, figures and sections and the references to them are in the file. The page numbers in the lists of contents are added by Word: answer "Yes" when it asks to update the fields, or press Ctrl+A and F9.
+
+## Where the sections come from
+
+The report with `report = "csr"` has the section numbers of ICH E3. The SAP follows the items of Gamble and others (2017). The protocol keeps a shorter order than ICH M11, whose template was adopted on 19 November 2025. This table leads from one to the other:
+
+| Section of the protocol | ICH M11 |
+|:--|:--|
+| Synopsis | 1.1 |
+| Background | 2, 4.2 |
+| Details of the trial: objectives, endpoints and estimands | 3 |
+| Details of the trial: design | 1.2, 4.1, 4.3, 4.4 |
+| Details of the trial: study population | 5 |
+| Details of the trial: procedures and assessments | 1.3, 8 |
+| Investigational products | 6.1 to 6.8 |
+| Concomitant medication | 6.9, 6.10 |
+| Completion, discontinuation and withdrawal | 7 |
+| Adverse events | 9 |
+| Data management | 11.7 to 11.9 |
+| Quality control and monitoring | 11.4, 11.6, 11.10 |
+| Statistics | 10 |
+| Ethics and regulatory aspects | 11.1, 11.3, 11.5, 11.8, 11.12 |
+
+The guidelines are cited by section number. Their text is not copied.
+
+## What the package does not do
+
+* `sample_size()` covers a two-sample t-test, a paired t-test, two proportions and the two-stage designs of Simon. For another calculation set `type: none` and describe it under `rationale`.
+* `arm_means()` compares each arm with the control and does not adjust for the number of comparisons.
+* `tipping_point()` covers one value per participant, analysed with `lm()`.
+* The text on the primary analysis of a parallel or cross-over trial is written for a continuous endpoint. For another one it has to be rewritten; the guidance block names the usual models.
+* The templates give no text for non-inferiority or cluster-randomised trials, or for a time to an event as primary endpoint.
+* The templates for a single-arm trial are for drugs with a tumour response as primary endpoint, not for devices.
+* The definitions of device effects are to be compared with your copy of ISO 14155.
+
+## References
+
+Gamble C, Krishan A, Stocken D, and others (2017). Guidelines for the content of statistical analysis plans in clinical trials. *JAMA* 318(23), 2337-2343. <https://doi.org/10.1001/jama.2017.18556>
+
+ICH E3 (1995), E9 (1998), E9(R1) (2019) and M11 (2025), <https://www.ich.org>

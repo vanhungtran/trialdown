@@ -1,0 +1,215 @@
+test_that("blocks are kept or left out, also inside each other", {
+  x <- c("a", "<!-- if: pk -->", "b", "# if: design == \"crossover\"", "c", "# end", "d", "<!-- end -->", "e")
+  expect_equal(resolve_template(x, template_options("crossover", pk = TRUE)), c("a", "b", "c", "d", "e"))
+  expect_equal(resolve_template(x, template_options("parallel", pk = TRUE)), c("a", "b", "d", "e"))
+  expect_equal(resolve_template(x, template_options("crossover", pk = FALSE)), c("a", "e"))
+  expect_equal(resolve_template(c("a", "", "<!-- if: pk -->", "b", "<!-- end -->", "", "c")), c("a", "", "c"))
+  expect_error(resolve_template(c("<!-- if: pk -->", "b")), "without an end")
+  expect_error(resolve_template("<!-- end -->"), "was not opened")
+  expect_error(resolve_template(c("<!-- if: 1 -->", "<!-- end -->")), "not TRUE or FALSE")
+})
+
+combinations <- expand.grid(design = c(designs, "single_arm"), product = c("drug", "device"), pk = c(FALSE, TRUE),
+                            multicentre = c(FALSE, TRUE), report = c("tables", "csr"), stringsAsFactors = FALSE)
+# The templates for a single arm are for drugs only
+combinations <- combinations[!(combinations$design == "single_arm" & combinations$product == "device"), ]
+label_of <- function(i) paste(unlist(combinations[i, ]), collapse = ", ")
+masters <- c("protocol", "sap", "report")
+
+chunks_of <- function(lines) {
+  start <- grep("^```\\{r", lines)
+  end <- vapply(start, function(i) i + which(grepl("^```\\s*$", lines[-seq_len(i)]))[1], 1)
+  list(header = lines[start], code = Map(function(a, b) lines[seq_len(b - a - 1) + a], start, end))
+}
+
+# The documents of all combinations; an option that a document does not depend on
+# gives the same text again
+documents <- list()
+for (i in seq_len(nrow(combinations))) {
+  for (f in masters) {
+    options <- do.call(template_options, combinations[i, ])
+    x <- resolve_template(read_lines(pkg_file("templates", master_file(f, options$design))), options)
+    if (options$product == "device") x <- device_wording(x)
+    documents <- c(documents, list(list(lines = x, options = options, where = paste(f, label_of(i)))))
+  }
+}
+documents <- documents[!duplicated(lapply(documents, `[[`, "lines"))]
+
+test_that("every combination of the options gives a sound document", {
+  for (doc in documents) {
+    x <- doc$lines
+    expect_false(any(grepl("(<!--|#) *(if:|end *(-->)?$)", x)), info = doc$where)
+
+    ch <- chunks_of(x)
+    # The code of each chunk can be read, and each chunk has its own name
+    name <- sub("^```\\{r ([^,}]+).*$", "\\1", ch$header)
+    bad <- vapply(ch$code, function(code) inherits(try(parse(text = code), silent = TRUE), "try-error"), NA)
+    expect_identical(name[bad], character(), info = doc$where)
+    expect_identical(name[duplicated(name)], character(), info = doc$where)
+
+    # Each reference has a target
+    ids <- regmatches(ch$header, regexpr("tab\\.id *= *\"[^\"]+\"", ch$header))
+    tables <- gsub("^.*\"(.*)\"$", "\\1", ids)
+    figures <- name[grepl("fig.cap", ch$header, fixed = TRUE)]
+    sections <- unlist(regmatches(x, gregexpr("(?<=\\{#)[^ }]+", x, perl = TRUE)))
+    text <- x[!grepl("^#", x)]
+    refs <- unique(unlist(regmatches(text, gregexpr("(?<=@ref\\()[^)]+", text, perl = TRUE))))
+    expect_gt(length(refs), 0)
+    targets <- c(paste0("tab:", tables), paste0("fig:", figures), sections)
+    expect_identical(setdiff(refs, targets), character(), info = doc$where)
+    expect_identical(tables[duplicated(tables)], character(), info = doc$where)
+    expect_identical(intersect(tables, sections), character(), info = doc$where)
+  }
+})
+
+test_that("every combination gives a study file without errors", {
+  for (i in seq_len(nrow(combinations))) {
+    x <- resolve_template(read_lines(pkg_file("templates", "study.yml")), do.call(template_options, combinations[i, ]))
+    file <- withr::local_tempfile(fileext = ".yml")
+    write_lines(x, file)
+    found <- check_study(file)
+    expect_identical(found$message[found$level == "error"], character(), info = label_of(i))
+    s <- current_study()
+    expect_identical(s$design, combinations$design[i])
+    expect_identical(s$product_type, combinations$product[i])
+  }
+})
+
+test_that("every abbreviation in the text is explained", {
+  yml <- withr::local_tempfile(fileext = ".yml")
+  rmd <- withr::local_tempfile(fileext = ".Rmd")
+  for (doc in documents) {
+    write_lines(resolve_template(read_lines(pkg_file("templates", "study.yml")), doc$options), yml)
+    write_lines(doc$lines, rmd)
+    expect_identical(check_abbreviations(rmd, read_study(yml)), character(), info = doc$where)
+  }
+})
+
+test_that("a device is used, not dosed", {
+  masters <- paste0(masters, ".Rmd")
+  all <- unlist(lapply(masters, function(f) read_lines(pkg_file("templates", f))))
+  # Each phrase that is replaced still occurs in a template
+  gone <- names(device_words)[!vapply(names(device_words), function(w) any(grepl(w, all, fixed = TRUE)), NA)]
+  expect_identical(gone, character())
+  for (design in c("parallel", "crossover")) {
+    dir <- withr::local_tempdir()
+    suppressMessages(create_trial(dir, design, "device"))
+    x <- unlist(lapply(file.path(dir, masters), read_lines))
+    # What is left is the dose of other medication
+    left <- grep("\\bdos(e|es|ed|ing)\\b", x, value = TRUE)
+    expect_true(all(grepl("recorded with substance|stable dose|^\\[Substance, dose", left)), info = paste(left, collapse = "\n"))
+    y <- read_lines(file.path(dir, "study.yml"))
+    expect_false(any(grepl("Dose and regimen|at least one dose", y)))
+    expect_true("Use" %in% headers(arms_table(read_study(file.path(dir, "study.yml")))))
+  }
+})
+
+test_that("the R Markdown templates are those of the package", {
+  for (doc in c("protocol", "sap", "report")) {
+    files <- skeleton_files(doc)
+    dir <- pkg_file("rmarkdown", "templates", doc, "skeleton")
+    expect_setequal(list.files(dir), names(files))
+    for (f in names(files)) {
+      # Run data-raw/make-skeletons.R if this fails
+      expect_identical(read_lines(file.path(dir, f)), files[[f]], info = paste(doc, f))
+    }
+    y <- yaml::read_yaml(pkg_file("rmarkdown", "templates", doc, "template.yaml"))
+    expect_true(y$create_dir)
+    out <- withr::local_tempdir()
+    file <- rmarkdown::draft(file.path(out, "mine.Rmd"), pkg_file("rmarkdown", "templates", doc), edit = FALSE)
+    expect_setequal(list.files(dirname(file)), c("mine.Rmd", setdiff(names(files), "skeleton.Rmd")))
+  }
+})
+
+test_that("create_trial() writes the files and never overwrites one", {
+  dir <- file.path(withr::local_tempdir(), "new", "trial")
+  expect_message(create_trial(dir, "crossover", documents = "sap", style = "teal"), "Next: fill in study.yml")
+  expect_setequal(list.files(dir), c("study.yml", "schedule.csv", "references.bib", "sap.Rmd"))
+  expect_identical(read_study(file.path(dir, "study.yml"))$style, "teal")
+  expect_error(create_trial(dir), "Not overwriting study.yml, schedule.csv, references.bib, sap.Rmd")
+  # Another document takes the design from the study file
+  suppressMessages(use_report(dir))
+  expect_match(read_lines(file.path(dir, "report.Rmd")), "lme(CHG", fixed = TRUE, all = FALSE)
+  expect_error(use_report(dir), "Not overwriting")
+  expect_error(create_trial(withr::local_tempdir(), product = "device", example = TRUE), "no device example")
+  dir <- file.path(withr::local_tempdir(), "none")
+  expect_error(create_trial(dir, "single_arm", "device"), "not for a device")
+  expect_false(dir.exists(dir))
+})
+
+test_that("placeholders are listed with file and line", {
+  dir <- withr::local_tempdir()
+  suppressMessages(create_trial(dir, documents = "protocol"))
+  left <- check_placeholders(dir)
+  expect_setequal(unique(left$file), c("protocol.Rmd", "schedule.csv", "study.yml"))
+  for (f in c("protocol.Rmd", "schedule.csv")) {
+    p <- left[left$file == f, ]
+    x <- read_lines(file.path(dir, f))
+    expect_true(all(mapply(grepl, p$text, x[p$line], MoreArgs = list(fixed = TRUE))))
+  }
+  # One document: the study file and the schedule beside it belong to it
+  expect_equal(check_placeholders(file.path(dir, "protocol.Rmd")), left)
+
+  file <- withr::local_tempfile(fileext = ".Rmd")
+  write_lines(c("See [the site](https://example.org), [12], [3-5], [@key], [a word]{.underline} and a note[^1].",
+                "The difference was \u22123.1 [\u22124.2, \u22121.9], or [1.2 to 3.4].",
+                "::: guidance", "[not this]", ":::",
+                "Fill in [this", "one] and the ratio [1:1].", "",
+                "```{r t, fig.cap=\"Shell: [caption]\"}",
+                "x[not_this, \"[A-Z]+\"]", "# [not this]", "y <- \"a | [in a", "table]\"", "```",
+                "```{r}", "this is not code, \"but [this string]", "\"[and this]\"", "```", "[last]"), file)
+  found <- check_placeholders(file)
+  expect_equal(found$line, c(6L, 7L, 9L, 12L, 17L, 19L))
+  expect_equal(found$text, c("[this one]", "[1:1]", "[caption]", "[in a table]", "[and this]", "[last]"))
+  write_lines("Nothing.", file)
+  expect_equal(nrow(check_placeholders(file)), 0)
+})
+
+test_that("numbers in brackets are not for the writer, in the text and in tables", {
+  open <- c("[1:1]", "[20%]", "[0.80]", "[number]", "[a dose, 5 mg]", "[0000-000000-00-00]", "[...]")
+  numbers <- c("[12]", "[3-5]", "[3\u20135]", "[1, 2, 5\u20137]", "[\u22124.25, \u22121.99]", "[1.2; 3.4]",
+               "[1.2 to 3.4]", "[4,1; 5,2]", "[10%, 20%]", "[<0.1, 2]", "[0, \u221e]", "[ ]")
+  expect_true(all(to_fill_in(open)))
+  expect_false(any(to_fill_in(numbers)))
+  # The filter that marks them in Word decides alike
+  can_render()
+  file <- withr::local_tempfile(fileext = ".md")
+  out <- withr::local_tempfile(fileext = ".html")
+  write_lines(paste0("Text ", c(open, numbers), " and text.\n"), file)
+  rmarkdown::pandoc_convert(file, to = "html", output = out, options = c(
+    paste0("--lua-filter=", pkg_file("lua", "trialdown.lua")), "--from=markdown-smart"))
+  html <- paste(read_lines(out), collapse = "\n")
+  marked <- regmatches(html, gregexpr("<span[^>]*Placeholder[^>]*>.*?</span>", html, perl = TRUE))[[1]]
+  expect_equal(gsub("<[^>]+>", "", marked), open)
+})
+
+test_that("abbreviations are found in the text only", {
+  study <- read_study(example_study())
+  file <- withr::local_tempfile(fileext = ".Rmd")
+  write_lines(c("---", "title: ABC", "---", "Two SAEs and HbA1c in the FAS, see `XYZ` and [QRS].", "::: guidance", "TUV", ":::"), file)
+  expect_equal(terms_in_file(file, study), c("FAS", "HbA1c", "SAE"))
+  write_lines("Of Cmax, AUC0-inf and CL/F, two AUCs and the t1/2; ABCs and Maximum.", file)
+  expect_equal(terms_in_file(file, study), sort(c("Cmax", "AUC0-inf", "CL/F", "AUC", "t1/2", "ABC")))
+  expect_equal(check_abbreviations(file, study), "ABC")
+  write_lines("Two SAEs and HbA1c in the FAS.", file)
+  t <- abbreviation_table(file, study)$body$dataset
+  expect_true(all(c("FAS", "HbA1c", "SAE") %in% t$Abbreviation))
+  expect_equal(check_abbreviations(file, study), character())
+  d <- abbreviation_dictionary()
+  expect_identical(d$term[duplicated(d$term)], character())
+  expect_false(any(d$meaning == ""))
+})
+
+test_that("a schedule with many columns keeps the words of its header whole", {
+  study <- read_study(example_study())
+  file <- tempfile(fileext = ".csv")
+  head <- c("Activity", "Screening", "Qualification session", "\"Period 1\nday 1\"", paste("Visit", 1:7))
+  writeLines(c(paste(head, collapse = ","), paste(c("Informed consent", "X", rep("", 9)), collapse = ",")), file)
+  ft <- schedule_table(file, study)
+  width <- unname(dim(ft)$widths)
+  expect_equal(sum(width), page_width("landscape"))
+  expect_gt(width[3], longest_word("Qualification", 8.5) + 0.14)
+  expect_equal(length(unique(round(width[-c(1, 3)], 4))), 1)
+  expect_gte(width[1], 1.8)
+  expect_true("Period 1\nday 1" %in% ft$col_keys)
+})

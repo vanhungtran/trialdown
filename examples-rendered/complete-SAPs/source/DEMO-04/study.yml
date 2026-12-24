@@ -1,0 +1,230 @@
+# An invented trial. The product, the sponsor, the people and all numbers do not
+# exist; the file shows what a complete study.yml looks like.
+
+id: "DEMO-04"
+title: "A randomised, double-blind, placebo-controlled trial of two doses of Product W eye drops, each in a two-period cross-over, in adults with birch pollen allergy who are challenged in an allergen exposure chamber"
+short_title: "Product W eye drops in allergic conjunctivitis"
+phase: "2"
+design: crossover             # parallel, crossover or dose_escalation
+design_text: "Randomised, double-blind, placebo-controlled trial with two dose groups, each in a two-period cross-over against placebo"
+sequences: ["High dose then Placebo", "Placebo then High dose", "Low dose then Placebo", "Placebo then Low dose"]
+washout: "21 to 28 days"
+product_type: drug            # drug or device
+style: teal
+indication: "Allergic conjunctivitis caused by birch pollen"
+centres: "1 centre"
+planned_period: "September 2027 to December 2027, outside the birch pollen season"
+duration: "up to 13 weeks (screening up to 4 weeks, two treatment periods of 14 days with a washout of 21 to 28 days between them, follow-up 1 week)"
+
+registry:
+  EU CT number: "2099-000004-00-00 (invented)"
+  ClinicalTrials.gov: "NCT00000000 (invented)"
+
+sponsor:
+  name: "Example Pharma"
+  address: "1 Example Street, 1000 Exampletown"
+
+contacts:
+  - role: Sponsor representative
+    name: "Dr A. Example"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 01"
+    email: "a.example@example.org"
+  - role: Principal investigator
+    name: "Prof. B. Sample"
+    organisation: "Example Allergy Centre"
+    phone: "+00 000 000 02"
+    email: "b.sample@example.org"
+  - role: Trial statistician
+    name: "C. Demo"
+    organisation: "Example Statistics"
+    email: "c.demo@example.org"
+  - role: Data management
+    name: "D. Test"
+    organisation: "Example Data"
+    email: "d.test@example.org"
+  - role: Monitoring
+    name: "E. Trial"
+    organisation: "Example Monitoring"
+    email: "e.trial@example.org"
+
+arms:                         # in the order of the tests
+  - id: A
+    label: "High dose"
+    product: "Product W 0.5 mg/mL eye drops"
+    dose: "One drop in each eye once a day for 14 days"
+    route: "Into the conjunctival sac"
+  - id: B
+    label: "Low dose"
+    product: "Product W 0.2 mg/mL eye drops"
+    dose: "One drop in each eye once a day for 14 days"
+    route: "Into the conjunctival sac"
+  - id: C
+    label: "Placebo"
+    product: "The same eye drops without the active substance"
+    dose: "One drop in each eye once a day for 14 days"
+    route: "Into the conjunctival sac"
+    control: true
+
+schema:
+  screening: "up to 4 weeks, with the qualification session"
+  follow_up: "1 week"
+
+objectives:
+  - type: primary
+    objective: "To show for each dose of Product W that 14 days of treatment reduce the eye symptoms caused by birch pollen more than placebo"
+    endpoint: "Mean total ocular symptom score (TOSS, 0 to 9 points) from 15 to 180 minutes after the start of the challenge session on day 14 of the period"
+    estimand:
+      population: "Adults with allergic conjunctivitis caused by birch pollen who react in the qualification session, as defined by the eligibility criteria"
+      treatment: "Each dose of Product W compared with placebo, one drop in each eye once a day for 14 days, without other medication against allergy"
+      variable: "Mean TOSS from 15 to 180 minutes after the start of the session on day 14; after leaving early because of symptoms, the highest score reached counts for the rest of the session"
+      summary: "Mean within-participant difference between the dose and placebo"
+      intercurrent_events:
+        - event: "Leaving the chamber, or use of rescue medication, because of symptoms"
+          strategy: composite variable
+          detail: "Each later score of the session is replaced by the highest score that the participant had reached in it"
+        - event: "Doses missed, or treatment stopped, before the session on day 14"
+          strategy: treatment policy
+          detail: "The session is held as planned, and its scores are used"
+        - event: "Other medication against allergy within its waiting time before the session"
+          strategy: hypothetical
+          detail: "The scores of the session are set to missing, and the analysis estimates the outcome had the medication not been taken"
+        - event: "Treatment of the second period not started"
+          strategy: hypothetical
+          detail: "The second period has no values, and the analysis estimates the outcome had the treatment been given"
+  - type: secondary
+    objective: "To estimate the effect of the first dose and the time until it begins"
+    endpoint: "Mean TOSS of the session on day 1, and TOSS at each time from 15 to 180 minutes on day 1"
+  - type: secondary
+    objective: "To compare the effect on a sign that is graded by an ophthalmologist"
+    endpoint: "Conjunctival redness at the end of the session on day 14 (grade 0 to 4, mean of both eyes)"
+  - type: secondary
+    objective: "To compare the effect on nasal symptoms"
+    endpoint: "Mean total nasal symptom score (TNSS, 0 to 12 points) from 15 to 180 minutes after the start of the session on day 14"
+  - type: secondary
+    objective: "To compare the high dose with the low dose"
+    endpoint: "Mean TOSS of the session on day 14"
+  - type: exploratory
+    objective: "To describe how the redness reported by the participants agrees with the grade given by the ophthalmologist"
+    endpoint: "Redness score of the participant and conjunctival redness at the end of the session on day 14 under placebo"
+  - type: safety
+    objective: "To describe the safety and tolerability of 14 days of treatment"
+    endpoint: "Adverse events, visual acuity, intraocular pressure, forced expiratory volume in one second (FEV1), vital signs and laboratory values up to 1 week after the last dose"
+
+inclusion:
+  - "Age 18 to 65 years"
+  - "Allergic conjunctivitis in at least the last two birch pollen seasons"
+  - "Positive skin prick test and specific immunoglobulin E (IgE) for birch pollen"
+  - "Mean TOSS of at least 3 points over the last hour of the qualification session"
+  - "FEV1 of at least 80% of the predicted value at screening"
+  - "Written informed consent given before any trial procedure"
+exclusion:
+  - "Eye infection, eye surgery within 3 months, or another disease of the surface of the eye"
+  - "Contact lenses during the treatment periods"
+  - "Asthma that needs daily treatment"
+  - "Another allergy with symptoms expected during the trial"
+  - "Allergen immunotherapy with birch or a related pollen within 3 years"
+  - "Pregnancy or breast-feeding"
+
+sample_size:                  # for one dose; the total follows from the sequences
+  type: continuous
+  delta: 0.9
+  sd: 1.5
+  unit: "points"
+  alpha: 0.05
+  sides: 2
+  power: 0.90
+  dropout: 0.10
+  planned: 72
+  rationale: "The assumptions of this example are invented."
+
+analysis_sets:
+  - name: Screened set
+    definition: "All participants who gave informed consent."
+    use: "Disposition; events of the qualification session"
+  - name: Full analysis set (FAS)
+    definition: "All randomised participants with at least one treatment period, analysed by the randomised sequence."
+    use: "Primary and secondary efficacy analyses"
+  - name: Per-protocol set (PPS)
+    definition: "Participants of the FAS without an important protocol deviation that could affect the primary endpoint."
+    use: "Supplementary analysis of the primary endpoint"
+  - name: Safety set
+    definition: "All participants who received at least one dose; events are assigned to the treatment received last before their onset."
+    use: "Safety analyses"
+
+statistics: "The mean TOSS on day 14 is compared between each dose and placebo with a linear mixed model with treatment, period and sequence as fixed effects and participant as random effect. The high dose is tested first, and the low dose only if the high dose is better than placebo. The differences are given with their 95% confidence intervals."
+
+milestones:
+  database_lock: 2028-02-28
+
+schedule_notes:
+  - "On the days of a session the treatment is given 20 minutes before the start; the text gives the times of the measurements. Doses taken at home are recorded in a diary."
+
+documents:
+  protocol:
+    version: "1.0"
+    date: 2026-11-16
+    status: Final
+    history:
+      - version: "0.1"
+        date: 2026-09-07
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2026-11-16
+        author: "C. Demo"
+        changes: "Comments of the investigators included; first version for submission"
+    signatures:
+      - role: Sponsor representative
+        name: "Dr A. Example"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Trial statistician
+        name: "C. Demo"
+  sap:
+    version: "1.0"
+    date: 2026-12-24
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2026-11-30
+        author: "C. Demo"
+        changes: First draft
+      - version: "0.2"
+        date: 2026-12-14
+        author: "C. Demo"
+        changes: "Rule for scores after leaving the chamber early, and sensitivity analysis with the session, added"
+      - version: "1.0"
+        date: 2026-12-24
+        author: "C. Demo"
+        changes: "Definition of the onset of action extended to all later times; version for signature"
+    signatures:
+      - role: Trial statistician (author)
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+  report:
+    title: Statistical Report
+    version: "0.1"
+    date: 2026-12-21
+    status: Draft
+    history:
+      - version: "0.1"
+        date: 2026-12-21
+        author: "C. Demo"
+        changes: "Layout with simulated data"
+    signatures:
+      - role: Trial statistician
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+
+abbreviations:
+  TOSS: "Total ocular symptom score"
+  TNSS: "Total nasal symptom score"
+  IgE: "Immunoglobulin E"
+  logMAR: "Logarithm of the minimum angle of resolution"

@@ -1,0 +1,7 @@
+.Rhistory
+.RData
+*.Rcheck
+trialdown_*.tar.gz
+docs/
+.*/
+!.github/

@@ -1,0 +1,731 @@
+---
+output:
+  trialdown::trial_docx:
+    document: sap
+    study: study.yml
+    guidance: false
+bibliography: references.bib
+link-citations: true
+---
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "sap")
+
+# Columns of adsl that flag the analysis sets
+sets <- c(
+  "Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL",
+  "Safety set" = "SAFFL"
+)
+```
+
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Signatures {.unnumbered}
+
+The undersigned have read this statistical analysis plan and approve it.
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+# Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+\newpage
+
+# Introduction
+
+## Preface
+
+This statistical analysis plan (SAP) describes the analyses of trial `r study$id` and the tables, listings and figures of the report. It is based on the protocol, `r document_version("protocol")`, and gives the detail that the statistical section of the protocol leaves out. Where the two differ, this plan applies, and section \@ref(changes) gives the difference and the reason.
+
+::: guidance
+Finalise and sign the plan before the database lock and before anyone who works on the analysis knows the treatment codes (ICH E9 5.1). State here who had access to unblinded data, if anyone did. Gamble 2017 items 1 to 6 cover title, versions, roles and signatures.
+:::
+
+## Scope of the analyses
+
+The plan covers the analyses of all objectives of the protocol. No analysis is reported elsewhere.
+
+# Study objectives and endpoints
+
+## Objectives and endpoints
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+Section \@ref(derived) gives the calculation of the scores.
+
+::: guidance
+Copy the objectives and endpoints from the protocol without rewording; they are kept in `study.yml`. Each endpoint needs the variable, its unit, the time point and, if it is derived, the calculation (ICH E3 8, ICH E9 2.2.2, Gamble 2017 items 8 and 26a to 26c).
+:::
+
+## Estimand of the primary objective
+
+Table \@ref(tab:tbl-estimand) states what the primary analysis estimates for each dose. The secondary endpoints have the same attributes, with their own score and day in place of the mean TOSS on day 14.
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
+estimand_table()
+```
+
+::: guidance
+ICH E9(R1) A.3.3 names the attributes. List every intercurrent event that is likely to occur and give one strategy for each: treatment policy, hypothetical, composite variable, while on treatment, or principal stratum (A.3.2). In a challenge trial the main one is leaving the session early: the participants with the strongest symptoms leave, so the missing scores are not missing at random.
+:::
+
+# Study methods
+
+## Study design
+
+`r study$design_text`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatments. Each participant belongs to one dose group and receives this dose in one period and placebo in the other. The doses are therefore compared with placebo within participants and with each other between participants. All treatments are one drop in each eye, so that the number of drops does not differ between them. The trial is designed to show that each dose is superior to placebo. The four sequences are allocated in the ratio 1:1:1:1.
+
+```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+fig_schema()
+```
+
+```{r arms, tab.id="tbl-arms", tab.cap="Treatments"}
+arms_table()
+```
+
+::: guidance
+State the comparison: superiority, non-inferiority with its margin, or equivalence with its limits (ICH E9 3.3, Gamble 2017 item 12), and the allocation ratio. The labels in the figure come from `schema`, `arms` and `sequences` in `study.yml` (ICH E3 9.1).
+:::
+
+## Challenge sessions {#sessions}
+
+Participants stay for 3 hours in a chamber in which the air holds a controlled concentration of birch pollen. A qualification session takes place at screening, without treatment, at least 14 days before the first dose. In each period there is a session on day 1, after the first dose, and one on day 14. Table \@ref(tab:tbl-session) gives the measurements.
+
+```{r session, tab.id="tbl-session", tab.cap="Measurements on the day of a session"}
+text_table(widths = c(2.2, 1.4, 1.8, 1.1), "
+Measurement | Before the session | During the session | After the session
+Symptom scores (TOSS and TNSS) | Before the treatment | Every 15 minutes, from 15 to 180 minutes | -
+Treatment (not at the qualification session) | 20 minutes before the start | - | -
+Conjunctival redness, both eyes | Before the treatment | - | At the end, or on leaving
+Spirometry (FEV1) | Before the treatment | Every 60 minutes | -
+Vital signs | Before the treatment | - | Within 30 minutes
+Visual acuity and intraocular pressure (not at the qualification session) | Before the treatment | - | Within 60 minutes
+Pollen concentration, temperature and humidity of the chamber | - | Every 5 minutes | -
+")
+```
+
+Participants are treated in cohorts of up to 12, and a cohort attends its sessions together. The planned conditions are a mean concentration of 1,500 birch pollen grains per m³ (limits for the mean of a session: 1,200 to 1,800), a temperature of 22 to 25 °C and a relative humidity of 40% to 60%.
+
+A participant leaves the session early if the symptoms become intolerable, or if the FEV1 falls by 20% or more from the value before the session. The last scores are then recorded on leaving, with the reason.
+
+## Study population
+
+The eligibility criteria are given in the protocol. In brief:
+
+`r eligibility_list("inclusion")`
+
+::: guidance
+A short description is enough here (ICH E3 9.3, ICH E9 2.2.1, Gamble 2017 item 22).
+:::
+
+## Randomisation and blinding
+
+Participants are randomised in the ratio 1:1:1:1 to the treatment sequences, in blocks that are balanced within each cohort, so that all sequences are present in every session. The list is generated by a statistician of Example Statistics who has no other task in the trial, with R, version 4.6.1, and the package blockrand, version 1.5. Participants, investigators, the ophthalmologist who grades the eyes, monitors, data managers and the trial statistician are blinded to the treatment and to the dose group. The bottles of both doses and of placebo look the same and carry only the numbers of the participant and the period. The washout between the periods is `r study$washout`, counted from the last dose of the first period.
+The block sizes are not stated here, so that the allocation cannot be predicted.
+Codes are disclosed for the analysis after the database lock.
+
+::: guidance
+ICH E3 9.4.3 and 9.4.6; ICH E9 2.3.1 and 2.3.2; Gamble 2017 item 10.
+:::
+
+<!---BLOCK_LANDSCAPE_START--->
+
+## Study variables
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+schedule_table("schedule.csv")
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->
+
+# Determination of sample size
+
+`r sample_size_text()`
+
+The calculation is for one dose, and the two dose groups have the same size. If both doses have the assumed effect, the probability of showing both in the order of section \@ref(multiplicity) is above 80%.
+
+::: guidance
+The first sentences are written from `sample_size` in `study.yml`, so protocol and SAP agree. State which test the number is for and whether the standard deviation is that of the within-participant differences; without these two facts nobody can check it. State the source of each assumption and the program used for the calculation (ICH E3 9.7.2, ICH E9 3.5, Gamble 2017 item 11).
+:::
+
+# General analysis considerations
+
+## Timing of the analyses
+
+The final analysis is done once, after the last participant has completed the trial, all data are entered and cleaned, and the database is locked. There is no earlier analysis.
+
+## Analysis sets {#sets}
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+analysis_sets_table()
+```
+
+The membership of each participant is decided in a blinded review of the data before the database lock and is documented with the reasons for each exclusion. A participant is not excluded from the full analysis set for a weak reaction in a session after randomisation.
+
+::: guidance
+The full analysis set follows the intention-to-treat principle as closely as possible (ICH E9 5.2.1); the per-protocol set needs its criteria written down before the data are unblinded (ICH E9 5.2.2). Gamble 2017 items 19 and 20.
+:::
+
+## Protocol deviations {#ppcriteria}
+
+A deviation is important if it can affect the rights, safety or well-being of a participant or the reliability of the results. Deviations are classified before the database lock without knowledge of the treatment.
+
+The following deviations exclude a participant from the per-protocol set:
+
+- an eligibility criterion that was not met;
+- a wrong treatment, or treatments taken in another order than allocated;
+- less than 80% of the planned doses in a period, or no dose before a session on day 14;
+- less than 21 days between the last dose of the first period and the first dose of the second;
+- a session for the primary endpoint outside days 13 to 16 of the period, or with mean conditions in the chamber outside the limits of section \@ref(sessions);
+- other medication against allergy within its waiting time before a session on day 14 (section \@ref(missing));
+- no mean TOSS on day 14 in one of the periods.
+
+The limits were set for this trial.
+
+## Derived variables {#derived}
+
+### Symptom scores
+
+Participants score each symptom from 0 (none) through 1 (mild) and 2 (moderate) to 3 (severe) on a tablet. The total ocular symptom score (TOSS) is the sum of the scores for itching, redness and watering of the eyes and ranges from 0 to 9. The total nasal symptom score (TNSS) is the sum of the scores for a blocked nose, a runny nose, itching and sneezing and ranges from 0 to 12. Both eyes, and both sides of the nose, get one common score.
+
+### Mean score of a session {#sessionmean}
+
+The mean score of a session is the mean of the 12 total scores from 15 to 180 minutes after the start. It is calculated in three steps:
+
+1. If a participant left the chamber or used rescue medication because of symptoms, each score planned after that moment is replaced by the highest total score that the participant had reached in this session, the scores recorded on leaving included. A stop because of a fall in the FEV1 is treated in the same way.
+2. A missing score that lies between two available scores of the session is replaced by linear interpolation in time.
+3. The mean is calculated if at least 9 of the 12 scores are then available. Otherwise the mean of the session is missing.
+
+A participant who leaves for a reason other than symptoms falls under steps 2 and 3 only.
+
+### Findings in both eyes
+
+The ophthalmologist grades the redness of the conjunctiva from 0 to 4 in each eye. The participant is the unit of the analysis, not the eye: the mean of both eyes is analysed or, if only one eye was graded, the grade of this eye. Safety findings are summarised for the right and the left eye and listed for each eye.
+
+::: guidance
+Treating the two eyes of a participant as independent makes the confidence intervals too narrow. State the rule for every paired organ, and for every variable that is derived from repeated scores (Gamble 2017 item 26c).
+:::
+
+## Baseline, study days and visits
+
+The day of the first dose in the trial is study day 1; the day before it is day -1, and there is no day 0. Each period has its own days: day 1 of a period is the day of its first dose. The baseline of a period is the last value before its first dose. For values that are measured only at screening and at the follow-up visit, baseline is the value at screening.
+
+The scores are not analysed as changes from the value before the session. On day 14 this value is measured after 13 days of treatment; subtracting it would remove a part of the effect that the trial is to show. Both periods are to begin without symptoms instead: the session on day 1 is postponed if the TOSS before the first dose is above 1.
+
+The session on day 14 may take place on days 13 to 16 of the period, and the treatment continues until then. A session outside these days is a protocol deviation and stays in the analysis of the full analysis set. The tablet accepts a score from 5 minutes before to 5 minutes after the planned time; a score that is not entered then is missing.
+
+## Covariates and subgroups {#covariates}
+
+The primary model contains treatment, period and sequence. Period and sequence follow from the design, and the sequence also identifies the dose group. There is no baseline covariate, because the TOSS before each period is close to zero by design. Differences between the sequences are not tested, and no covariate is added because of a difference seen in the data.
+
+No subgroup analysis is planned, because 36 participants per dose group are too few for one (ICH E3 11.4.2.8).
+
+::: guidance
+ICH E9 5.7; ICH E3 11.4.2.1 for covariates and 11.4.2.8 for subgroups; Gamble 2017 items 27b and 27f.
+:::
+
+## Intercurrent events and missing data {#missing}
+
+Intercurrent events are handled as stated in the estimand (Table \@ref(tab:tbl-estimand)). The scores after leaving the chamber because of symptoms are not treated as missing: participants leave when their symptoms are strongest, and a mean of the scores before that moment would be too low. They follow the rule of section \@ref(sessionmean). The waiting times for other medication before a session are 7 days for antihistamines, 14 days for corticosteroids in the eye or the nose and 3 days for all other eye drops; they were set for this trial. Withdrawal from the trial is not an intercurrent event; it leads to missing values (ICH E9(R1) A.3.1).
+
+Missing values are a separate matter: the value was wanted for the estimand and is not there. The numbers of values that are used, set to missing and missing are given by treatment (Table \@ref(tab:tbl-shell-values)); the reasons for discontinuation are part of the disposition. The primary analysis assumes that a missing mean score is missing at random given the variables in the model. This assumption cannot be tested with the data, and section \@ref(sensitivity) examines what follows if it is wrong. Missing values are not replaced by the last observation.
+
+::: guidance
+ICH E9(R1) A.3 and A.5; ICH E9 5.3; ICH E3 11.4.2.2; Gamble 2017 item 28.
+:::
+
+## Interim analyses and data monitoring
+
+No interim analysis is planned, and there is no data monitoring committee.
+
+::: guidance
+ICH E9 4.5 and 4.6; ICH E3 11.4.2.3; Gamble 2017 item 13. For designs that change during the trial see the FDA guidance on adaptive designs of November 2019.
+:::
+
+## Multiplicity and significance level {#multiplicity}
+
+The primary endpoint is tested for two doses, in a fixed order and each at the two-sided 5% level. The high dose is compared with placebo first. The low dose is tested only if the high dose is better than placebo with p < 0.05; otherwise its result is descriptive. With this order the probability of one or more false positive results is at most 5%, without a change of the level for a single test [@westfall2001].
+
+There is no confirmatory test of the secondary endpoints and none between the two doses. All other p-values are descriptive. Confidence intervals are two-sided with a level of 95% and are not adjusted for the number of comparisons.
+
+::: guidance
+Several primary endpoints, more than one comparison with the control, and interim analyses all raise the type I error (ICH E9 2.2.5 and 5.6; ICH E3 11.4.2.5; Gamble 2017 items 16 to 18). Two doses against placebo are two hypotheses, also if each dose has its own group of participants.
+:::
+
+## Data handling conventions {#conventions}
+
+Table \@ref(tab:tbl-conventions) gives the rules for incomplete and unusual values.
+
+```{r conventions, tab.id="tbl-conventions", tab.cap="Data handling conventions"}
+text_table(widths = c(1.8, 4.7), "
+Situation | Rule
+One symptom of a total score is missing | The total score is missing at that time.
+Session stopped because of a fault of the chamber | The session is repeated once, on day 16 of the period at the latest. Only the repeated session is analysed.
+Partial start date of an adverse event | The event counts as treatment-emergent unless the known part of the date, or the end date, shows that it began before the first dose.
+Partial start date of a medication | The medication counts as concomitant unless the known part of the date, or the end date, shows that it ended before the first dose.
+Missing start time of an adverse event on the day of a session | The event counts as after the dose of that day.
+Dates in listings | Shown as recorded, with the missing part left out.
+Laboratory value below the limit of quantification | Half the limit in summaries; shown as recorded in listings.
+Repeated measurement at one time | The last value before the first dose of the period for baseline; the first valid value at later times.
+Unscheduled visits | Listed. Not used in tables by visit.
+Outliers | Kept. If a value is impossible, it is queried before the database lock. An analysis without a value is reported only next to the one with it.
+")
+```
+
+# Summary of study data
+
+Data are summarised by treatment with the statistics of section \@ref(reporting). The layouts are given in the appendices.
+Disposition, deviations, baseline data, medical history, medication and laboratory values are summarised by treatment sequence.
+
+## Disposition
+
+The numbers of participants screened, not randomised, randomised, treated, completed and discontinued are given with the reasons (Table \@ref(tab:tbl-shell-disposition)). Participants who did not react enough in the qualification session are shown as a separate reason for not being randomised. A flow diagram follows CONSORT 2025.
+
+::: guidance
+ICH E3 10.1; CONSORT 2025 items 22a and 22b; Gamble 2017 items 21, 23 and 24.
+:::
+
+## Protocol deviations {#deviations}
+
+Important deviations are summarised by category and sequence and are listed.
+
+## Demographic and baseline characteristics
+
+Age, sex, race, height, weight, body mass index, years since the first symptoms, asthma, specific IgE for birch pollen, the FEV1 at screening (in percent of the predicted value) and the mean TOSS over the last hour of the qualification session are summarised for the full analysis set (Table \@ref(tab:tbl-shell-baseline)). No tests are done.
+
+## Conditions in the chamber
+
+The mean pollen concentration, temperature and relative humidity of each session are listed, and the means of the sessions are summarised by period and day (Table \@ref(tab:tbl-shell-chamber)). Sessions outside the limits of section \@ref(sessions) are marked.
+
+## Medical history and medication
+
+Medical history is coded with the Medical Dictionary for Regulatory Activities (MedDRA), version 29.0 or later, and summarised by system organ class (SOC) and preferred term (PT). Medication is coded with the WHO Drug Dictionary (WHODrug Global), release of March 2026 or later, and summarised by class of the Anatomical Therapeutic Chemical (ATC) classification and by substance. Medication that ended before the first dose is prior; all other medication is concomitant. The report states the versions used.
+
+## Treatment compliance
+
+The first dose and the dose on day 14 of each period are given under supervision; the other doses are recorded in a diary. Compliance is the number of doses taken divided by the number planned up to the session on day 14, in percent, and is summarised by treatment.
+
+::: guidance
+ICH E3 10.2 for deviations, 11.2 for baseline data and 11.3 for compliance; Gamble 2017 item 25.
+:::
+
+# Efficacy analyses
+
+The efficacy analyses use the full analysis set unless stated otherwise. A negative difference from placebo is in favour of Product W.
+
+## Primary endpoint {#primary}
+
+### Hypotheses
+
+The means of the primary endpoint under the high dose, the low dose and placebo are written $\mu_H$, $\mu_L$ and $\mu_P$. Two null hypotheses, $H_{0H}: \mu_H - \mu_P = 0$ and $H_{0L}: \mu_L - \mu_P = 0$, are tested in this order against the alternatives that the difference is not zero (section \@ref(multiplicity)).
+
+### Primary analysis {#primary-analysis}
+
+The mean TOSS of the session on day 14 is compared between treatments with a linear mixed model with treatment (high dose, low dose, placebo), period and sequence as fixed effects and participant as random effect, fitted by restricted maximum likelihood (REML). One model is fitted to both dose groups, which share the effect of the period and the variances. For each dose the result is the difference between its model mean and that of placebo, with its 95% confidence interval (CI) and the two-sided p-value; the degrees of freedom are those of the comparisons within participants.
+
+Because the sequence is in the model, the difference between a dose and placebo rests on the participants of that dose group. The results of the other group serve only to estimate the effect of the period and the variances. A participant with a single period contributes to the analysis as well, under the assumption that values are missing at random.
+
+The washout is long enough for the effect of the first period to disappear. There is no preliminary test for carry-over, and the analysis does not switch to the first period only, because this two-stage procedure does not keep its nominal error rate [@freeman1989]. Means by sequence and period are shown.
+
+::: guidance
+A paired t-test for each dose leaves out the period and loses participants with one period; do not use it as the primary analysis. ICH E9 3.1.2 discusses the design; @senn2002 gives the methods.
+:::
+
+### Checks of the model
+
+Residuals are plotted against fitted values and against normal quantiles. If the residuals show strong skewness or unequal variances, the confidence intervals are also calculated from 2,000 bootstrap samples of the participants, drawn within the sequences. The primary analysis stays the one stated above; the repeated analysis is reported next to it.
+
+### Sensitivity analyses {#sensitivity}
+
+Sensitivity analyses address the same estimand under other assumptions about missing values or the model.
+
+1. Each dose group alone. The primary model is fitted separately to each dose group, so that the groups share neither the effect of the period nor the variances.
+2. Session. Participants of one session breathe the same air. The session is added to the primary model as a random effect; if its variance is estimated as zero, the result is that of the primary model, and the report says so. In a second version the mean pollen concentration and the mean temperature of the session are covariates as well.
+3. Both periods. The primary model is fitted only to the participants with both periods.
+4. Tipping point. Missing means are imputed 50 times under missing at random from a normal model for the two periods with sequence, period and their interaction, so that the value of the other period is used. The imputed values under the dose in question are then raised in steps of 0.25 points. The primary model is fitted to each completed data set, and the results are combined by Rubin's rules [@rubin1987] with the degrees of freedom of Barnard and Rubin [@barnard1999]. The step at which the confidence interval first includes zero is reported and judged for plausibility.
+
+### Supplementary analyses
+
+The primary analysis is repeated in the per-protocol set. It is also repeated with another value after leaving the chamber early because of symptoms: 9 points, the highest possible score, in place of the highest score reached.
+
+::: guidance
+A sensitivity analysis varies the assumptions for one estimand (ICH E9(R1) A.5.2); a supplementary analysis asks another question (A.5.3). Gamble 2017 item 27e. If the climate of the chamber can affect the endpoint, write the analysis down here, before the sessions take place.
+:::
+
+## Secondary endpoints {#secondary}
+
+### Mean scores and redness
+
+The mean TOSS on day 1, the conjunctival redness at the end of the session on day 14 and the mean TNSS on day 14 are each analysed with the primary model. The differences between each dose and placebo are given with their 95% confidence intervals (Table \@ref(tab:tbl-shell-secondary)).
+
+### Onset of action {#onset}
+
+The TOSS on day 1 is analysed with the primary model at each of the 12 times, after steps 1 and 2 of section \@ref(sessionmean). The onset of action of a dose is the first time from which the upper limit of the 95% confidence interval of the difference from placebo is below zero, at that time and at all later times of the session. If there is no such time, no onset is stated for the dose. A single time with p < 0.05 is not enough, because with 12 comparisons one of them can be significant by chance. The result is descriptive (Table \@ref(tab:tbl-shell-onset)).
+
+### Comparison of the doses
+
+The difference between the high and the low dose in the mean TOSS on day 14 comes from the primary model and is given with its 95% confidence interval. It compares the effects against placebo in two groups of participants, so its confidence interval is wider than those of the comparisons with placebo.
+
+## Exploratory endpoint
+
+The redness score that participants give themselves at the end of the session on day 14 and the grade of the ophthalmologist (mean of both eyes) are compared in the placebo period. Spearman's correlation is given with a 95% confidence interval from 2,000 bootstrap samples of the participants. For participants who left early the values recorded on leaving are used.
+
+# Safety analyses
+
+The safety analyses use the safety set and are descriptive. Percentages refer to the participants who received the treatment in question.
+
+## Extent of exposure
+
+The number of doses taken is summarised by treatment, and the number of days between the last dose of the first period and the first dose of the second by sequence.
+
+## Adverse events
+
+Adverse events (AEs) are coded with the same version of MedDRA as the medical history. A treatment-emergent adverse event (TEAE) is an event that began, or became worse, after the first dose and up to the follow-up visit, 1 week after the last dose. Events before the first dose, among them those of the qualification session, are listed only, for all screened participants.
+
+The challenge is meant to cause symptoms. Itching, redness and watering of the eyes and the four nasal symptoms during a session and up to 24 hours after it are recorded as scores. They are adverse events only if they are serious, need treatment or last longer than 24 hours after the session.
+
+An event is assigned to the treatment received last before its onset. An event that begins in the washout belongs to the treatment of the period before. A participant who received a dose and placebo is counted in the denominator of both. An event in one or both eyes of a participant counts once; the listing names the eye.
+
+The number and percentage of participants with at least one event, and the number of events, are given for:
+
+- all TEAEs, related TEAEs, severe TEAEs, serious adverse events (SAEs), TEAEs that led to discontinuation of treatment, and deaths (Table \@ref(tab:tbl-shell-ae-overview));
+- TEAEs by SOC and PT (Table \@ref(tab:tbl-shell-ae-terms));
+- TEAEs by SOC, PT and highest severity;
+- related TEAEs by SOC and PT.
+
+An event with missing causality counts as related, and an event with missing severity as severe, in the summaries; both are listed as recorded.
+
+::: guidance
+ICH E3 12.2; CONSORT 2025 item 27; Gamble 2017 item 30. Name the events of special interest here if there are any.
+:::
+
+## Deaths and other serious adverse events
+
+Deaths, SAEs and events that led to discontinuation are listed with onset, duration, severity, causality, action taken and outcome.
+
+## Eye examination
+
+Visual acuity (as the logarithm of the minimum angle of resolution, logMAR) and intraocular pressure are summarised by treatment for the right and the left eye at the baseline of the period and before the treatment on day 14, with the change (Table \@ref(tab:tbl-shell-eyes)). Values are listed if the intraocular pressure is 24 mmHg or more, or has risen by 6 mmHg or more, or if the visual acuity is worse by 0.2 logMAR or more, in either eye. These limits were set for this trial.
+
+## Lung function during the sessions
+
+The lowest FEV1 of each session and its change from the value before the session, in percent, are summarised by treatment and day. A fall of 20% or more is listed.
+
+## Clinical laboratory
+
+Laboratory values are measured at screening and at the follow-up visit. They are summarised by sequence at both visits, with the change (Table \@ref(tab:tbl-shell-change)).
+The category of each value against the reference range (low, normal, high) at the follow-up visit is compared with that at baseline (Table \@ref(tab:tbl-shell-shift)). Values that the investigator judged clinically significant are listed.
+
+::: guidance
+A shift table can use the worst value after baseline instead of the last one; the report must then do the same (ICH E3 12.4.2).
+:::
+
+## Vital signs and physical examination
+
+Vital signs are summarised by treatment at the baseline of the period and after the sessions on days 1 and 14, with the change (Table \@ref(tab:tbl-shell-vitals)).
+Values are listed if the systolic blood pressure is below 90 or above 160 mmHg, the diastolic blood pressure below 50 or above 100 mmHg, or the heart rate below 50 or above 120 beats per minute. These limits were set for this trial. Abnormal findings of the physical examination are listed.
+
+::: guidance
+ICH E3 12.1 for exposure, 12.3 for deaths and serious events, 12.4 for laboratory values and 12.5 for vital signs.
+:::
+
+# Other analyses
+
+None.
+
+# Reporting conventions {#reporting}
+
+- Continuous variables: n, mean, standard deviation (SD), median, quartiles, minimum and maximum. Mean, SD, median and quartiles have one decimal more than the recorded values; minimum and maximum have the same number.
+- Mean score of a session: mean, SD, median and quartiles have two decimals, minimum and maximum have one.
+- Quartiles: average of the two neighbouring values where the empirical distribution function has a step (definition 5 in SAS, type 2 in R).
+- Categorical variables: number and percentage of participants. Percentages have one decimal. The denominator is the number of participants with a value, or the number in the arm for events.
+- P-values have three decimals; smaller ones are given as "<0.001".
+- Rounding is the last step. A final 5 is rounded away from zero, as SAS does.
+- Estimates and confidence limits of the scores have two decimals.
+- Treatments appear in the order high dose, low dose, placebo, under the labels of Table \@ref(tab:tbl-arms). This is the order of the tests.
+- Each output states its analysis set, its source data and the program that made it.
+
+# Computing environment
+
+The analyses are done with R, version 4.6.1, and the packages nlme 3.1-173 (mixed model), lme4 2.1-0 and lmerTest 3.2-1 (mixed model with the session), rbmi 1.7.1 (multiple imputation) and trialdown 0.1.0 (model means, tables and figures). No other program is used. The versions in use are recorded with the results.
+
+::: guidance
+Gamble 2017 item 31. `sessionInfo()` gives the versions; a lock file such as that of the package renv keeps them.
+:::
+
+# Quality assurance of statistical programming
+
+Analysis data sets with the mean scores of the sessions, the primary analysis and the overview of adverse events are programmed twice by two people working independently, and the results are compared. Other outputs are checked against the listings by a second person. Programs, logs and checks are kept in the statistical master file.
+
+::: guidance
+ICH E9 5.8. Gamble 2017 item 32 asks for references to the data management plan, the trial master file and the procedures that apply.
+:::
+
+# Changes to the protocol or to this plan {#changes}
+
+The primary endpoint, the primary analysis and the order of the tests are those of the protocol. This plan adds the rules for the scores of an incomplete session (section \@ref(sessionmean)), the definition of the onset of action (section \@ref(onset)), and the sensitivity and supplementary analyses, which the protocol leaves to it. Changes after the first signed version are listed in the version history. Changes made after the data were unblinded are marked as such in the report.
+
+::: guidance
+ICH E3 9.8; CONSORT 2025 item 10; Gamble 2017 item 4. A change of the primary endpoint or of the adjustment for multiple tests needs an amendment of the protocol, or at least the reason and the date here.
+:::
+
+# References {.unnumbered}
+
+::: guidance
+Write `[@key]` in the text to cite an entry of `references.bib`. The list is made from the citations. If nothing is cited, a version without guidance leaves this heading out.
+:::
+
+::: {#refs}
+:::
+
+# Planned tables, listings and figures {.appendix}
+
+::: guidance
+The numbers follow ICH E3: 14.1 demographic data, 14.2 efficacy data, 14.3 safety data, 16.2 participant data listings. Delete what the trial does not need.
+:::
+
+```{r planned, tab.id="tbl-planned", tab.cap="Planned tables, listings and figures"}
+text_table(widths = c(1.2, 3.9, 1.4), "
+Number | Title | Analysis set
+Table 14.1.1 | Disposition | Screened set
+Table 14.1.2 | Analysis sets | Randomised
+Table 14.1.3 | Important protocol deviations | FAS
+Table 14.1.4 | Demographic and baseline characteristics | FAS
+Table 14.1.5 | Medical history | Safety set
+Table 14.1.6 | Concomitant medication | Safety set
+Table 14.1.7 | Exposure and compliance | Safety set
+Table 14.1.8 | Conditions in the chamber | FAS
+Table 14.2.1 | Primary endpoint: primary analysis | FAS
+Table 14.2.2 | Primary endpoint: means by sequence and period | FAS
+Table 14.2.3 | Primary endpoint: values used in the primary analysis | FAS
+Table 14.2.4 | Primary endpoint: sensitivity and supplementary analyses | FAS, PPS
+Table 14.2.5 | TOSS by time during the sessions on days 1 and 14 | FAS
+Table 14.2.6 | Secondary endpoints: treatment differences | FAS
+Table 14.2.7 | Onset of action on day 1 | FAS
+Table 14.2.8 | Redness: participants and ophthalmologist | FAS
+Table 14.3.1.1 | Overview of adverse events | Safety set
+Table 14.3.1.2 | Adverse events by SOC and PT | Safety set
+Table 14.3.1.3 | Adverse events by SOC, PT and severity | Safety set
+Table 14.3.1.4 | Related adverse events by SOC and PT | Safety set
+Table 14.3.2 | Deaths, other serious adverse events, and events that led to discontinuation | Safety set
+Table 14.3.4 | Laboratory values: change from baseline, and shifts | Safety set
+Table 14.3.5 | Visual acuity and intraocular pressure | Safety set
+Table 14.3.6 | Vital signs, and FEV1 during the sessions | Safety set
+Figure 14.1.1 | Participant flow | Screened set
+Figure 14.2.1 | TOSS during the session on day 14 | FAS
+Figure 14.2.2 | TOSS during the session on day 1 | FAS
+Figure 14.2.3 | Difference from placebo: all analyses | FAS, PPS
+Figure 14.2.4 | Checks of the primary model | FAS
+Listing 16.2.1 | Discontinued participants | Randomised
+Listing 16.2.2 | Protocol deviations | Randomised
+Listing 16.2.3 | Participants excluded from the efficacy analysis | Randomised
+Listing 16.2.4 | Demographic data | Randomised
+Listing 16.2.5 | Compliance | Safety set
+Listing 16.2.6 | Individual efficacy data, and sessions left early | FAS
+Listing 16.2.7 | Adverse events | Screened set
+Listing 16.2.8 | Laboratory values | Safety set
+Listing 16.2.9 | Eye examination, FEV1, vital signs and physical examination: abnormal findings | Safety set
+Listing 16.2.10 | Conditions in the chamber by session | Not applicable
+")
+```
+
+# Table shells {.appendix}
+
+::: guidance
+The shells come from the functions that fill the tables of the report. Change an argument here and in `report.Rmd`, and shell and table stay alike.
+:::
+
+```{r shell-disposition, tab.id="tbl-shell-disposition", tab.cap="Shell: disposition"}
+tlf_disposition(arm = "TRTSEQP")
+```
+
+```{r shell-sets, tab.id="tbl-shell-sets", tab.cap="Shell: analysis sets"}
+tlf_sets(sets = sets, arm = "TRTSEQP")
+```
+
+```{r shell-deviations, tab.id="tbl-shell-deviations", tab.cap="Shell: important protocol deviations"}
+tlf_terms(any = "Any important deviation", events = TRUE, arm = "TRTSEQP",
+          shell_labels = c("Category", "Deviation"))
+```
+
+```{r shell-baseline, tab.id="tbl-shell-baseline", tab.cap="Shell: demographic and baseline characteristics"}
+tlf_baseline(arm = "TRTSEQP", vars = c(
+  "Age (years)" = "AGE", "Sex" = "SEX", "Race" = "RACE", "Height (cm)" = "HEIGHTBL",
+  "Weight (kg)" = "WEIGHTBL", "Body mass index (kg/m²)" = "BMIBL",
+  "Years since the first symptoms" = "DURDIS", "Specific IgE for birch pollen (kU/L)" = "IGEBL",
+  "FEV1 at screening (% of the predicted value)" = "FEV1PRSC",
+  "Qualification session: mean TOSS of the last hour (points)" = "TOSSQ"
+))
+```
+
+```{r shell-conmed, tab.id="tbl-shell-conmed", tab.cap="Shell: concomitant medication"}
+tlf_terms(any = "Any concomitant medication", arm = "TRTSEQP", shell_labels = c("ATC class", "Substance"))
+```
+
+```{r shell-chamber, tab.id="tbl-shell-chamber", tab.cap="Shell: conditions in the chamber"}
+chamber <- rep("XX.X (XX.X to XX.X)", 3)
+tlf_table(data.frame(
+  check.names = FALSE,
+  "Mean of the session" = c("Pollen concentration (grains/m³)", "Temperature (°C)", "Relative humidity (%)"),
+  "Period 1, day 1" = chamber, "Period 1, day 14" = chamber,
+  "Period 2, day 1" = chamber, "Period 2, day 14" = chamber
+), widths = c(1.7, 1.2, 1.2, 1.2, 1.2), notes = c("Mean of the sessions (lowest to highest session).", "Shell: XX stands for a number."))
+```
+
+```{r shell-primary, tab.id="tbl-shell-primary", tab.cap="Shell: primary analysis of the primary endpoint"}
+tlf_effect(notes = c("Linear mixed model with treatment, period and sequence as fixed effects and participant as random effect.",
+                     "The low dose is tested only if the high dose is better than placebo with p < 0.05."))
+```
+
+```{r shell-values, tab.id="tbl-shell-values", tab.cap="Shell: values of the primary endpoint used in the primary analysis"}
+tlf_baseline(vars = c("Mean TOSS on day 14" = "STATUS"), arm = "TRTP", total = FALSE,
+             levels = list(STATUS = c("Used, with all 12 scores recorded",
+                                      "Used, with the rule for leaving early or rescue medication",
+                                      "Used, with interpolated or missing scores",
+                                      "Set to missing after other medication against allergy",
+                                      "No value")),
+             notes = "Number of participants (% of N).")
+```
+
+```{r shell-visits, tab.id="tbl-shell-visits", tab.cap="Shell: TOSS by time during a session (one table per day)"}
+tlf_visits(change = NULL, visits = c("Before the treatment", "15 minutes", "30 to 165 minutes, every 15 minutes", "180 minutes"))
+```
+
+```{r shell-secondary, tab.id="tbl-shell-secondary", tab.cap="Shell: secondary endpoints, treatment differences"}
+tlf_table(data.frame(
+  check.names = FALSE,
+  "Endpoint" = c("Mean TOSS on day 1", "", "Conjunctival redness on day 14", "", "Mean TNSS on day 14", "", "Mean TOSS on day 14"),
+  "Comparison" = c(rep(c("High dose minus placebo", "Low dose minus placebo"), 3), "High dose minus low dose"),
+  "Difference (95% confidence interval)" = "X.XX (X.XX to X.XX)", "p-value" = "0.XXX"
+), widths = c(2.2, 1.6, 2, 0.7), notes = c("The primary model for each endpoint. P-values are descriptive.", "Shell: XX stands for a number."))
+```
+
+```{r shell-onset, tab.id="tbl-shell-onset", tab.cap="Shell: onset of action on day 1"}
+tlf_table(data.frame(
+  check.names = FALSE,
+  "Minutes after the start" = c(seq(15, 180, 15), "Onset of action (minutes)"),
+  "High dose minus placebo (95% confidence interval)" = c(rep("X.XX (X.XX to X.XX)", 12), "XX or none"),
+  "Low dose minus placebo (95% confidence interval)" = c(rep("X.XX (X.XX to X.XX)", 12), "XX or none")
+), widths = c(1.9, 2.3, 2.3), notes = c("The primary model for the TOSS at each time.", "Onset: first time from which the upper limit is below zero, at that time and at all later times.", "Shell: XX stands for a number."))
+```
+
+```{r shell-ae-overview, tab.id="tbl-shell-ae-overview", tab.cap="Shell: overview of adverse events"}
+tlf_ae_overview()
+```
+
+```{r shell-ae-terms, tab.id="tbl-shell-ae-terms", tab.cap="Shell: adverse events by system organ class and preferred term"}
+tlf_ae_terms()
+```
+
+```{r shell-ae-severity, tab.id="tbl-shell-ae-severity", tab.cap="Shell: adverse events by system organ class, preferred term and highest severity"}
+tlf_ae_terms(severity = "AESEV", events = FALSE)
+```
+
+```{r shell-eyes, tab.id="tbl-shell-eyes", tab.cap="Shell: visual acuity and intraocular pressure, change from the baseline of the period"}
+tlf_change(at = "Day 14", params = c("Intraocular pressure, right eye (mmHg)", "Intraocular pressure, left eye (mmHg)",
+                                     "Visual acuity, right eye (logMAR)", "Visual acuity, left eye (logMAR)"))
+```
+
+```{r shell-change, tab.id="tbl-shell-change", tab.cap="Shell: laboratory values, change from baseline"}
+tlf_change(arm = "TRTSEQP", at = "Follow-up", params = c("Potassium (mmol/L)", "Glucose (mmol/L)"))
+```
+
+```{r shell-shift, tab.id="tbl-shell-shift", tab.cap="Shell: laboratory values against the reference range"}
+tlf_shift(arm = "TRTSEQP")
+```
+
+```{r shell-vitals, tab.id="tbl-shell-vitals", tab.cap="Shell: vital signs, change from the baseline of the period (one table per session)"}
+tlf_change(at = "After the session", params = c("Systolic blood pressure (mmHg)", "Heart rate (beats/min)"))
+```
+
+<!---BLOCK_LANDSCAPE_START--->
+
+# Listing shells {.appendix}
+
+```{r shell-listing-ae, tab.id="tbl-shell-listing-ae", tab.cap="Shell: listing of adverse events"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Treatment" = "TRTA", "System organ class" = "AEBODSYS",
+  "Preferred term" = "AEDECOD", "Eye" = "AELAT", "Onset (study day)" = "ASTDY", "End (study day)" = "AENDY",
+  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",
+  "Outcome" = "AEOUT"
+))
+```
+
+```{r shell-listing-early, tab.id="tbl-shell-listing-early", tab.cap="Shell: listing of sessions left early"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Treatment" = "TRTP", "Period" = "APERIOD", "Day" = "AVISIT",
+  "Left after (minutes)" = "LEFTTM", "Reason" = "LEFTREAS", "Highest TOSS before leaving" = "TOSSMAX",
+  "Scores recorded" = "NSCORE", "Mean TOSS used" = "AVAL"
+))
+```
+
+```{r shell-listing-dev, tab.id="tbl-shell-listing-dev", tab.cap="Shell: listing of protocol deviations"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Treatment" = "TRTP", "Category" = "DVCAT",
+  "Deviation" = "DVTERM", "Study day" = "DVSTDY", "Important" = "DVIMP"
+))
+```
+
+```{r shell-listing-disc, tab.id="tbl-shell-listing-disc", tab.cap="Shell: listing of discontinued participants"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Treatment" = "TRT01P", "Reason" = "DCSREAS", sets,
+  "Last study day" = "EOSDY"
+))
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->
+
+# Figure shells {.appendix}
+
+```{r fig-shell-flow, fig.cap="Shell: participant flow", fig.height=fig_height(fig_flow(sets = sets))}
+fig_flow(sets = sets)
+```
+
+```{r fig-shell-profile, fig.cap="Shell: TOSS during a session (one figure per day)", fig.height=3.4}
+fig_profile(visits = c("Before", seq(15, 180, 15)), xlab = "Minutes after the start of the session",
+            ylab = "Mean TOSS (points)", increase = TRUE, higher_better = FALSE)
+```
+
+```{r shell-analyses, include=FALSE}
+analyses <- c("Primary analysis", "Dose group alone", "Session as random effect", "Participants with both periods",
+              "Per-protocol set", "9 points after leaving early")
+```
+
+```{r fig-shell-forest, fig.cap="Shell: difference from placebo in the planned analyses", fig.height=fig_height(fig_forest(shell_labels = list("High dose" = analyses, "Low dose" = analyses)))}
+fig_forest(shell_labels = list("High dose" = analyses, "Low dose" = analyses),
+           xlab = "Difference from placebo in the mean TOSS on day 14 (95% CI)")
+```

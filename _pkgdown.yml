@@ -1,0 +1,149 @@
+url: https://vanhungtran.github.io/trialdown
+
+template:
+  bootstrap: 5
+  bootswatch: flatly
+  light-switch: true
+
+title: trialdown
+
+home:
+  title: Word templates for clinical trial protocols, analysis plans and reports
+  description: >
+    An R package that writes the protocol, the statistical analysis plan and the
+    report of a clinical trial as Word files, from one file with the facts of the
+    trial.
+
+navbar:
+  structure:
+    left: [intro, reference, articles, news]
+    right: [search, github, lightswitch]
+
+articles:
+- title: Get started
+  navbar: ~
+  desc: How the three documents work together.
+  contents:
+  - trialdown
+
+- title: Write a document
+  navbar: Write a document
+  desc: From the first draft to the version that is signed.
+  contents:
+  - protocol
+  - analysis-plan
+  - report
+
+- title: Look up
+  navbar: Look up
+  desc: The designs, all tables and figures, and finished Word files.
+  contents:
+  - designs
+  - tables-figures
+  - articles/examples
+
+reference:
+- title: Create and render
+  desc: Write the files of a trial and turn them into Word documents.
+  contents:
+  - create_trial
+  - use_protocol
+  - render_trial
+  - trial_docx
+  - trial_setup
+
+- title: Study file
+  desc: Read `study.yml`, find contradictions, and use its facts in the text.
+  contents:
+  - read_study
+  - check_study
+  - example_study
+  - arm_labels
+  - document_version
+
+- title: What is still open
+  desc: Places to fill in and abbreviations without an explanation.
+  contents:
+  - check_placeholders
+  - abbreviation_table
+
+- title: Front pages and sections
+  desc: Cover, signatures, synopsis, objectives, estimand, arms, schedule and criteria.
+  contents:
+  - cover_page
+  - contacts_table
+  - synopsis_table
+  - arms_table
+  - eligibility_list
+  - text_table
+
+- title: Design and sample size
+  desc: The figure of the design, the sample size, and trials in two stages.
+  contents:
+  - fig_schema
+  - sample_size
+  - two_stage
+  - two_stage_rate
+  - stage_numbers
+
+- title: Data of the report
+  desc: Simulated data to try the report, and your own data sets.
+  contents:
+  - read_trial_data
+  - example_trial_data
+
+- title: Participants
+  desc: Disposition, analysis sets, baseline and participant flow.
+  contents:
+  - tlf_disposition
+  - tlf_baseline
+  - fig_flow
+  - arm_n
+
+- title: Efficacy
+  desc: Values by visit, model means, comparisons with the control, and missing values.
+  contents:
+  - arm_means
+  - tlf_effect
+  - tlf_visits
+  - tipping_point
+  - fig_profile
+  - fig_forest
+  - fig_residuals
+
+- title: Tumour response and times to events
+  desc: Response rates after two stages, survival curves, waterfall and swimmer plots.
+  contents:
+  - tlf_response
+  - tlf_rates
+  - tlf_survival
+  - fig_survival
+  - fig_waterfall
+  - fig_swimmer
+
+- title: Safety
+  desc: Adverse events, laboratory values and vital signs.
+  contents:
+  - tlf_ae_overview
+  - tlf_terms
+  - tlf_change
+  - tlf_shift
+
+- title: Pharmacokinetics and single participants
+  desc: Parameters, individual profiles and box plots.
+  contents:
+  - tlf_pk
+  - fig_individual
+  - fig_box
+
+- title: Your own tables, numbers and figures
+  desc: Listings, any data frame as a table, and the look of the documents.
+  contents:
+  - tlf_listing
+  - tlf_table
+  - trial_ft
+  - fmt_num
+  - fig_height
+  - theme_trial
+  - trial_palette
+  - arm_colours

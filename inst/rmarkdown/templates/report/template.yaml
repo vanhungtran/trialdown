@@ -1,0 +1,5 @@
+name: Clinical trial report (Word)
+description: >
+  Tables, listings and figures of a parallel trial, with simulated data and its study.yml.
+  trialdown::create_trial() writes all three documents and covers other designs.
+create_dir: true

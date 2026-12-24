@@ -1,0 +1,186 @@
+---
+title: "Write a trial protocol"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Write a trial protocol}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.4, fig.height = 3, dpi = 90)
+# A folder of its own, since the guides are built in one session
+dir.create(folder <- tempfile("guide-"))
+knitr::opts_knit$set(root.dir = folder)
+options(width = 95)
+```
+
+This guide leads from the idea of a trial to a protocol in Word that can be signed. The facts of the trial go into `study.yml`, the visits into `schedule.csv`, and the rest of the text into `protocol.Rmd`. The analysis plan and the report read the same files later.
+
+## 1. Look at an example
+
+```{r}
+library(trialdown)
+use_protocol("demo", design = "parallel", example = TRUE)
+```
+
+```{r, eval = FALSE}
+render_trial("demo")
+```
+
+The protocol of this invented trial is now in `demo/output/DEMO-01_Protocol_v1.0.docx`. Its facts are filled in. Text in `[square brackets]`, on yellow ground in Word, is still open, and the tinted blocks are guidance to the writer.
+
+## 2. Create the files
+
+```{r}
+use_protocol("ABC-123", design = "parallel")
+list.files("ABC-123")
+```
+
+`vignette("designs")` helps to choose between `"parallel"`, `"crossover"`, `"dose_escalation"` and `"single_arm"`. For a medical device add `product = "device"`: the document is then a clinical investigation plan with the definitions of Regulation (EU) 2017/745. `pk = TRUE` adds the sections on pharmacokinetics.
+
+## 3. Fill in `study.yml`
+
+Replace the text in `[square brackets]` and keep the quotation marks around it. The entries come back in these places:
+
+| In `study.yml` | In the protocol |
+|:--|:--|
+| `id`, `title`, `short_title`, `phase`, `indication`, `design_text`, `registry`, `sponsor` | Cover page, synopsis |
+| `contacts` | Contacts |
+| `centres`, `planned_period`, `duration` | Synopsis; the first and the last also in the section "Design" |
+| `arms`, `schema` | Figure of the design, table of the products, synopsis |
+| `objectives` | Table of objectives and endpoints, table of the estimand, synopsis |
+| `inclusion`, `exclusion` | Study population, synopsis |
+| `sample_size`, `analysis_sets`, `statistics` | Statistics; the first and the last also in the synopsis |
+| `schedule_notes` | Notes under the schedule of assessments |
+| `documents: protocol:` | Version, date, history and signatures |
+
+Each fact is typed once. The synopsis, for example, is a table made from this file:
+
+```{r}
+study <- read_study("demo/study.yml")
+synopsis_table()
+```
+
+### The estimand
+
+The primary objective needs an estimand (ICH E9(R1)): the population, the treatments, the variable, the events after the start of treatment that affect the interpretation or the existence of the values, each with its strategy, and the summary that is compared.
+
+```yaml
+objectives:
+  - type: primary
+    objective: "To compare the effect of Product X cream with that of vehicle on ..."
+    endpoint: "Change from baseline to week 12 in the EASI"
+    estimand:
+      population: "Adults with moderate atopic dermatitis as defined by ..."
+      treatment: "Product X cream compared with vehicle, each twice daily ..."
+      variable: "Change from baseline to week 12 in the EASI"
+      summary: "Difference between treatments in mean change"
+      intercurrent_events:
+        - event: "Use of rescue medication (topical corticosteroid)"
+          strategy: hypothetical
+          detail: "Values after the event are set to missing, ..."
+```
+
+```{r}
+estimand_table()
+```
+
+A treatment policy strategy uses values after the event, so the visits have to go on after a participant stops the treatment. The section "Completion, discontinuation and withdrawal" is written that way.
+
+### The sample size
+
+Type the assumptions, not the sentence. The protocol and the plan print the same text:
+
+```{r}
+writeLines(strwrap(sample_size_text()))
+```
+
+With the number of the protocol under `planned`, `check_study()` says if it is too small for the assumptions:
+
+```{r}
+study$sample_size$planned <- 150
+check_study(study)
+```
+
+`?sample_size` lists the calculations that are covered. For another one set `type: none` and describe it under `rationale`.
+
+## 4. Fill in the schedule of assessments
+
+`schedule.csv` opens in a spreadsheet program. The first row holds the visits. A row with text in the first cell only becomes a heading of the table. A file with semicolons, as Excel writes it in many countries, is read as well.
+
+```{r}
+writeLines(head(readLines("ABC-123/schedule.csv"), 8))
+```
+
+```{r}
+study <- read_study("demo/study.yml")
+schedule_table("demo/schedule.csv")
+```
+
+## 5. Go through the text of `protocol.Rmd`
+
+For each place in `[square brackets]` write your text, or remove only the brackets if the words in them are right, or delete it if it does not apply. `check_placeholders("ABC-123")` lists the places with file and line.
+
+Then read the sentences without brackets. They hold choices of the template that have to be right for your trial:
+
+| Section | What the text says |
+|:--|:--|
+| Randomisation | The block sizes are in a separate document. |
+| Completion, discontinuation and withdrawal | A participant who stops the treatment stays in the trial, and the visits go on. |
+| Severity and causality | Mild, moderate or severe; related or not related. In a single-arm trial: grades 1 to 5 of the CTCAE. |
+| Reporting of serious adverse events | The investigator reports within 24 hours. The sponsor reports suspected unexpected serious reactions within 7 or 15 days (Regulation (EU) No 536/2014). For a device Article 80 of Regulation (EU) 2017/745 applies. |
+| Data management | Electronic case report form, coding with MedDRA and the WHO Drug Dictionary, opening of the codes after the database lock. |
+| Statistics | The analysis plan is finalised before the database lock. Parallel and cross-over trials: a two-sided test at the 5% level, and values missing at random in the primary analysis. |
+| Ethics and regulatory aspects | Declaration of Helsinki, ICH E6(R3) or ISO 14155, the EU regulation for drugs or devices, and the GDPR. |
+| Dose escalation and stopping rules | The escalation stops after one serious adverse event that is at least possibly related to the active product. |
+| Tumour assessments (single arm) | CT or MRI by RECIST 1.1; a response counts if it is confirmed. |
+
+For a trial outside the European Union, rewrite the sections "Reporting of serious adverse events", "Applicable rules", "Data protection" and "Records".
+
+The guidance blocks name the sections of ICH M11 and the items of SPIRIT 2025 that a section answers. `vignette("trialdown")` has a table from the sections of the protocol to those of ICH M11, for authorities that ask for that order.
+
+## 6. Render and review
+
+```{r, eval = FALSE}
+render_trial("ABC-123", "protocol")
+```
+
+The call lists contradictions, open places and abbreviations without an explanation. `vignette("analysis-plan")` describes what to do with them, how to number the drafts, and what the messages mean if a call stops.
+
+For the version that is submitted, set version `"1.0"` and the status `Final`, add a line to the history, and leave out the guidance:
+
+```{r, eval = FALSE}
+render_trial("ABC-123", "protocol", guidance = FALSE)
+```
+
+## 7. Amend the protocol
+
+A substantial change needs approval before it is applied. Change the text, raise the version, and say in the history what changed:
+
+```yaml
+documents:
+  protocol:
+    version: "2.0"
+    date: "2027-06-14"
+    status: Final
+    history:
+      - version: "1.0"
+        date: "2027-03-01"
+        author: "A. Author"
+        changes: First version for submission
+      - version: "2.0"
+        date: "2027-06-14"
+        author: "A. Author"
+        changes: "Amendment 1: upper age limit raised from 70 to 75 years"
+```
+
+The name of the Word file holds the version, so the file of version 1.0 stays in the folder. The analysis plan and the report print the version and date of the protocol. Render them again, and check whether the amendment changes their text.
+
+## 8. Go on with the plan and the report
+
+```{r}
+use_sap("ABC-123")
+```
+
+`use_sap()` and `use_report()` take the design and the product from `study.yml`. Repeat `pk = TRUE` or `multicentre = FALSE` if the protocol was made with them. The next steps are in `vignette("analysis-plan")` and `vignette("report")`.

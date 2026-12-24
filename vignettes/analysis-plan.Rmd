@@ -1,0 +1,177 @@
+---
+title: "Write a statistical analysis plan"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Write a statistical analysis plan}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+# A folder of its own, since the guides are built in one session
+dir.create(folder <- tempfile("guide-"))
+knitr::opts_knit$set(root.dir = folder)
+options(width = 95)
+```
+
+This guide leads from a protocol to a signed statistical analysis plan (SAP) in Word. You need the protocol and R, for example in RStudio. To write the protocol with the package as well, start with `vignette("protocol")`. You type the facts of the trial into one file and the text of the plan into another. The package makes the tables, the figure of the design, the numbering and the Word file from them.
+
+## 1. Look at an example
+
+```{r}
+library(trialdown)
+use_sap("demo", design = "parallel", example = TRUE)
+```
+
+```{r, eval = FALSE}
+render_trial("demo")
+```
+
+The plan of this invented trial is now in `demo/output/DEMO-01_SAP_v0.2.docx`. Word asks whether to update the fields: answer "Yes", and it fills in the page numbers of the contents.
+
+Text on yellow ground, in `[square brackets]`, is still to be filled in. The tinted blocks are guidance: they say what belongs in a section and name the guideline. All other text can stay if it is right for the trial.
+
+## 2. Create the files of your plan
+
+```{r}
+use_sap("ABC-123", design = "parallel")
+```
+
+`design` selects the text:
+
+| In your trial | `design` |
+|:--|:--|
+| each participant has one treatment, in two or more arms | `"parallel"` |
+| each participant has several treatments, one after the other | `"crossover"` |
+| cohorts receive rising doses | `"dose_escalation"` |
+| all receive the same treatment, and a tumour response is the primary endpoint | `"single_arm"` |
+
+`vignette("designs")` shows each of them. Add `product = "device"` for a medical device, `pk = TRUE` for pharmacokinetic sections, or `multicentre = FALSE` for a trial in one centre. The choice is made once; to change it, create the plan again in a new folder.
+
+The folder holds four files:
+
+| File | What it holds |
+|:--|:--|
+| `study.yml` | the facts: title, arms, objectives, sample size, analysis sets, versions |
+| `schedule.csv` | the schedule of assessments; opens in a spreadsheet program |
+| `sap.Rmd` | the text of the plan and the shells of the tables |
+| `references.bib` | the literature that the text cites |
+
+`check_placeholders()` lists what is open, with file and line:
+
+```{r}
+left <- check_placeholders("ABC-123")
+table(left$file)
+head(left, 4)
+```
+
+## 3. Copy the facts into `study.yml`
+
+Open the file in a text editor and replace the text in `[square brackets]`. Keep the quotation marks around it. Most of it is in the protocol:
+
+| In the protocol | In `study.yml` | In the plan |
+|:--|:--|:--|
+| Title page | `id`, `title`, `short_title`, `phase`, `indication`, `registry`, `sponsor` | Cover page, header |
+| Version and date | `documents: protocol:` | Cover page, introduction |
+| Objectives, endpoints, estimands | `objectives` | Study objectives and endpoints |
+| Design and treatments | `design_text`, `arms`, `schema` | Study design |
+| Inclusion criteria | `inclusion` | Study population |
+| Sample size | `sample_size` | Determination of sample size |
+| Analysis sets | `analysis_sets` | Analysis sets |
+| Schedule of assessments | `schedule.csv`, `schedule_notes` | Study variables |
+
+Version, date, history and signatures of the plan itself are under `documents: sap:`. Fields with the remark "not printed in the analysis plan" can stay as they are. Dates are written as `2027-03-01`, proportions as `0.90` or `90%`.
+
+The plan prints a sample size that is calculated from the assumptions. Type the number of the protocol under `planned`, and `check_study()` says if it is too small for them. If the calculation is of another kind, set `type: none` and describe it under `rationale`.
+
+Then look for contradictions:
+
+```{r}
+check_study("ABC-123/study.yml")
+```
+
+## 4. Go through the text in `sap.Rmd`
+
+For each place in `[square brackets]` there are three possibilities:
+
+* write your text in its place;
+* remove only the brackets, if the text in them is right, as may be the case for `[1:1]`;
+* delete it, if it does not apply, for example `[, stratified by centre]`.
+
+Read the sentences without brackets as well. They hold choices that the template has made, first of all for the primary analysis:
+
+| `design` | What the text assumes |
+|:--|:--|
+| `"parallel"` | a continuous endpoint, its change from baseline to one time point, and an analysis of covariance |
+| `"crossover"` | a continuous endpoint, its change from the baseline of each period, and a linear mixed model |
+| `"dose_escalation"` | no test of a hypothesis; safety and pharmacokinetics are described |
+| `"single_arm"` | the response rate of each cohort, tested in two stages |
+
+For another endpoint rewrite the parts of the section "Primary endpoint" and the shells of its tables and figures; `text_table()` makes a shell from plain text. In a plan for parallel groups the guidance under "Primary analysis" names the usual models for repeated visits, a binary endpoint, the time to an event and counts.
+
+Compare with the protocol also what the text says about missing values, interim analyses and multiplicity, and the decimals and quartiles under "Reporting conventions".
+
+The lines between ` ```{r ...} ` and ` ``` ` make tables and figures. Usually only text in quotation marks is changed there, for example the names in `visits = c("Baseline", "Visit 2", "Visit 3")`.
+
+Guidance stands between `::: guidance` and `:::`. It can stay, since the final version leaves it out. If you delete a block, delete both of these lines.
+
+## 5. Render and review
+
+```{r, eval = FALSE}
+render_trial("ABC-123")
+```
+
+The Word file is written to `ABC-123/output`, and its name holds the `id` and the version. The call also says how many places are still open and which abbreviations have no explanation. Explain them at the end of `study.yml`:
+
+```yaml
+abbreviations:
+  EASI: Eczema Area and Severity Index
+```
+
+Each call replaces the Word file of the same version. Make changes in `study.yml` and `sap.Rmd`, also those that reviewers write into the Word file, and close the file in Word before the next call.
+
+For the next draft raise the version. The last line of the history has the same version and date as the document:
+
+```yaml
+documents:
+  sap:
+    version: "0.2"
+    date: "2027-02-10"
+    status: Draft
+    history:
+      - version: "0.1"
+        date: "2027-01-20"
+        author: "A. Author"
+        changes: First draft
+      - version: "0.2"
+        date: "2027-02-10"
+        author: "A. Author"
+        changes: Comments of the sponsor
+```
+
+## 6. Finish the plan
+
+Give it version `"1.0"`, the status `Final`, its date and a line in the history. Then leave out the guidance:
+
+```{r, eval = FALSE}
+render_trial("ABC-123", guidance = FALSE)
+```
+
+The call has to say "No placeholder left" and must not report an error or a warning. Then read the Word file from the first page to the last. The checks find open places and contradictions between fields. They do not find a wrong model, or a sentence that does not fit the protocol.
+
+The plan is signed before the database lock, and before anyone who works on the analysis knows the treatment codes (ICH E9 5.1). After that a change needs a new version. Differences from the protocol are stated in the section "Changes to the protocol or to this plan".
+
+`use_report("ABC-123")` later adds the report. Its tables have the layout of the shells in the plan. `vignette("report")` leads on from there.
+
+## If a call stops
+
+| Message | What to do |
+|:--|:--|
+| `study.yml` cannot be read at line ... | Look at the lines shown: a quotation mark is missing, a tab was used, or the line is not indented like its neighbours. |
+| this block has no closing `:::` line | Add the line `:::` behind the guidance, or delete the whole block. |
+| this chunk has no closing ` ``` ` | Add the line ` ``` ` behind the code. |
+| Cannot write ... If the file is open in Word | Close the file in Word and call `render_trial()` again. |
+| pandoc ... was not found | Work in RStudio, or install Quarto or pandoc. |
+| Cross-reference without a numbered target | The text refers to a table, figure or section that was deleted. Delete the reference too. |
+| Citeproc: citation ... not found | Add the entry to `references.bib`, or correct the key in the text. |

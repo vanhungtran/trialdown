@@ -1,0 +1,4 @@
+# The same line endings on all systems
+* text=auto eol=lf
+*.docx binary
+*.png binary

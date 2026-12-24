@@ -1,0 +1,149 @@
+term,meaning
+ADaM,Analysis Data Model
+ADE,Adverse device effect
+AE,Adverse event
+AESI,Adverse event of special interest
+ALP,Alkaline phosphatase
+ALT,Alanine aminotransferase
+ANCOVA,Analysis of covariance
+ANOVA,Analysis of variance
+ASADE,Anticipated serious adverse device effect
+AST,Aspartate aminotransferase
+ATC,Anatomical Therapeutic Chemical (classification)
+AUC,Area under the concentration-time curve
+AUC0-inf,Area under the concentration-time curve from time zero to infinity
+AUC0-t,Area under the concentration-time curve from time zero to the last measurable concentration
+BLQ,Below the limit of quantification
+BMI,Body mass index
+BP,Blood pressure
+CDISC,Clinical Data Interchange Standards Consortium
+CEC,Clinical events committee
+CI,Confidence interval
+CIP,Clinical investigation plan
+CL/F,Apparent clearance after extravascular dosing
+Clast,Last measurable concentration
+Cmax,Maximum observed concentration
+CMC,"Chemistry, manufacturing and controls"
+CONSORT,Consolidated Standards of Reporting Trials
+CRF,Case report form
+CRO,Contract research organisation
+CSR,Clinical study report
+CT,Computed tomography
+CTCAE,Common Terminology Criteria for Adverse Events
+CV,Coefficient of variation
+CYP,Cytochrome P450
+DBP,Diastolic blood pressure
+DLT,Dose-limiting toxicity
+DMC,Data monitoring committee
+DMP,Data management plan
+DOR,Duration of response
+DSMB,Data and safety monitoring board
+DSUR,Development safety update report
+ECG,Electrocardiogram
+ECOG,Eastern Cooperative Oncology Group
+eCRF,Electronic case report form
+EDC,Electronic data capture
+eGFR,Estimated glomerular filtration rate
+EMA,European Medicines Agency
+EU,European Union
+EUDAMED,European Database on Medical Devices
+FAS,Full analysis set
+FDA,Food and Drug Administration
+FEV1,Forced expiratory volume in one second
+FVC,Forced vital capacity
+GCP,Good Clinical Practice
+GDPR,General Data Protection Regulation
+GGT,Gamma-glutamyltransferase
+GMP,Good Manufacturing Practice
+HbA1c,Glycated haemoglobin
+HDL,High-density lipoprotein
+HIV,Human immunodeficiency virus
+HR,Hazard ratio
+IB,Investigator's brochure
+ICF,Informed consent form
+ICH,International Council for Harmonisation of Technical Requirements for Pharmaceuticals for Human Use
+IDE,Investigational device exemption
+IDMC,Independent data monitoring committee
+IEC,Independent ethics committee
+IFU,Instructions for use
+IMP,Investigational medicinal product
+IMPD,Investigational medicinal product dossier
+IND,Investigational new drug application
+INN,International non-proprietary name
+IP,Investigational product
+IRB,Institutional review board
+IRT,Interactive response technology
+ISF,Investigator site file
+ISO,International Organization for Standardization
+ITT,Intention to treat
+IWRS,Interactive web response system
+LDH,Lactate dehydrogenase
+LDL,Low-density lipoprotein
+LLOQ,Lower limit of quantification
+LOCF,Last observation carried forward
+LS,Least squares
+MAD,Multiple ascending dose
+MAR,Missing at random
+MCID,Minimal clinically important difference
+MDR,Medical Device Regulation (EU) 2017/745
+MedDRA,Medical Dictionary for Regulatory Activities
+MI,Multiple imputation
+MMRM,Mixed model for repeated measures
+MNAR,Missing not at random
+MRI,Magnetic resonance imaging
+MTD,Maximum tolerated dose
+NCA,Non-compartmental analysis
+NCI,National Cancer Institute
+NCT,National Clinical Trial (ClinicalTrials.gov identifier)
+NE,Not evaluable
+NIMP,Non-investigational medicinal product
+NOAEL,No observed adverse effect level
+NR,Not reached
+OR,Odds ratio
+ORR,Objective response rate
+OS,Overall survival
+PD,Pharmacodynamics
+PFS,Progression-free survival
+PI,Principal investigator
+PK,Pharmacokinetics
+PP,Per protocol
+PPS,Per-protocol set
+PRO,Patient-reported outcome
+PT,Preferred term
+QA,Quality assurance
+QC,Quality control
+QoL,Quality of life
+QT,Interval from the start of the Q wave to the end of the T wave
+QTc,QT interval corrected for heart rate
+QTcF,QT interval corrected for heart rate by Fridericia's formula
+RECIST,Response Evaluation Criteria in Solid Tumours
+REML,Restricted maximum likelihood
+RR,Relative risk
+RSI,Reference safety information
+SAD,Single ascending dose
+SADE,Serious adverse device effect
+SAE,Serious adverse event
+SAF,Safety set
+SAP,Statistical analysis plan
+SBP,Systolic blood pressure
+SD,Standard deviation
+SDTM,Study Data Tabulation Model
+SDV,Source data verification
+SE,Standard error
+SMQ,Standardised MedDRA query
+SOC,System organ class
+SOP,Standard operating procedure
+SPIRIT,Standard Protocol Items: Recommendations for Interventional Trials
+SUSAR,Suspected unexpected serious adverse reaction
+t1/2,Terminal elimination half-life
+TEAE,Treatment-emergent adverse event
+TLF,"Tables, listings and figures"
+Tmax,Time of the maximum observed concentration
+TMF,Trial master file
+ULN,Upper limit of normal
+ULOQ,Upper limit of quantification
+USADE,Unanticipated serious adverse device effect
+VAS,Visual analogue scale
+Vz/F,Apparent volume of distribution during the terminal phase after extravascular dosing
+WHO,World Health Organization
+WOCBP,Woman of childbearing potential

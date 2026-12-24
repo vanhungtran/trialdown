@@ -1,0 +1,426 @@
+#' Simulated trial data
+#'
+#' Invented data for the arms, the design and the planned number of participants
+#' of a study, to try the report template before real data exist. From the
+#' moment the function is called, every table and figure of the document carries
+#' the note "Simulated data"; [trial_setup()] clears it.
+#'
+#' The data frames follow the naming of CDISC ADaM: `adsl` (participants), `adtrt`
+#' (one row per participant and treatment received), `adeff` (primary endpoint by
+#' visit or time point), `adae` (adverse events, with `TRTEMFL` for those that
+#' began after the first dose), `adlb` (laboratory), `advs` (vital signs), `adcm`
+#' (medication), `admh` (medical history), `addv` (protocol deviations) and
+#' `adex` (exposure). `adpc` (concentrations) and `adpp` (pharmacokinetic
+#' parameters) cover all arms except the control. A dose escalation has no
+#' `adeff`. In a cross-over trial `adsl`, `adcm`, `admh`, `addv` and `adlb` hold
+#' the treatment sequence in `TRTSEQP`.
+#'
+#' A single-arm trial has no `adeff`. Its cohorts are in `TRT01A` and `TRTA`, the
+#' stage of the design in `STAGE`, and the enrolled participants have `ENRLFL`.
+#' `adsl` has the flag `DTHFL` of participants who died, with the cause in
+#' `DTHCAUS` and the time after the last dose in `LDDTHGR1`. In place of the
+#' primary endpoint there are `adrs` (best overall response, best change in tumour
+#' size and disease control),
+#' `adtte` (progression-free survival, overall survival and duration of response,
+#' with `CNSR` and the reason in `EVNTDESC`) and `admark` (response, progression
+#' and death for [fig_swimmer()]). Events have a grade in `AETOXGR`; `adlb` has the
+#' grades `ATOXGR` and `BTOXGR` and marks the worst value after baseline with
+#' `WORSTFL`.
+#'
+#' @inheritParams cover_page
+#' @param seed Seed of the random numbers. The state of the generator is
+#'   restored afterwards.
+#' @return A named list of data frames.
+#' @export
+#' @examples
+#' d <- example_trial_data(read_study(example_study("crossover")))
+#' names(d)
+#' head(d$adeff)
+example_trial_data <- function(study = current_study(), seed = 2027) {
+  if (exists(".Random.seed", globalenv(), inherits = FALSE)) {
+    old <- get(".Random.seed", globalenv())
+    on.exit(assign(".Random.seed", old, globalenv()))
+  } else {
+    on.exit(rm(".Random.seed", envir = globalenv()))
+  }
+  set.seed(seed)
+  design <- study$design %||% "parallel"
+  if (design == "single_arm") {
+    out <- sim_single(study)
+    the$simulated <- TRUE
+    return(out)
+  }
+  adsl <- sim_participants(study, design)
+  adtrt <- sim_treatments(adsl, study, design)
+  out <- list(adsl = adsl, adtrt = adtrt)
+  if (design != "dose_escalation") {
+    out$adeff <- if (design == "crossover") sim_crossover(adtrt, study) else sim_parallel(adsl, study)
+  }
+  treated <- adtrt[adtrt$TRTA != "", ]
+  out <- c(out, list(
+    adae = sim_events(treated, adsl, design, control_arm(study),
+                      device = identical(study$product_type, "device")),
+    adlb = sim_lab(treated, design),
+    advs = sim_vitals(treated),
+    adcm = sim_terms(adsl[adsl$SAFFL == "Y", ], treated, "CM"),
+    admh = sim_terms(adsl[adsl$SAFFL == "Y", ], treated, "MH"),
+    addv = sim_deviations(adsl[adsl$RANDFL == "Y", ], treated),
+    adex = sim_exposure(treated, design)
+  ), sim_pk(treated, study))
+  out$adsl$PKFL <- ifelse(adsl$USUBJID %in% out$adpc$USUBJID, "Y", "N")
+  the$simulated <- TRUE
+  out
+}
+
+pick <- function(x, n, prob = NULL) sample(x, n, replace = TRUE, prob = prob)
+
+sim_participants <- function(study, design) {
+  arms <- arm_labels(study)
+  planned <- tryCatch(sample_size(study), error = function(e) list(planned = NA, randomised = NA))
+  n <- planned$planned
+  if (is.na(n)) n <- planned$randomised
+  if (is.na(n)) n <- if (design == "parallel") 60 * length(arms) else 32
+  n <- as.integer(n)
+  n_fail <- max(2L, round(0.14 * n))
+  total <- n + n_fail
+  sites <- if (design == "parallel") sprintf("%02d", 1:8) else "01"
+  rand <- sample(c(rep(TRUE, n), rep(FALSE, n_fail)))
+  adsl <- data.frame(
+    USUBJID = sprintf("%s-%04d", gsub("[^A-Za-z0-9-]", "", study$id %||% "S"), seq_len(total)),
+    SITEID = pick(sites, total), RANDFL = ifelse(rand, "Y", "N")
+  )
+  adsl$SFREAS <- NA_character_
+  adsl$SFREAS[!rand] <- pick(c("Eligibility criteria not met", "Withdrawal of consent", "Other"), sum(!rand), c(6, 2, 1))
+  adsl$TRT01P <- adsl$TRT01A <- NA_character_
+  if (design == "crossover") {
+    seqs <- unlist(study$sequences) %||% paste(arms[1:2], collapse = " then ")
+    if (any(is_placeholder(seqs)) || !all(unlist(strsplit(seqs, "\\s+then\\s+")) %in% c(arms, arm_ids(study)))) {
+      seqs <- c(paste(arms[1], "then", arms[2]), paste(arms[2], "then", arms[1]))
+    }
+    adsl$TRTSEQP <- NA_character_
+    adsl$TRTSEQP[rand] <- blocks(seqs, sum(rand))
+    first <- vapply(strsplit(adsl$TRTSEQP, "\\s+then\\s+"), `[`, "", 1)
+    adsl$TRT01P <- as.character(as_arm(first, study))
+  } else if (design == "dose_escalation") {
+    control <- control_arm(study)
+    doses <- setdiff(arms, control)
+    size <- max(4L, n %/% length(doses))
+    cohort <- pmin((seq_len(n) - 1) %/% size + 1, length(doses))
+    adsl$COHORT <- NA_integer_
+    adsl$COHORT[rand] <- cohort
+    trt <- unlist(lapply(split(seq_len(n), cohort), function(i) {
+      k <- max(1L, round(length(i) / 4))
+      sample(c(rep(control, k), rep(doses[cohort[i[1]]], length(i) - k)))
+    }), use.names = FALSE)
+    adsl$TRT01P[rand] <- trt
+  } else {
+    for (s in sites) {
+      i <- which(rand & adsl$SITEID == s)
+      adsl$TRT01P[i] <- blocks(arms, length(i))
+    }
+  }
+  adsl$TRT01A <- adsl$TRT01P
+
+  adsl$AGE <- round(pmin(65, pmax(18, rnorm(total, 38, 12))))
+  adsl$SEX <- pick(c("Female", "Male"), total, c(0.54, 0.46))
+  adsl$RACE <- pick(c("White", "Black", "Asian", "Other"), total, c(0.82, 0.06, 0.09, 0.03))
+  adsl$HEIGHTBL <- round(rnorm(total, ifelse(adsl$SEX == "Male", 179, 166), 7))
+  adsl$WEIGHTBL <- round(rnorm(total, 23.8, 2.6) * (adsl$HEIGHTBL / 100)^2, 1)
+  adsl$BMIBL <- round(adsl$WEIGHTBL / (adsl$HEIGHTBL / 100)^2, 1)
+
+  # One participant leaves before the first dose; others leave later
+  adsl$SAFFL <- adsl$FASFL <- adsl$RANDFL
+  adsl$DCSREAS <- NA_character_
+  i <- which(rand)
+  untreated <- if (design == "parallel") sample(i, 1) else integer()
+  adsl$SAFFL[untreated] <- "N"
+  adsl$DCSREAS[untreated] <- "Withdrawal of consent"
+  adsl$TRT01A[untreated] <- NA
+  out <- sample(setdiff(i, untreated), round(0.07 * length(i)))
+  adsl$DCSREAS[out] <- pick(c("Withdrawal of consent", "Adverse event", "Lost to follow-up"), length(out), c(4, 3, 2))
+  adsl$EOSSTT <- ifelse(!rand, NA, ifelse(is.na(adsl$DCSREAS), "COMPLETED", "DISCONTINUED"))
+  adsl$PPROTFL <- adsl$FASFL
+  adsl$PPROTFL[c(untreated, out, sample(setdiff(i, c(untreated, out)), round(0.05 * length(i))))] <- "N"
+  adsl
+}
+
+# Random permuted blocks of two per arm
+blocks <- function(x, n) {
+  if (!n) return(character())
+  b <- 2 * length(x)
+  head(unlist(lapply(seq_len(ceiling(n / b)), function(i) sample(rep(x, 2)))), n)
+}
+
+sim_treatments <- function(adsl, study, design) {
+  d <- adsl[adsl$RANDFL == "Y", ]
+  if (design != "crossover") {
+    return(data.frame(d[c("USUBJID", "SITEID")], APERIOD = 1L, TRTP = d$TRT01P,
+                      TRTA = ifelse(d$SAFFL == "Y", d$TRT01P, ""), row.names = NULL))
+  }
+  steps <- strsplit(d$TRTSEQP, "\\s+then\\s+")
+  out <- do.call(rbind, lapply(seq_along(steps), function(i) {
+    trt <- as.character(as_arm(steps[[i]], study))
+    # Those who leave the trial miss the second period
+    k <- if (is.na(d$DCSREAS[i])) length(trt) else 1L
+    data.frame(USUBJID = d$USUBJID[i], SITEID = d$SITEID[i], TRTSEQP = d$TRTSEQP[i],
+               APERIOD = seq_len(k), TRTP = trt[seq_len(k)], TRTA = trt[seq_len(k)])
+  }))
+  rownames(out) <- NULL
+  out
+}
+
+sim_parallel <- function(adsl, study) {
+  d <- adsl[adsl$FASFL == "Y", ]
+  s <- tryCatch(sample_size(study), error = function(e) list())
+  delta <- s$delta %||% NA
+  sdev <- s$sd %||% NA
+  if (is.na(delta) || is.na(sdev)) {
+    delta <- 4
+    sdev <- 7.5
+  }
+  control <- control_arm(study)
+  weeks <- c(0, 4, 8, 12)
+  n <- nrow(d)
+  base <- round(pmin(21, pmax(7, rnorm(n, 14, 3.5))), 1)
+  person <- rnorm(n, 0, 0.72 * sdev)
+  site <- rnorm(length(unique(d$SITEID)), 0, 0.08 * sdev)[match(d$SITEID, unique(d$SITEID))]
+  leave <- ifelse(is.na(d$DCSREAS), Inf, pick(c(2, 6, 10), n))
+  rescue <- ifelse(runif_flag(n, ifelse(d$TRT01P == control, 0.12, 0.05)), pick(c(6, 10), n), Inf)
+  out <- do.call(rbind, lapply(weeks, function(w) {
+    growth <- (1 - exp(-w / 5)) / (1 - exp(-12 / 5))
+    drop <- growth * (0.25 * base + 0.9 * delta * (d$TRT01P != control))
+    y <- round(pmax(0, base - drop + (w > 0) * (person * 0.55 + site + rnorm(n, 0, 0.42 * sdev) * 0.7)), 1)
+    y[w >= leave] <- NA
+    data.frame(USUBJID = d$USUBJID, SITEID = d$SITEID, TRTP = d$TRT01P,
+               PARAMCD = "PRIM", PARAM = "Primary endpoint",
+               AVISITN = w, AVISIT = if (w == 0) "Baseline" else paste("Week", w),
+               AVAL = if (w == 0) base else y, BASE = base, RESCFL = ifelse(w >= rescue, "Y", "N"))
+  }))
+  out$AVISIT <- factor(out$AVISIT, c("Baseline", paste("Week", weeks[-1])))
+  out$CHG <- ifelse(out$AVISITN == 0, NA, round(out$AVAL - out$BASE, 2))
+  out[order(out$USUBJID, out$AVISITN), ]
+}
+
+runif_flag <- function(n, p) stats::runif(n) < p
+
+sim_crossover <- function(adtrt, study) {
+  s <- tryCatch(sample_size(study), error = function(e) list())
+  delta <- s$delta %||% NA
+  sdev <- s$sd %||% NA
+  if (is.na(delta) || is.na(sdev)) {
+    delta <- 0.15
+    sdev <- 0.25
+  }
+  control <- control_arm(study)
+  hours <- c(0, 0.5, 1, 2, 4, 6)
+  ids <- unique(adtrt$USUBJID)
+  base <- rnorm(length(ids), 13 * sdev, 2.4 * sdev)[match(adtrt$USUBJID, ids)]
+  person <- rnorm(length(ids), 0, 0.5 * sdev)[match(adtrt$USUBJID, ids)]
+  m <- nrow(adtrt)
+  start <- round(base + rnorm(m, 0, 0.35 * sdev), 2)
+  within <- rnorm(m, 0, 0.45 * sdev)
+  out <- do.call(rbind, lapply(hours, function(h) {
+    shape <- if (h == 0) 0 else exp(-((log(h) - log(2))^2) / 3)
+    y <- start + (h > 0) * (0.15 * delta + person + within + 0.05 * sdev * (adtrt$APERIOD == 2)) +
+      shape * delta * (adtrt$TRTP != control) + (h > 0) * rnorm(m, 0, 0.3 * sdev)
+    data.frame(adtrt[c("USUBJID", "TRTSEQP", "APERIOD", "TRTP")], PARAMCD = "PRIM",
+               PARAM = "Primary endpoint", ATPTN = h, ATPT = if (h == 0) "Baseline" else paste(h, "h"),
+               AVAL = if (h == 0) start else round(y, 2), BASE = start, RESCFL = "N")
+  }))
+  out$ATPT <- factor(out$ATPT, c("Baseline", paste(hours[-1], "h")))
+  out$CHG <- ifelse(out$ATPTN == 0, NA, round(out$AVAL - out$BASE, 3))
+  out <- out[order(out$USUBJID, out$APERIOD, out$ATPTN), ]
+  rownames(out) <- NULL
+  out
+}
+
+sim_pk <- function(treated, study) {
+  control <- control_arm(study)
+  d <- treated[treated$TRTA != control, ]
+  mg <- suppressWarnings(as.numeric(sub("^([0-9.]+).*$", "\\1", d$TRTA)))
+  # The cohorts of a single-arm trial receive one dose
+  if (is_single(study)) mg <- rep(200, nrow(d))
+  if (anyNA(mg)) mg <- 10 * 3^(match(d$TRTA, setdiff(arm_labels(study), control)) - 1)
+  hours <- c(0, 0.5, 1, 2, 3, 4, 6, 8, 12, 24, 36, 48)
+  lloq <- 0.5
+  n <- nrow(d)
+  cl <- 22 * exp(rnorm(n, 0, 0.28))
+  v <- 240 * exp(rnorm(n, 0, 0.2))
+  ka <- 1.1 * exp(rnorm(n, 0, 0.35))
+  ke <- cl / v
+  adpc <- do.call(rbind, lapply(seq_len(n), function(i) {
+    conc <- 1000 * mg[i] / v[i] * ka[i] / (ka[i] - ke[i]) * (exp(-ke[i] * hours) - exp(-ka[i] * hours))
+    conc <- conc * exp(rnorm(length(hours), 0, 0.09))
+    conc[1] <- 0
+    data.frame(USUBJID = d$USUBJID[i], APERIOD = d$APERIOD[i], TRTA = d$TRTA[i], ATPTN = hours,
+               AVAL = ifelse(conc < lloq, 0, signif(conc, 4)), BLQFL = ifelse(conc < lloq, "Y", "N"))
+  }))
+  adpp <- do.call(rbind, lapply(split(adpc, paste(adpc$USUBJID, adpc$APERIOD)), function(z) {
+    t <- z$ATPTN
+    y <- z$AVAL
+    last <- max(which(y > 0))
+    k <- seq_len(last)
+    auc <- trapezoid(t[k], y[k])
+    tail3 <- utils::tail(k, 3)
+    lz <- -unname(stats::coef(stats::lm(log(y[tail3]) ~ t[tail3]))[2])
+    dose <- mg[match(z$USUBJID[1], d$USUBJID)]
+    inf <- auc + y[last] / lz
+    data.frame(USUBJID = z$USUBJID[1], APERIOD = z$APERIOD[1], TRTA = z$TRTA[1],
+               PARAM = c("Cmax (ng/mL)", "Tmax (h)", "AUC0-t (ng h/mL)", "AUC0-inf (ng h/mL)", "t1/2 (h)", "CL/F (L/h)", "Vz/F (L)"),
+               AVAL = c(max(y), t[which.max(y)], auc, inf, log(2) / lz, 1000 * dose / inf, 1000 * dose / inf / lz),
+               DOSE = dose)
+  }))
+  rownames(adpc) <- rownames(adpp) <- NULL
+  adpp$PARAM <- factor(adpp$PARAM, unique(adpp$PARAM))
+  list(adpc = adpc, adpp = adpp)
+}
+
+# Linear while rising, logarithmic while falling
+trapezoid <- function(t, y) {
+  i <- seq_len(length(t) - 1)
+  a <- y[i]
+  b <- y[i + 1]
+  fall <- b < a & b > 0
+  sum(diff(t) * ifelse(fall, (a - b) / log(ifelse(fall, a / b, 2)), (a + b) / 2))
+}
+
+sim_events <- function(treated, adsl, design, control, device) {
+  terms <- data.frame(
+    AEBODSYS = c("Infections and infestations", "Infections and infestations", "Nervous system disorders",
+                 "Nervous system disorders", "Gastrointestinal disorders", "Gastrointestinal disorders",
+                 "General disorders and administration site conditions",
+                 "General disorders and administration site conditions",
+                 "Musculoskeletal and connective tissue disorders", "Skin and subcutaneous tissue disorders"),
+    AEDECOD = c("Nasopharyngitis", "Influenza", "Headache", "Dizziness", "Nausea", "Diarrhoea",
+                "Fatigue", "Application site pain", "Back pain", "Pruritus"),
+    weight = c(16, 4, 14, 5, 7, 5, 6, 5, 5, 4)
+  )
+  if (design != "parallel") {
+    terms$AEDECOD[terms$AEDECOD == "Application site pain"] <- "Asthenia"
+  }
+  # A participant who stopped because of an adverse event has one that says so
+  last <- !duplicated(treated$USUBJID, fromLast = TRUE)
+  stopped <- last & treated$USUBJID %in% adsl$USUBJID[adsl$DCSREAS %in% "Adverse event"]
+  n <- pmax(stopped, stats::rpois(nrow(treated), ifelse(treated$TRTA == control, 0.55, 0.7)))
+  i <- rep(seq_len(nrow(treated)), n)
+  k <- sample(nrow(terms), length(i), TRUE, terms$weight)
+  m <- length(i)
+  sev <- pick(c("MILD", "MODERATE", "SEVERE"), m, c(70, 26, 4))
+  out <- data.frame(treated[i, c("USUBJID", "APERIOD", "TRTA")], terms[k, 1:2], AESEV = sev,
+                    AEREL = pick(c("NOT RELATED", "RELATED"), m, c(3, 1)),
+                    AESER = ifelse(sev == "SEVERE" & runif_flag(m, 0.5), "Y", "N"), row.names = NULL)
+  # Study day of the first dose of the period, and a few events before it
+  start <- if (design == "parallel") 0 else 10 * (treated$APERIOD[i] - 1)
+  out$ASTDY <- start + pick(if (design == "parallel") 1:70 else 1:8, m)
+  early <- treated$APERIOD[i] == 1 & runif_flag(m, 0.05)
+  out$ASTDY[early] <- -pick(1:7, sum(early))
+  out$AENDY <- out$ASTDY + stats::rpois(m, 4)
+  out$AENDY[out$AENDY == 0] <- 1
+  out$TRTEMFL <- ifelse(early, "N", "Y")
+  # Terms of the CDISC code lists ACN and OUT. ACN is made for drugs.
+  at <- stopped[i] & !duplicated(i, fromLast = TRUE)
+  action <- if (device) c("NONE", "DEVICE WITHDRAWN") else c("DOSE NOT CHANGED", "DRUG WITHDRAWN")
+  out$AEACN <- action[1 + at]
+  out$TRTEMFL[at] <- "Y"
+  out$ASTDY[at] <- abs(out$ASTDY[at])
+  out$AENDY[at] <- pmax(out$ASTDY[at], out$AENDY[at])
+  out$AESEV[at & out$AESEV == "MILD"] <- "MODERATE"
+  out$AEOUT <- pick(c("RECOVERED/RESOLVED", "NOT RECOVERED/NOT RESOLVED"), m, c(94, 6))
+  out <- out[order(out$USUBJID, out$APERIOD, out$ASTDY), ]
+  rownames(out) <- NULL
+  out
+}
+
+sim_lab <- function(treated, design) {
+  visits <- c("Baseline", switch(design, parallel = c("Week 4", "Week 12"),
+                                 single_arm = c("Cycle 2", "End of treatment"), c("Day 3", "Follow-up")))
+  par <- data.frame(PARAMCD = c("ALT", "AST", "CREAT", "HGB"),
+                    PARAM = c("Alanine aminotransferase (U/L)", "Aspartate aminotransferase (U/L)",
+                              "Creatinine (\u00b5mol/L)", "Haemoglobin (g/L)"),
+                    mean = c(24, 23, 74, 143), sd = c(8, 6, 12, 11), lo = c(7, 8, 45, 120), hi = c(41, 40, 104, 170), dig = 0)
+  people <- treated[!duplicated(treated$USUBJID), ]
+  n <- nrow(people)
+  out <- do.call(rbind, lapply(seq_len(nrow(par)), function(j) {
+    p <- par[j, ]
+    base <- rnorm(n, p$mean, p$sd)
+    do.call(rbind, lapply(visits, function(v) {
+      y <- if (v == "Baseline") base else p$mean + 0.7 * (base - p$mean) + rnorm(n, 0, 0.75 * p$sd)
+      data.frame(people[intersect(c("USUBJID", "TRTA", "TRTSEQP"), names(people))],
+                 PARAMCD = p$PARAMCD, PARAM = p$PARAM, AVISITN = match(v, visits) - 1, AVISIT = v,
+                 AVAL = round(pmax(1, y)), BASE = round(pmax(1, base)), A1LO = p$lo, A1HI = p$hi)
+    }))
+  }))
+  range_of <- function(x) ifelse(x < out$A1LO, "Low", ifelse(x > out$A1HI, "High", "Normal"))
+  out$ANRIND <- range_of(out$AVAL)
+  out$BNRIND <- range_of(out$BASE)
+  out$CHG <- ifelse(out$AVISIT == "Baseline", NA, out$AVAL - out$BASE)
+  out$AVISIT <- factor(out$AVISIT, visits)
+  rownames(out) <- NULL
+  out
+}
+
+sim_vitals <- function(treated) {
+  par <- data.frame(PARAMCD = c("SYSBP", "DIABP", "PULSE"),
+                    PARAM = c("Systolic blood pressure (mmHg)", "Diastolic blood pressure (mmHg)", "Pulse rate (beats/min)"),
+                    mean = c(122, 77, 70), sd = c(11, 8, 9))
+  n <- nrow(treated)
+  out <- do.call(rbind, lapply(seq_len(nrow(par)), function(j) {
+    p <- par[j, ]
+    base <- round(rnorm(n, p$mean, p$sd))
+    do.call(rbind, lapply(c("Baseline", "End of treatment"), function(v) {
+      y <- if (v == "Baseline") base else round(p$mean + 0.75 * (base - p$mean) + rnorm(n, 0, 0.65 * p$sd))
+      data.frame(treated[c("USUBJID", "APERIOD", "TRTA")], PARAMCD = p$PARAMCD, PARAM = p$PARAM,
+                 AVISITN = if (v == "Baseline") 0 else 1, AVISIT = v, AVAL = y, BASE = base,
+                 CHG = if (v == "Baseline") NA else y - base)
+    }))
+  }))
+  out$AVISIT <- factor(out$AVISIT, c("Baseline", "End of treatment"))
+  rownames(out) <- NULL
+  out
+}
+
+sim_terms <- function(people, treated, kind) {
+  lookup <- if (kind == "CM") {
+    data.frame(a = c("Analgesics", "Analgesics", "Antihistamines for systemic use", "Vitamins",
+                     "Sex hormones and modulators of the genital system", "Drugs for acid related disorders"),
+               b = c("Paracetamol", "Ibuprofen", "Cetirizine", "Colecalciferol", "Ethinylestradiol with levonorgestrel", "Pantoprazole"),
+               w = c(9, 6, 5, 5, 4, 2))
+  } else {
+    data.frame(a = c("Immune system disorders", "Respiratory, thoracic and mediastinal disorders", "Nervous system disorders",
+                     "Surgical and medical procedures", "Vascular disorders"),
+               b = c("Seasonal allergy", "Asthma", "Migraine", "Appendicectomy", "Hypertension"), w = c(8, 5, 3, 3, 3))
+  }
+  n <- stats::rpois(nrow(people), if (kind == "CM") 0.8 else 0.9)
+  i <- rep(seq_len(nrow(people)), n)
+  k <- sample(nrow(lookup), length(i), TRUE, lookup$w)
+  first <- treated[!duplicated(treated$USUBJID), ]
+  out <- data.frame(USUBJID = people$USUBJID[i], a = lookup$a[k], b = lookup$b[k])
+  out <- unique(out)
+  names(out)[2:3] <- if (kind == "CM") c("CMCLAS", "CMDECOD") else c("MHBODSYS", "MHDECOD")
+  # The arm or, in a cross-over trial, the sequence
+  by <- if ("TRTSEQP" %in% names(first)) "TRTSEQP" else "TRTA"
+  out[[by]] <- first[[by]][match(out$USUBJID, first$USUBJID)]
+  rownames(out) <- NULL
+  out
+}
+
+sim_deviations <- function(people, treated) {
+  lookup <- data.frame(DVCAT = c("Visit schedule", "Investigational product", "Assessments", "Eligibility"),
+                       DVTERM = c("Visit outside the time window", "Compliance below 80%", "Assessment missed", "Exclusion criterion met"),
+                       DVIMP = c("N", "Y", "N", "Y"), w = c(6, 3, 5, 1))
+  k <- sample(nrow(lookup), max(4, round(0.16 * nrow(people))), TRUE, lookup$w)
+  i <- sample(nrow(people), length(k), TRUE)
+  out <- data.frame(people[i, intersect(c("USUBJID", "TRT01P", "TRTSEQP"), names(people))],
+                    lookup[k, 1:3], DVSTDY = pick(1:84, length(k)))
+  names(out)[names(out) == "TRT01P"] <- "TRTP"
+  out <- out[order(out$USUBJID, out$DVSTDY), ]
+  rownames(out) <- NULL
+  out
+}
+
+sim_exposure <- function(treated, design) {
+  n <- nrow(treated)
+  days <- if (design == "parallel") pmin(84, round(ifelse(runif_flag(n, 0.9), rnorm(n, 83, 2), stats::runif(n, 10, 70)))) else rep(1, n)
+  data.frame(treated[c("USUBJID", "APERIOD", "TRTA")], TRTDURD = days,
+             COMPL = if (design == "parallel") round(pmin(105, rnorm(n, 94, 7)), 1) else 100, row.names = NULL)
+}

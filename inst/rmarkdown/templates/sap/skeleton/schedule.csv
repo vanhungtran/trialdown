@@ -1,0 +1,20 @@
+Activity,Screening,Day 1,Week 4,Week 8,Week 12,Follow-up
+Visit number,1,2,3,4,5,6
+Eligibility and consent,,,,,,
+Informed consent,X,,,,,
+Inclusion and exclusion criteria,X,X,,,,
+Demographic data and medical history,X,,,,,
+Prior and concomitant medication,X,X,X,X,X,X
+Randomisation,,X,,,,
+Treatment,,,,,,
+Dispensing of investigational product,,X,X,X,,
+Return and count of investigational product,,,X,X,X,
+Efficacy,,,,,,
+Primary endpoint,,X,X,X,X,
+[Secondary endpoint],,X,,,X,
+Safety,,,,,,
+Physical examination,X,,,,X,
+Vital signs,X,X,X,X,X,X
+Clinical laboratory,X,,X,,X,
+Pregnancy test (if applicable),X,X,,,X,
+Adverse events,,X,X,X,X,X

@@ -1,0 +1,27 @@
+Activity,Screening,Qualification session,"Period 1
+day 1","Period 1
+days 2 to 13","Period 1
+day 14",Washout,"Period 2
+day 1","Period 2
+days 2 to 13","Period 2
+day 14",Follow-up
+Visit number,1,2,3,At home,4,,5,At home,6,7
+Eligibility and consent,,,,,,,,,,
+Informed consent,X,,,,,,,,,
+Inclusion and exclusion criteria,X,X,X,,,,X,,,
+"Demographic data, medical history, allergy tests",X,,,,,,,,,
+Prior and concomitant medication,X,X,X,X,X,X,X,X,X,X
+Randomisation to a sequence,,,X,,,,,,,
+Treatment,,,,,,,,,,
+One drop in each eye once a day,,,X,X,X,,X,X,X,
+Efficacy,,,,,,,,,,
+Challenge session with symptom scores,,X,X,,X,,X,,X,
+"Conjunctival redness, both eyes",,X,X,,X,,X,,X,
+Safety,,,,,,,,,,
+Physical examination,X,,,,,,,,,X
+"Visual acuity, intraocular pressure",X,,X,,X,,X,,X,X
+Spirometry (FEV1),X,X,X,,X,,X,,X,
+Vital signs,X,X,X,,X,,X,,X,X
+Clinical laboratory,X,,,,,,,,,X
+Pregnancy test (if applicable),X,,X,,,,X,,,X
+Adverse events,,X,X,X,X,X,X,X,X,X

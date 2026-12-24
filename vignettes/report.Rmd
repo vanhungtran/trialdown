@@ -1,0 +1,206 @@
+---
+title: "Write the report"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Write the report}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.4, fig.height = 3, dpi = 90)
+# A folder of its own, since the guides are built in one session
+dir.create(folder <- tempfile("guide-"))
+knitr::opts_knit$set(root.dir = folder)
+options(width = 86)
+```
+
+This guide leads from the analysis data sets to a finished report in Word. The report reads the `study.yml` of the protocol and the plan, and its tables have the layout of the shells in the plan.
+
+## 1. Look at an example
+
+```{r}
+library(trialdown)
+use_report("demo", design = "parallel", example = TRUE)
+```
+
+```{r, eval = FALSE}
+render_trial("demo")
+```
+
+The report of this invented trial is now in `demo/output/DEMO-01_Report_v0.1.docx`. The data are simulated, and each table and figure says so.
+
+## 2. Add the report to the trial
+
+```{r, eval = FALSE}
+use_report("ABC-123")                    # tables, listings and figures
+use_report("ABC-123", report = "csr")    # a clinical study report in the order of ICH E3
+```
+
+Take one of the two. The first has the results with a short text to each. The second has in addition the synopsis, the description of the trial, the discussion and the list of appendices.
+
+Design, product, arms and analysis sets come from the `study.yml` in the folder. Repeat `pk = TRUE` or `multicentre = FALSE` if the plan was made with them.
+
+You can write the report before the database lock. As long as it uses simulated data, every table carries the note "Simulated data".
+
+## 3. Put in the data
+
+Put one file per data set into the folder `data` next to `report.Rmd`, for example `adsl.sas7bdat`, `adae.xpt` or `adeff.rds`. In the first chunk of the report replace
+
+```r
+d <- example_trial_data(study)
+```
+
+by
+
+```r
+d <- read_trial_data("data")
+```
+
+SAS files are read with the package haven. For data in another format, read them yourself and give the function a list: `read_trial_data(list(adsl = ..., adae = ...))`.
+
+The names follow CDISC ADaM. A report on parallel groups uses these data sets and columns:
+
+```{r, echo = FALSE}
+one_row <- c(adsl = "participant", adtrt = "participant and treatment received", adeff = "participant and visit",
+             adae = "event", adlb = "participant, parameter and visit", advs = "participant, parameter and visit",
+             adcm = "medication", admh = "condition", addv = "deviation", adex = "participant and treatment",
+             adpc = "participant and time", adpp = "participant and parameter")
+study <- read_study("demo/study.yml")
+study$analysis_sets <- c(study$analysis_sets, list(list(name = "Pharmacokinetic set")))
+need <- trialdown:::needed_columns(study)
+knitr::kable(data.frame(`Data set` = paste0("`", names(need), "`"), `One row per` = one_row[names(need)],
+                        Columns = vapply(need, paste, "", collapse = ", "), check.names = FALSE), row.names = FALSE)
+```
+
+* `adtrt` is made from `adsl` if there is no file for it. In a cross-over trial it is needed, because a participant receives several treatments.
+* `adeff` holds the primary endpoint only. If your file has several endpoints, keep one: `d$adeff <- subset(d$adeff, PARAMCD == "EASI")`.
+* `adlb` and `advs` hold the parameters that the tables are to print, with one record per participant and visit.
+* `adpc`, `adpp` and `PKFL` are for reports with pharmacokinetics.
+* The columns with the treatment hold the labels or the ids of `arms` in `study.yml`.
+* `RESCFL` marks values after an intercurrent event that the primary analysis sets to missing. `COMPL` is the compliance in percent.
+
+For another design `names()` of the simulated data shows the columns, as in `lapply(example_trial_data(study), names)`, and `?example_trial_data` explains them. A cross-over trial has the sequence in `TRTSEQP`. A single-arm trial has `adrs`, `adtte` and `admark` in place of `adeff`.
+
+### Codes
+
+The report counts these codes:
+
+| Column | Codes |
+|:--|:--|
+| all columns that end with `FL` | `Y`, `N` |
+| `SEX` | `Female`, `Male` |
+| `EOSSTT` | `COMPLETED`, `DISCONTINUED`, `ONGOING` |
+| `AEREL` | `RELATED`, `NOT RELATED` |
+| `AESEV`; `AETOXGR` in a single-arm trial | `MILD`, `MODERATE`, `SEVERE`; `1` to `5` |
+| `AESER` | `Y` for a serious event |
+| `AEACN` | `DRUG WITHDRAWN` or `DEVICE WITHDRAWN`; in a single-arm trial also `DRUG INTERRUPTED` and `DOSE REDUCED` |
+| `AEOUT` | `FATAL` for a death |
+| `ANRIND`, `BNRIND` | `Low`, `Normal`, `High` |
+| `AVALC` in `adrs` | `CR`, `PR`, `SD`, `PD`, `NE` |
+| `CNSR` in `adtte` | `0` for an event |
+
+If your data have others, translate them while they are read. The names are the values in your data:
+
+```r
+range <- c(LOW = "Low", NORMAL = "Normal", HIGH = "High")
+d <- read_trial_data("data", recode = list(
+  SEX = c(F = "Female", M = "Male"),
+  AEREL = c(Y = "RELATED", N = "NOT RELATED"),
+  ANRIND = range, BNRIND = range
+))
+```
+
+### The check
+
+The line `check_trial_data(d)` below it compares the data with these lists. Here two endpoints were left in `adeff`, and `SEX` has other codes:
+
+```{r, warning = TRUE}
+study <- read_study("demo/study.yml")
+d <- example_trial_data(study)
+d$adeff <- rbind(d$adeff, transform(d$adeff, PARAMCD = "ITCH"))
+d$adsl$SEX <- ifelse(d$adsl$SEX == "Female", "F", "M")
+check_trial_data(d)
+```
+
+`render_trial()` lists the same warnings. Without the check the first fault would count each participant twice, and nothing would stop.
+
+## 4. Compare the analysis with the plan
+
+The code of the report holds choices that belong to the plan. Change these lines, named here by the chunk they stand in:
+
+| Chunk | What to compare with the plan |
+|:--|:--|
+| `data` | A missing relationship counts as related, a missing severity as severe (a missing grade as 3). |
+| `primary-model` | The time point: `visit <- "Week 12"`, or `time <- "2 h"` in a cross-over trial. |
+| `primary-model` | Values with `RESCFL == "Y"` are set to missing, as the hypothetical strategy asks. |
+| `primary-model` | The formula of the model. |
+| `sensitivity-models` | Subgroups (sex and age 40 are examples), per-protocol set, and the shifts of the tipping point analysis. |
+| `response`, `rates` | Single arm: the time of the disease control, and the supplementary analyses. |
+| `lab-shift` | The laboratory parameter. |
+
+The analysis is ordinary R code. `arm_means()` takes a model from `lm()` or `nlme::lme()`, and `tlf_effect()` prints the means and the differences from the control:
+
+```{r}
+d <- example_trial_data(study)
+eff <- subset(d$adeff, AVISIT == "Week 12")
+eff$TRTP <- factor(eff$TRTP, arm_labels(study))
+fit <- lm(CHG ~ TRTP + SITEID + BASE, data = eff)
+est <- arm_means(fit, "TRTP")
+tlf_effect(est$means, est$contrasts, notes = "Model with treatment, centre and baseline.")
+```
+
+For a secondary endpoint copy the chunks of the primary one, give them new names, and use the data of this endpoint.
+
+Results of another program are printed in the same way from a data frame. This one holds the difference between two proportions, in percentage points:
+
+```{r}
+other <- data.frame(arm = "Product X", estimate = 21.4, lower = 7.0, upper = 35.8,
+                    p = 0.004)
+tlf_effect(contrasts = other, digits = 1,
+           notes = "Difference in percentage points. Invented numbers.")
+```
+
+`vignette("tables-figures")` shows the functions for the other tables and figures.
+
+## 5. Write the text
+
+Sentences in `[square brackets]` ask for the result in words. Numbers can come from the code, so that they agree with the tables after each change of the data:
+
+````markdown
+`r ''`The mean change differed by `r '\x60r fmt_num(est$contrasts$estimate)\x60'` points from that
+under vehicle (95% CI `r '\x60r fmt_num(est$contrasts$lower)\x60'` to
+`r '\x60r fmt_num(est$contrasts$upper)\x60'`, p `r '\x60r fmt_p(est$contrasts$p)\x60'`).
+````
+
+prints:
+
+> The mean change differed by `r fmt_num(est$contrasts$estimate)` points from that under vehicle (95% CI `r fmt_num(est$contrasts$lower)` to `r fmt_num(est$contrasts$upper)`, p `r fmt_p(est$contrasts$p)`).
+
+`fmt_num()` and `fmt_p()` round as the tables do. The sentence belongs behind the chunk that makes the numbers.
+
+Differences from the plan go into the section on changes to the planned analyses, each with its reason and whether it was decided before or after the data were unblinded.
+
+## 6. Render and look at the warnings
+
+```{r, eval = FALSE}
+render_trial("ABC-123", "report")
+```
+
+The Word file does not show the warnings of the code. The call lists them with the name of the chunk: those of `check_trial_data()`, a model that did not converge, a figure that left out values. Look into each one.
+
+For the final version set version `"1.0"` and the status `Final`, add a line to the history, and render with `guidance = FALSE`. The call has to say "No placeholder left", must not report a warning, and no table may carry the note "Simulated data". Then compare a few numbers of each table with the data by another way, for example a second program.
+
+## If a call stops
+
+| Message | What to do |
+|:--|:--|
+| There is no folder `data` | The path is read from the folder of `report.Rmd`. |
+| Column not found: ... | Rename or add the column. The message lists those that the data have. |
+| The data have an arm that `study.yml` does not list | Use the labels or ids of `arms`, for example with `recode = list(TRTA = c("X 10 mg" = "Product X"))`. |
+| ... record(s) have no arm | An event or a record belongs to a participant without a treatment. Correct the data. |
+| Not in categories: ... | Translate the codes with `recode`, or give the function other `categories`. |
+| Severity not in severity_levels: ... | The same for the severity, with `severity_levels`. |
+| `tlf_shift()`: the data have no row | The parameter or the visit in the call does not occur in the data. |
+
+`vignette("analysis-plan")` lists the messages that all documents can give.

@@ -1,0 +1,424 @@
+# study.yml: what the protocol, the analysis plan and the report share.
+# Each fact is typed here once. Replace the text in [square brackets] and keep the
+# "double quotes" around it. check_placeholders() lists the places that your
+# documents print, and check_study() looks for contradictions.
+
+id: "[STUDY-ID]"
+title: "[Full title with design, treatment, population and phase]"
+short_title: "[Short title]"
+# if: product == "drug"
+phase: "[Phase]"
+# end
+# if: design == "parallel"
+design: parallel              # parallel, crossover, dose_escalation or single_arm
+design_text: "[Randomised, double-blind, placebo-controlled, parallel-group trial]"
+# end
+# if: design == "crossover"
+design: crossover             # parallel, crossover, dose_escalation or single_arm
+design_text: "[Randomised, double-blind, placebo-controlled, two-period cross-over trial]"
+sequences: ["A then B", "B then A"]
+washout: "[Length of the washout period]"
+# end
+# if: design == "dose_escalation"
+design: dose_escalation       # parallel, crossover, dose_escalation or single_arm
+design_text: "[Randomised, double-blind, placebo-controlled trial of single and multiple ascending doses]"
+# end
+# if: design == "single_arm"
+design: single_arm            # parallel, crossover, dose_escalation or single_arm
+design_text: "[Open-label, single-arm trial with one treatment in ... cohorts, each with two stages]"
+# end
+# if: product == "drug"
+product_type: drug            # drug or device
+# end
+# if: product == "device"
+product_type: device          # drug or device
+# end
+style: navy                   # colours: navy, teal or grey
+indication: "[Indication]"
+# not printed in the analysis plan: centres, planned_period, duration
+centres: "[Number of centres and countries]"
+planned_period: "[First participant in to last participant out]"
+duration: "[up to ... weeks (screening ..., treatment ..., follow-up ...)]"   # printed in a sentence
+
+registry:
+# if: product == "drug"
+  EU CT number: "[0000-000000-00-00]"
+# end
+# if: product == "device"
+  EUDAMED: "[Single identification number]"
+# end
+  ClinicalTrials.gov: "[NCT number]"
+
+sponsor:
+  name: "[Sponsor]"
+  address: "[Street, postcode, city, country]"
+
+contacts:                     # not printed in the analysis plan
+  - role: Sponsor representative
+    name: "[Name]"
+    organisation: "[Organisation]"
+    address: "[Address]"
+    phone: "[Phone]"
+    email: "[E-mail]"
+  - role: Principal investigator
+    name: "[Name]"
+    organisation: "[Trial centre]"
+    address: "[Address]"
+    phone: "[Phone]"
+    email: "[E-mail]"
+  - role: Trial statistician
+    name: "[Name]"
+    organisation: "[Organisation]"
+    email: "[E-mail]"
+  - role: Data management
+    name: "[Name]"
+    organisation: "[Organisation]"
+    email: "[E-mail]"
+  - role: Monitoring
+    name: "[Name]"
+    organisation: "[Organisation]"
+    email: "[E-mail]"
+
+# if: design != "single_arm"
+# One entry per arm. The control is marked with control: true. Tables and
+# figures use the labels, in this order.
+# end
+# if: design == "single_arm"
+# One entry per cohort; a trial in one population has one entry. There is no
+# control, and all cohorts receive the same treatment. Tables and figures use the
+# labels, in this order.
+# end
+arms:
+# if: comparative
+  - id: A
+    label: "[Test product]"
+# if: product == "drug"
+    product: "[Product and strength]"
+    dose: "[Dose and regimen]"
+    route: "[Route]"
+# end
+# if: product == "device"
+    product: "[Device and model]"
+    dose: "[Frequency and duration of use]"
+# end
+  - id: B
+    label: "[Control]"
+    product: "[Product]"
+# if: product == "drug"
+    dose: "[Dose and regimen]"
+    route: "[Route]"
+# end
+# if: product == "device"
+    dose: "[Frequency and duration of use]"
+# end
+    control: true
+# end
+# if: design == "single_arm"
+  - id: C1
+    label: "[Cohort 1]"
+    population: "[Diagnosis, stage and previous treatment]"
+    product: "[Product and strength]"
+    dose: "[Dose, regimen and length of a cycle]"
+    route: "[Route]"
+  - id: C2
+    label: "[Cohort 2]"
+    population: "[Diagnosis, stage and previous treatment]"
+    product: "[Product and strength]"
+    dose: "[Dose, regimen and length of a cycle]"
+    route: "[Route]"
+# end
+# if: design == "dose_escalation"
+  - id: P
+    label: "[Placebo]"
+    product: "[Matching placebo]"
+    dose: "[As the active dose of the cohort]"
+    route: "[Route]"
+    control: true
+  - id: D1
+    label: "[Dose 1]"
+    product: "[Product]"
+    dose: "[Dose and regimen]"
+    route: "[Route]"
+  - id: D2
+    label: "[Dose 2]"
+    product: "[Product]"
+    dose: "[Dose and regimen]"
+    route: "[Route]"
+  - id: D3
+    label: "[Dose 3]"
+    product: "[Product]"
+    dose: "[Dose and regimen]"
+    route: "[Route]"
+# end
+
+# Lengths printed in the design figure
+schema:
+  screening: "[length]"
+# if: design == "parallel"
+  treatment: "[length]"
+# end
+  follow_up: "[length]"
+
+# type: primary, secondary, exploratory or safety. The primary objective needs an
+# estimand. Strategies (ICH E9(R1)): treatment policy, hypothetical, composite
+# variable, while on treatment, principal stratum.
+objectives:
+# if: comparative
+  - type: primary
+    objective: "[To compare the effect of the test product with that of the control on ...]"
+    endpoint: "[Variable, unit, time point, for example change from baseline to week 12]"
+    estimand:
+      population: "[Participants as defined by the eligibility criteria]"
+      treatment: "[Test product compared with control, with background therapy]"
+      variable: "[Change from baseline to week 12 in ...]"
+      summary: "[Difference between treatments in mean change]"
+      intercurrent_events:
+        - event: "[Discontinuation of treatment]"
+          strategy: treatment policy
+          detail: "[Values after the event are used]"
+        - event: "[Use of rescue medication]"
+          strategy: "[strategy]"
+          detail: "[How values after the event are handled]"
+  - type: secondary
+    objective: "[Secondary objective]"
+    endpoint: "[Secondary endpoint and time point]"
+  - type: safety
+    objective: "[To describe the safety and tolerability of the test product]"
+    endpoint: "[Adverse events, laboratory values, vital signs]"
+# end
+# if: design == "dose_escalation"
+  - type: primary
+    objective: "[To describe the safety and tolerability of single and multiple ascending doses]"
+    endpoint: "[Adverse events, laboratory values, vital signs, ECG]"
+  - type: secondary
+    objective: "[To describe the pharmacokinetics after single and multiple doses]"
+    endpoint: "[Cmax, Tmax, AUC0-t, AUC0-inf, t1/2, CL/F, Vz/F]"
+  - type: exploratory
+    objective: "[To describe effects on pharmacodynamic markers]"
+    endpoint: "[Marker and time points]"
+# end
+# if: design == "single_arm"
+  - type: primary
+    objective: "[To find out for each cohort whether the response rate is higher than ... %]"
+    endpoint: "[Objective response: complete or partial response by RECIST version 1.1, confirmed at least 4 weeks later; assessed by ...]"
+    estimand:
+      population: "[Participants as defined by the eligibility criteria who receive at least one dose]"
+      treatment: "[Product, dose and regimen, with the dose changes allowed by the protocol, until ...]"
+      variable: "[Confirmed complete or partial response as best overall response (yes or no)]"
+      summary: "[Proportion of participants with a response, for each cohort]"
+      intercurrent_events:
+        - event: "[Treatment stopped for a reason other than progression]"
+          strategy: treatment policy
+          detail: "[Tumour assessments continue, and a response after the last dose counts]"
+        - event: "[New anticancer therapy, including surgery or radiotherapy of a tumour lesion]"
+          strategy: "[strategy]"
+          detail: "[Whether a response after it counts]"
+        - event: "[Death before a confirmed response]"
+          strategy: composite variable
+          detail: "[The participant counts as having no response]"
+  - type: secondary
+    objective: "[To describe how long the responses last]"
+    endpoint: "[Duration of response: time from the first documented response to progression or death]"
+  - type: secondary
+    objective: "[To describe how often the disease is controlled]"
+    endpoint: "[Disease control at week ...: confirmed response, or no progression up to this assessment]"
+  - type: secondary
+    objective: "[To describe the time to progression and survival]"
+    endpoint: "[Progression-free survival and overall survival, both from the first dose]"
+  - type: exploratory
+    objective: "[To describe the change in tumour size]"
+    endpoint: "[Largest reduction of the sum of diameters of the target lesions from baseline]"
+  - type: safety
+    objective: "[To describe the safety and tolerability of the product]"
+    endpoint: "[Adverse events graded by CTCAE version ..., dose changes, laboratory values, vital signs, ECG]"
+# end
+
+inclusion:
+  - "[Age range and sex]"
+  - "[Diagnosis or health status and how it is confirmed]"
+# if: design == "single_arm"
+  - "[At least one measurable lesion by RECIST version 1.1]"
+# end
+  - "Written informed consent given before any trial procedure"
+exclusion:                    # not printed in the analysis plan
+  - "[Condition or treatment that would make participation unsafe]"
+  - "[Condition or treatment that would affect the endpoints]"
+  - "[Pregnancy or breast-feeding]"
+
+# if: design != "single_arm"
+# type: continuous, binary or none. See ?sample_size.
+# end
+# if: design == "single_arm"
+# type: two_stage, with the numbers for each cohort, or none. The design is found
+# by a search; one that is already chosen is typed as stages: "2/18 6/29", the
+# responses with which stage 1 and the whole trial miss the criterion, each with
+# the number of participants. See ?sample_size.
+# end
+sample_size:
+# if: design == "parallel"
+  type: continuous
+  delta: "[difference to detect]"
+  sd: "[standard deviation]"
+  unit: "[unit]"
+# end
+# if: design == "crossover"
+  type: continuous
+  delta: "[difference to detect]"
+  sd: "[standard deviation of the within-participant differences]"
+  unit: "[unit]"
+# end
+# if: design == "single_arm"
+  type: two_stage
+  p0: "[response rate of no interest, for example 0.10]"
+  p1: "[response rate that the trial is to find, for example 0.30]"
+  alpha: 0.025                # one-sided
+  power: "[power, for example 0.80]"
+  criterion: "[optimal or minimax]"
+  planned:                    # number in the protocol; check_study() compares it
+  rationale: "[Source of the response rate of no interest, and why the other rate would matter to patients.]"
+# end
+# if: comparative
+  alpha: 0.05
+  sides: 2
+  power: "[power, for example 0.90]"
+  dropout: "[proportion, for example 0.10]"
+  planned:                    # number in the protocol; check_study() compares it
+  rationale: "[Source of the assumptions, and why the difference matters to patients.]"
+# end
+# if: design == "dose_escalation"
+  type: none
+  planned: "[number of participants in the protocol]"
+  rationale: "[The number per cohort is usual for a first trial in humans and is not based on a power calculation.]"
+# end
+
+analysis_sets:
+  - name: Screened set
+    definition: "All participants who gave informed consent."
+    use: "Disposition"
+# if: comparative
+  - name: Full analysis set (FAS)
+# if: design == "parallel"
+    definition: "All randomised participants, analysed in the arm to which they were randomised. [Any exclusion after randomisation and its justification]"
+# end
+# if: design == "crossover"
+    definition: "All randomised participants with at least one treatment period, analysed by the randomised sequence. [Any exclusion after randomisation and its justification]"
+# end
+    use: "Primary and secondary efficacy analyses"
+  - name: Per-protocol set (PPS)
+    definition: "Participants of the FAS without an important protocol deviation that could affect the primary endpoint. [List of such deviations]"
+    use: "Supplementary analysis of the primary endpoint"
+# end
+# if: design == "single_arm"
+  - name: Full analysis set (FAS)
+    definition: "All participants who received at least one dose, in the cohort of the diagnosis confirmed at screening. [Any exclusion and its justification]"
+    use: "All efficacy and safety analyses"
+  - name: Response-evaluable set
+    definition: "[Participants of the FAS with a measurable lesion at baseline and at least one adequate tumour assessment after the first dose, or with progression or death before it.]"
+    use: "Supplementary analysis of the primary endpoint"
+# end
+# if: design != "single_arm"
+  - name: Safety set
+# if: product == "drug"
+    definition: "All participants who received at least one dose, analysed by the treatment received."
+# end
+# if: product == "device"
+    definition: "All participants in whom a device of the trial was used at least once, analysed by the treatment received."
+# end
+    use: "Safety analyses"
+# end
+# if: pk
+  - name: Pharmacokinetic set
+# if: design != "single_arm"
+    definition: "Participants of the safety set who received the test product and have at least one measurable concentration without a deviation that affects pharmacokinetics."
+# end
+# if: design == "single_arm"
+    definition: "Participants of the FAS who have at least one measurable concentration without a deviation that affects pharmacokinetics."
+# end
+    use: "Pharmacokinetic analyses"
+# end
+
+# not printed in the analysis plan
+# if: design != "single_arm"
+statistics: "[Primary analysis in one or two sentences: model, effect measure, confidence level]"
+# end
+# if: design == "single_arm"
+statistics: "The response rate of each cohort is tested against the rate of no interest with the two-stage design and given with a 95% confidence interval that takes the two stages into account. All treated participants are in the denominator, and those without a tumour assessment count as having no response. [Secondary endpoints in one sentence.]"
+# end
+
+milestones:
+  database_lock:              # YYYY-MM-DD; the final analysis plan is dated before it
+
+# Notes under the schedule of assessments (schedule.csv)
+schedule_notes:
+# if: design != "single_arm"
+  - "[a: Time window, for example plus or minus 2 days]"
+# end
+# if: design == "single_arm"
+  - "[Tumour assessments are counted from the first dose, whatever the date of the cycles: every 8 weeks (plus or minus 7 days) until progression.]"
+# end
+
+# Version, date (YYYY-MM-DD) and status go into the header, the footer and the
+# cover page. The last line of the history has the same version and date. The
+# analysis plan prints its own entry, and the version and date of the protocol.
+documents:
+  protocol:
+    version: "0.1"
+    date: "[YYYY-MM-DD]"
+    status: Draft
+    history:
+      - version: "0.1"
+        date: "[YYYY-MM-DD]"
+        author: "[Author]"
+        changes: First draft
+    signatures:
+      - role: Sponsor representative
+        name: "[Name]"
+      - role: Principal investigator
+        name: "[Name]"
+      - role: Trial statistician
+        name: "[Name]"
+  sap:
+    version: "0.1"
+    date: "[YYYY-MM-DD]"
+    status: Draft
+    history:
+      - version: "0.1"
+        date: "[YYYY-MM-DD]"
+        author: "[Author]"
+        changes: First draft
+    signatures:
+      - role: Trial statistician (author)
+        name: "[Name]"
+      - role: Principal investigator
+        name: "[Name]"
+      - role: Sponsor representative
+        name: "[Name]"
+  report:
+# if: report == "tables"
+    title: Statistical Report
+# end
+# if: report == "csr" && product == "drug"
+    title: Clinical Study Report
+# end
+# if: report == "csr" && product == "device"
+    title: Clinical Investigation Report
+# end
+    version: "0.1"
+    date: "[YYYY-MM-DD]"
+    status: Draft
+    history:
+      - version: "0.1"
+        date: "[YYYY-MM-DD]"
+        author: "[Author]"
+        changes: First draft
+    signatures:
+      - role: Trial statistician
+        name: "[Name]"
+      - role: Principal investigator
+        name: "[Name]"
+      - role: Sponsor representative
+        name: "[Name]"
+
+# Terms to explain in the list of abbreviations, on top of
+# abbreviation_dictionary(). These entries win when a term is in both.
+abbreviations:

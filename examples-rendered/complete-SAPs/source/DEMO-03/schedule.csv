@@ -1,0 +1,20 @@
+Activity,Screening,Day -1,Day 1,Day 2,Day 3,Day 7,Follow-up
+Eligibility and consent,,,,,,,
+Informed consent,X,,,,,,
+Inclusion and exclusion criteria,X,X,,,,,
+Demographic data and medical history,X,,,,,,
+Prior and concomitant medication,X,X,X,X,X,X,X
+Admission,,X,,,,,
+Randomisation,,,X,,,,
+Treatment,,,,,,,
+Administration of investigational product,,,X,,,,
+Pharmacokinetics,,,,,,,
+Blood samples,,,X,X,X,,
+Safety,,,,,,,
+Physical examination,X,X,,,X,X,X
+Vital signs,X,X,X,X,X,X,X
+12-lead ECG,X,X,X,X,X,,X
+Clinical laboratory,X,X,,X,,X,X
+Pregnancy test (if applicable),X,X,,,,,X
+Adverse events,,X,X,X,X,X,X
+Discharge,,,,,X,,

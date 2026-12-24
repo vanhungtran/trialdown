@@ -1,0 +1,56 @@
+Package: trialdown
+Title: Word Templates for Clinical Trial Protocols, Analysis Plans and Reports
+Version: 0.1.0
+Authors@R: 
+    person("Lucas VHH", "Tran", email = "tranhungydhcm@gmail.com",
+           role = c("aut", "cre"),
+           comment = c(ORCID = "0000-0002-5226-3553"))
+Description: Creates and renders the documents of a clinical trial as 'R
+    Markdown' files that give 'Word' output: the protocol, the statistical
+    analysis plan, and the report. All of them read one metadata file, so
+    identifiers, arms, endpoints, estimands, analysis sets, sample size
+    assumptions and version numbers are typed once. Table functions print an
+    empty shell for the analysis plan and the filled table for the report.
+    There are templates for parallel, cross-over and dose escalation designs
+    and for single-arm trials with the two-stage design of Simon (1989)
+    <doi:10.1016/0197-2456(89)90015-9>.
+    Section guidance refers to the ICH guidelines E3, E9, E9(R1) and M11, to
+    SPIRIT 2025, to CONSORT 2025 and to the published guidance on the content
+    of statistical analysis plans by Gamble and others (2017)
+    <doi:10.1001/jama.2017.18556>.
+License: MIT + file LICENSE
+URL: https://vanhungtran.github.io/trialdown, https://github.com/vanhungtran/trialdown
+BugReports: https://github.com/vanhungtran/trialdown/issues
+Encoding: UTF-8
+Language: en-GB
+Depends: 
+    R (>= 4.1.0)
+Imports: 
+    flextable (>= 0.9.5),
+    ggplot2 (>= 3.4.0),
+    grDevices,
+    knitr,
+    officedown (>= 0.3.0),
+    officer (>= 0.6.6),
+    rmarkdown (>= 2.20),
+    stats,
+    survival,
+    tools,
+    utils,
+    xml2,
+    yaml
+Suggests: 
+    emmeans,
+    grid,
+    haven,
+    nlme,
+    testthat (>= 3.1.5),
+    withr
+VignetteBuilder: 
+    knitr
+Config/testthat/edition: 3
+Config/testthat/parallel: true
+Config/testthat/start-first: word-*
+SystemRequirements: pandoc (>= 2.19)
+Config/roxygen2/version: 8.1.0
+Roxygen: list(markdown = TRUE)

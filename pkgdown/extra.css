@@ -1,0 +1,46 @@
+/* The version number in the header */
+.navbar .nav-text {
+  color: rgba(255, 255, 255, 0.75) !important;
+}
+
+/* Links in the blue of the Word files: those of the theme are weak on both grounds */
+[data-bs-theme="light"] {
+  --bs-link-color: #1f5f99;
+  --bs-link-color-rgb: 31, 95, 153;
+  --bs-link-hover-color: #174a78;
+  --bs-link-hover-color-rgb: 23, 74, 120;
+}
+
+[data-bs-theme="dark"] {
+  --bs-link-color: #8fc1ea;
+  --bs-link-color-rgb: 143, 193, 234;
+  --bs-link-hover-color: #b9d9f3;
+  --bs-link-hover-color-rgb: 185, 217, 243;
+}
+
+/* The text under a picture */
+.figcaption,
+figcaption,
+p.caption {
+  margin: 0.25rem 0 1.25rem;
+  color: var(--bs-secondary-color);
+  font-size: 0.875rem;
+}
+
+/* The tables have the colours of the Word files, for a white page. The script of
+   flextable moves each table into a host element of its own. */
+[data-bs-theme="dark"] .flextable-shadow-host,
+[data-bs-theme="dark"] .tabwid {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.5rem;
+  border-radius: 4px;
+  background-color: #ffffff;
+}
+
+/* A wide table scrolls within the page */
+.flextable-shadow-host,
+.tabwid {
+  overflow-x: auto;
+}

@@ -1,0 +1,153 @@
+---
+title: "Choose the design"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Choose the design}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.4, fig.height = 3, dpi = 90)
+options(width = 95)
+```
+
+The argument `design` of `create_trial()` selects the text, the tables and the figure of the design in all three documents. This page shows the four designs with the invented trials of the package: how the figure looks, how the number of participants is calculated, and which analysis the texts describe.
+
+| In your trial | `design` | Primary analysis in the texts |
+|:--|:--|:--|
+| each participant has one treatment, in two or more arms | `"parallel"` | analysis of covariance of the change from baseline |
+| each participant has several treatments, one after the other | `"crossover"` | linear mixed model of the change from the baseline of each period |
+| cohorts receive rising doses | `"dose_escalation"` | no test; safety and pharmacokinetics are described |
+| all receive the same treatment, and a tumour response is the primary endpoint | `"single_arm"` | response rate of each cohort, tested in two stages |
+
+```{r}
+library(trialdown)
+```
+
+## Parallel groups
+
+```{r, fig.height = fig_height(fig_schema(read_study(example_study("parallel")))), fig.alt = "Drawing of a parallel design: screening, randomisation to one of two arms, treatment and follow-up"}
+study <- read_study(example_study("parallel"))
+fig_schema()
+```
+
+The figure is drawn from `arms`, `schema` and the planned number in `study.yml`. A third or fourth arm is a further entry under `arms`; the control has `control: true`, and each other arm is compared with it.
+
+The number of participants comes from a two-sample t-test (`type: continuous`) or from a comparison of two proportions (`type: binary`):
+
+```{r}
+writeLines(strwrap(sample_size_text()))
+```
+
+To see how it depends on the assumptions, change them and call `sample_size()` again. This table gives the number of randomised participants for several differences (rows) and standard deviations (columns):
+
+```{r}
+randomised <- function(delta, sd) {
+  study$sample_size$delta <- delta
+  study$sample_size$sd <- sd
+  sample_size(study)$randomised
+}
+deltas <- c(3, 3.5, 4, 5)
+sds <- c(6.5, 7.5, 8.5)
+n <- outer(deltas, sds, Vectorize(randomised))
+dimnames(n) <- list(difference = deltas, SD = sds)
+n
+```
+
+In the report the primary model has the treatment, the centre (`multicentre = TRUE`, the default) and the baseline value. Values after an intercurrent event are used or set to missing, as the estimand says.
+
+## Cross-over
+
+```{r, fig.height = fig_height(fig_schema(read_study(example_study("crossover")))), fig.alt = "Drawing of a cross-over design: two sequences of the two treatments in two periods, with a washout between them"}
+study <- read_study(example_study("crossover"))
+fig_schema()
+```
+
+The sequences are written with "then" between the arms, and the length of the washout is a field of its own:
+
+```yaml
+sequences: ["Product Y then Placebo", "Placebo then Product Y"]
+washout: "7 to 14 days"
+```
+
+`sd` is here the standard deviation of the differences within a participant:
+
+```{r}
+writeLines(strwrap(sample_size_text()))
+```
+
+The primary model has treatment, period, sequence, the baseline of the period and the participant's mean baseline as fixed effects, and the participant as random effect. The mean baseline keeps the comparison within participants. A test for carry-over is not part of the plan.
+
+### Not every participant has every arm
+
+Two dose groups may each cross over with placebo. A participant then gives a comparison for one dose only, and the sequences say so:
+
+```{r}
+study$arms <- list(
+  list(id = "H", label = "High dose"),
+  list(id = "L", label = "Low dose"),
+  list(id = "P", label = "Placebo", control = TRUE)
+)
+study$sequences <- c("High dose then Placebo", "Placebo then High dose",
+                     "Low dose then Placebo", "Placebo then Low dose")
+```
+
+```{r, fig.height = fig_height(fig_schema(study)), fig.alt = "Drawing of a cross-over design with four sequences, each with one of two doses and placebo"}
+fig_schema(study)
+```
+
+With the same assumptions twice as many participants are needed, because each comparison uses half of them:
+
+```{r}
+writeLines(strwrap(sample_size_text(study)))
+```
+
+## Dose escalation
+
+```{r, fig.height = fig_height(fig_schema(read_study(example_study("dose_escalation")))), fig.alt = "Drawing of a dose escalation: cohorts with ascending doses, one after the other"}
+study <- read_study(example_study("dose_escalation"))
+fig_schema()
+```
+
+The arms are the placebo and the doses in ascending order. The number per cohort is chosen for the escalation and not calculated, so the study file has `type: none` with the reason under `rationale`:
+
+```{r}
+writeLines(strwrap(sample_size_text()))
+```
+
+The protocol gets a section on the escalation and the stopping rules. The pharmacokinetic sections are included (`pk = TRUE` is the default here), and the report estimates the dose proportionality with a power model and a 90% confidence interval. No hypothesis is tested.
+
+## One arm in two stages
+
+```{r, fig.height = fig_height(fig_schema(read_study(example_study("single_arm")))), fig.alt = "Drawing of a design with one arm: three cohorts, each with a first and a second stage"}
+study <- read_study(example_study("single_arm"))
+fig_schema()
+```
+
+The entries under `arms` are cohorts that all receive the same treatment. A trial in one population has one entry. The primary endpoint is a tumour response, and there is no control.
+
+`two_stage()` finds the design of Simon (1989) by an exact search. The criterion `"optimal"` has the smallest expected number of participants if the treatment does not work, `"minimax"` the smallest number in both stages together:
+
+```{r}
+two_stage(p0 = 0.10, p1 = 0.30, alpha = 0.025, power = 0.80, criterion = "optimal")
+two_stage(p0 = 0.10, p1 = 0.30, alpha = 0.025, power = 0.80, criterion = "minimax")
+```
+
+`p0` is the response rate that is of no interest, `p1` the rate that the trial is to find, and `alpha` the one-sided type I error. A design that is already chosen is typed as `stages: "2/18 6/29"`: the highest number of responses with which a cohort ends after stage 1, and the highest number with which it misses the criterion, each with the number of participants.
+
+The documents print the numbers of the design in the text and in this table:
+
+```{r}
+stages_table()
+```
+
+The error rates hold for one cohort. The plan states the probability that at least one of the cohorts meets the criterion although the treatment does not work: `r stage_numbers()$any` with these three cohorts.
+
+## Designs without a template
+
+There is no template text for non-inferiority trials, cluster-randomised trials, factorial or adaptive designs, or a time to an event as primary endpoint. If one of the four designs is close, create its files and rewrite the primary analysis; the guidance block under "Primary analysis" of a plan for parallel groups names the usual models for repeated visits, binary endpoints, times to events and counts. With `type: none` the calculation of the sample size is described in your own words under `rationale`.
+
+## Reference
+
+Simon R (1989). Optimal two-stage designs for phase II clinical trials. *Controlled Clinical Trials* 10(1), 1-10. <https://doi.org/10.1016/0197-2456(89)90015-9>

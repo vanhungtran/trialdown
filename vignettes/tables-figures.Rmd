@@ -1,0 +1,233 @@
+---
+title: "Tables and figures"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Tables and figures}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.4, fig.height = 3.2, dpi = 90)
+options(width = 95)
+```
+
+Functions that begin with `tlf_` make tables and listings, those that begin with `fig_` make figures. Each one prints the empty shell without data and the result with data, so the analysis plan and the report have the same layout. This page shows them with the simulated data of the package.
+
+```{r}
+library(trialdown)
+study <- read_study(example_study("parallel"))
+d <- example_trial_data(study)
+```
+
+## Shell and result
+
+```{r}
+vars <- c("Age (years)" = "AGE", "Sex" = "SEX")
+tlf_baseline(vars = vars)
+```
+
+```{r}
+fas <- subset(d$adsl, FASFL == "Y")
+tlf_baseline(fas, vars = vars)
+```
+
+Any column can be summarised in this way: numbers with mean, median and range, text with counts and percentages.
+
+## Participants
+
+```{r}
+tlf_disposition(d$adsl)
+```
+
+```{r, fig.height = fig_height(fig_flow(d$adsl)), fig.alt = "Flow of the participants: assessed, randomised, treated, discontinued and analysed, by arm"}
+fig_flow(d$adsl)
+```
+
+`tlf_sets()` counts the analysis sets. Medication and medical history go through `tlf_terms()`:
+
+```{r}
+N <- arm_n(d$adtrt[d$adtrt$TRTA != "", ], "TRTA")
+tlf_terms(d$adcm, N, any = "Any concomitant medication")
+```
+
+## Efficacy
+
+```{r}
+tlf_visits(d$adeff)
+```
+
+```{r, fig.alt = "Mean change from baseline by visit, one line per arm, with confidence intervals"}
+fig_profile(subset(d$adeff, AVISIT != "Baseline"), ylab = "Mean change from baseline")
+```
+
+`arm_means()` gives the model means and the differences from the control, `tlf_effect()` prints them:
+
+```{r}
+eff <- subset(d$adeff, AVISIT == "Week 12")
+eff$TRTP <- factor(eff$TRTP, arm_labels(study))
+fit <- lm(CHG ~ TRTP + SITEID + BASE, data = eff)
+est <- arm_means(fit, "TRTP")
+tlf_effect(est$means, est$contrasts)
+```
+
+```{r, fig.height = 2.9, fig.alt = "Residuals of the model against fitted values and against normal quantiles"}
+fig_residuals(fit)
+```
+
+A forest plot takes one row per analysis:
+
+```{r}
+analysis <- function(label, data) {
+  est <- arm_means(update(fit, . ~ . - SITEID, data = data), "TRTP")
+  data.frame(label = label, est$contrasts)
+}
+who <- d$adsl[match(eff$USUBJID, d$adsl$USUBJID), ]
+rows <- rbind(analysis("All participants", eff),
+              analysis("Women", eff[who$SEX == "Female", ]),
+              analysis("Men", eff[who$SEX == "Male", ]))
+```
+
+```{r, fig.height = fig_height(fig_forest(rows)), fig.alt = "Forest plot of the treatment difference in all participants, in women and in men"}
+fig_forest(rows, xlab = "Difference in mean change (95% CI)")
+```
+
+`tipping_point()` shows how much worse the missing values under the test product would have to be to change the conclusion:
+
+```{r}
+shifted <- tipping_point(eff, CHG ~ TRTP + SITEID + BASE,
+                         shifts = c(0, 4, 8), imputations = 20)
+tlf_tipping(shifted)
+```
+
+## Safety
+
+The denominators are the participants who received the treatment, `N` from above.
+
+```{r}
+teae <- subset(d$adae, TRTEMFL == "Y")
+tlf_ae_overview(teae, N)
+```
+
+```{r}
+tlf_ae_terms(subset(teae, AEREL == "RELATED"), N, any = "Any related adverse event")
+```
+
+Changes of laboratory values and vital signs, and a shift table against the reference range:
+
+```{r}
+tlf_change(subset(d$adlb, PARAMCD %in% c("ALT", "AST")))
+```
+
+```{r}
+tlf_shift(subset(d$adlb, PARAMCD == "ALT" & AVISIT == "Week 12"))
+```
+
+A listing prints the chosen columns, here for the serious and the severe events:
+
+```{r}
+events <- subset(d$adae, AESER == "Y" | AESEV == "SEVERE")
+tlf_listing(events, orientation = "portrait", c(
+  "Participant" = "USUBJID", "Treatment" = "TRTA", "Preferred term" = "AEDECOD",
+  "Onset (day)" = "ASTDY", "Severity" = "AESEV", "Outcome" = "AEOUT"
+))
+```
+
+## Pharmacokinetics
+
+The example is the dose escalation of the package.
+
+```{r}
+study <- read_study(example_study("dose_escalation"))
+d <- example_trial_data(study)
+tlf_pk(subset(d$adpp, grepl("^Cmax|^Tmax|^AUC0-inf", PARAM)))
+```
+
+```{r, fig.height = 3.8, fig.alt = "Concentration of each participant over time on a logarithmic scale, one panel per dose"}
+fig_individual(subset(d$adpc, AVAL > 0), log = TRUE, arm = "TRTA",
+               xlab = "Hours after the dose", ylab = "Concentration (ng/mL)")
+```
+
+```{r, fig.alt = "Box plots of Cmax by dose on a logarithmic scale"}
+fig_box(subset(d$adpp, grepl("^Cmax", PARAM)), arm = "TRTA",
+        ylab = "Cmax (ng/mL)", log = TRUE)
+```
+
+## Tumour response and times to events
+
+The example is the single-arm trial with three cohorts.
+
+```{r}
+study <- read_study(example_study("single_arm"))
+d <- example_trial_data(study)
+tlf_response(d$adrs)
+```
+
+```{r, fig.height = fig_height(fig_waterfall(d$adrs)), fig.alt = "Best change in tumour size, one bar per participant, by cohort"}
+fig_waterfall(d$adrs)
+```
+
+```{r}
+pfs <- subset(d$adtte, PARAMCD == "PFS")
+tlf_survival(pfs)
+```
+
+```{r, fig.height = fig_height(fig_survival(pfs)), fig.alt = "Kaplan-Meier curves of progression-free survival by cohort, with the numbers at risk"}
+fig_survival(pfs, ylab = "Alive without progression (%)")
+```
+
+`fig_swimmer()` draws the course of single participants; the report uses it for those with a response.
+
+## Your own tables and figures
+
+`tlf_table()` prints any data frame with the look of the other tables, and `text_table()` makes a table from plain text. For a figure, `theme_trial()` and `arm_colours()` give the fonts and the colours of the arms:
+
+```{r, fig.alt = "Value at week 12 against baseline, one point per participant, coloured by arm"}
+library(ggplot2)
+study <- read_study(example_study("parallel"))
+d <- example_trial_data(study)
+eff <- subset(d$adeff, AVISIT == "Week 12")
+ggplot(eff, aes(BASE, AVAL, colour = TRTP)) +
+  geom_point(size = 1.2, na.rm = TRUE) +
+  scale_colour_manual(values = arm_colours()) +
+  labs(x = "Baseline", y = "Week 12", colour = NULL, caption = "Simulated data.") +
+  theme_trial()
+```
+
+## Numbers and captions in the documents
+
+In `sap.Rmd` and `report.Rmd` a table gets its number and caption from the options of the chunk, a figure from `fig.cap`:
+
+````markdown
+```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events"}`r ''`
+tlf_ae_overview(teae, N)
+```
+
+```{r fig-profile, fig.cap="Mean change from baseline", fig.height=3.4}`r ''`
+fig_profile(subset(d$adeff, AVISIT != "Baseline"))
+```
+
+Table \@ref(tab:tbl-ae-overview) counts the participants with an event, and
+Figure \@ref(fig:fig-profile) shows the course of the primary endpoint.
+````
+
+`fig_height()` gives the height of figures that grow with the number of arms, rows or participants, as in `fig.height=fig_height(fig_flow(adsl))`. Wide tables stand between the lines `<!---BLOCK_LANDSCAPE_START--->` and `<!---BLOCK_LANDSCAPE_STOP--->`, with `orientation = "landscape"`.
+
+## Colours
+
+`style` in `study.yml` sets the colours of headings, tables and figures: `navy`, `teal` or `grey`.
+
+```{r, fig.height = 1.3, echo = FALSE, fig.alt = "The colours of the three styles"}
+colours <- do.call(rbind, lapply(c("navy", "teal", "grey"), function(s) {
+  p <- trial_palette(s)[c("dark", "main", "accent", "line", "label", "zebra")]
+  data.frame(style = s, part = factor(names(p), names(p)), colour = unlist(p))
+}))
+ggplot(colours, aes(part, factor(style, c("grey", "teal", "navy")), fill = colour)) +
+  geom_tile(colour = "white", linewidth = 1.5) +
+  scale_fill_identity() +
+  labs(x = NULL, y = NULL) +
+  theme_minimal(base_size = 10) +
+  theme(panel.grid = element_blank())
+```
+
+`example_study()` names the study files used on this page, and the reference of each function lists its arguments, among them the names of the columns if yours differ from CDISC ADaM.

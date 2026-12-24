@@ -1,0 +1,27 @@
+Activity,Screening,"Cycle 1
+day 1","Cycle 1
+day 15","Later cycles
+day 1","Tumour
+assessment","End of
+treatment","30 days after
+the last dose","Survival
+follow-up"
+Time,Days -28 to -1,Day 1,±1 day,±3 days,Every 8 weeks,Within 7 days,+7 days,Every 12 weeks
+Eligibility and consent,,,,,,,,
+Informed consent,X,,,,,,,
+Inclusion and exclusion criteria,X,X,,,,,,
+"Demographic data, medical history, previous treatment of the cancer",X,,,,,,,
+Prior and concomitant medication,X,X,X,X,,X,X,
+Treatment,,,,,,,,
+Tablets dispensed,,X,,X,,,,
+Tablets returned and counted,,,,X,,X,,
+Efficacy,,,,,,,,
+"CT or MRI of chest, abdomen and pelvis",X,,,,X,,,
+"New anticancer therapy, survival",,,,,,X,X,X
+Safety,,,,,,,,
+"Physical examination, ECOG performance status",X,X,,X,,X,,
+"Vital signs, body weight",X,X,X,X,,X,X,
+12-lead electrocardiogram,X,X,X,X,,X,,
+Clinical laboratory,X,X,X,X,,X,X,
+Pregnancy test (if applicable),X,X,,X,,X,,
+Adverse events,,X,X,X,,X,X,

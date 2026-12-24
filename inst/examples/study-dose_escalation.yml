@@ -1,0 +1,182 @@
+# An invented trial. The product, the sponsor, the people and all numbers do not
+# exist; the file shows what a complete study.yml looks like.
+
+id: "DEMO-03"
+title: "A randomised, double-blind, placebo-controlled trial of the safety, tolerability and pharmacokinetics of single ascending oral doses of Product Z in healthy adults"
+short_title: "First trial of Product Z in humans"
+phase: "1"
+design: dose_escalation       # parallel, crossover, dose_escalation or single_arm
+design_text: "Randomised, double-blind, placebo-controlled trial of single ascending doses in 4 cohorts of 8 participants (6 active, 2 placebo)"
+product_type: drug            # drug or device
+style: navy                   # colours: navy, teal or grey
+indication: "Healthy adults"
+centres: "1 centre"
+planned_period: "March 2027 to September 2027"
+duration: "up to 6 weeks (screening up to 4 weeks, 4 days in the clinic, follow-up to day 14)"
+
+registry:
+  EU CT number: "2099-000003-00-00 (invented)"
+  ClinicalTrials.gov: "NCT00000000 (invented)"
+
+sponsor:
+  name: "Example Pharma"
+  address: "1 Example Street, 1000 Exampletown"
+
+contacts:
+  - role: Sponsor representative
+    name: "Dr A. Example"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 01"
+    email: "a.example@example.org"
+  - role: Principal investigator
+    name: "Prof. B. Sample"
+    organisation: "Example University Hospital"
+    phone: "+00 000 000 02"
+    email: "b.sample@example.org"
+  - role: Trial statistician
+    name: "C. Demo"
+    organisation: "Example Statistics"
+    email: "c.demo@example.org"
+  - role: Data management
+    name: "D. Test"
+    organisation: "Example Data"
+    email: "d.test@example.org"
+  - role: Monitoring
+    name: "E. Trial"
+    organisation: "Example Monitoring"
+    email: "e.trial@example.org"
+
+arms:
+  - id: P
+    label: "Placebo"
+    product: "Matching placebo capsules"
+    dose: "Single dose, 2 participants per cohort"
+    route: "Oral"
+    control: true
+  - id: D10
+    label: "10 mg"
+    product: "Product Z capsules"
+    dose: "Single dose of 10 mg"
+    route: "Oral"
+  - id: D30
+    label: "30 mg"
+    product: "Product Z capsules"
+    dose: "Single dose of 30 mg"
+    route: "Oral"
+  - id: D100
+    label: "100 mg"
+    product: "Product Z capsules"
+    dose: "Single dose of 100 mg"
+    route: "Oral"
+  - id: D300
+    label: "300 mg"
+    product: "Product Z capsules"
+    dose: "Single dose of 300 mg"
+    route: "Oral"
+
+schema:
+  screening: "up to 4 weeks"
+  follow_up: "to day 14"
+
+objectives:
+  - type: primary
+    objective: "To describe the safety and tolerability of single ascending doses of Product Z"
+    endpoint: "Adverse events, laboratory values, vital signs and electrocardiogram up to day 14"
+  - type: secondary
+    objective: "To describe the pharmacokinetics of Product Z after a single dose"
+    endpoint: "Cmax, Tmax, AUC0-t, AUC0-inf, t1/2, CL/F and Vz/F"
+
+inclusion:
+  - "Healthy adults aged 18 to 50 years"
+  - "Body mass index between 18.5 and 30.0 kg/m²"
+  - "Written informed consent given before any trial procedure"
+exclusion:
+  - "Any clinically relevant finding in the medical history, physical examination, laboratory values or electrocardiogram"
+  - "Use of any medication within 14 days before the dose, except paracetamol and hormonal contraceptives"
+  - "Participation in another drug trial within 3 months before the dose"
+  - "Pregnancy or breast-feeding"
+
+sample_size:
+  type: none
+  planned: 32
+  rationale: "The number of 8 participants per cohort (6 on Product Z, 2 on placebo) was chosen for practical reasons and is not based on a power calculation."
+
+analysis_sets:
+  - name: Screened set
+    definition: "All participants who gave informed consent."
+    use: "Disposition"
+  - name: Safety set
+    definition: "All participants who received at least one dose, analysed by the treatment received."
+    use: "Safety analyses"
+  - name: Pharmacokinetic set
+    definition: "Participants of the safety set who received Product Z and have at least one measurable concentration without a deviation that affects pharmacokinetics."
+    use: "Pharmacokinetic analyses"
+
+statistics: "Safety and pharmacokinetic data are summarised by dose. No hypothesis is tested. Dose proportionality is described with a power model."
+
+milestones:
+  database_lock: 2027-10-29
+
+schedule_notes:
+  - "Blood samples for pharmacokinetics: before the dose and 0.5, 1, 2, 3, 4, 6, 8, 12, 24, 36 and 48 hours after it."
+
+documents:
+  protocol:
+    version: "1.0"
+    date: 2026-11-16
+    status: Final
+    history:
+      - version: "0.1"
+        date: 2026-09-07
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2026-11-16
+        author: "C. Demo"
+        changes: "Comments of the investigators included; first version for submission"
+    signatures:
+      - role: Sponsor representative
+        name: "Dr A. Example"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Trial statistician
+        name: "C. Demo"
+  sap:
+    version: "0.2"
+    date: 2026-12-14
+    status: Draft
+    history:
+      - version: "0.1"
+        date: 2026-11-30
+        author: "C. Demo"
+        changes: First draft
+      - version: "0.2"
+        date: 2026-12-14
+        author: "C. Demo"
+        changes: "Rules for concentrations below the limit of quantification added"
+    signatures:
+      - role: Trial statistician (author)
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+  report:
+    title: Statistical Report
+    version: "0.1"
+    date: 2026-12-21
+    status: Draft
+    history:
+      - version: "0.1"
+        date: 2026-12-21
+        author: "C. Demo"
+        changes: "Layout with simulated data"
+    signatures:
+      - role: Trial statistician
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+
+abbreviations:

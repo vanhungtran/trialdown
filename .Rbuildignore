@@ -1,0 +1,10 @@
+^data-raw$
+^LICENSE\.md$
+^.*\.Rproj$
+^\.[^/]+$
+^examples-rendered$
+^_pkgdown\.yml$
+^pkgdown$
+^docs$
+^vignettes/articles$
+^README\.Rmd$
