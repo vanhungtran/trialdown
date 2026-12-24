@@ -124,17 +124,71 @@ test_that("the R Markdown templates are those of the package", {
 test_that("create_trial() writes the files and never overwrites one", {
   dir <- file.path(withr::local_tempdir(), "new", "trial")
   expect_message(create_trial(dir, "crossover", documents = "sap", style = "teal"), "Next: fill in study.yml")
-  expect_setequal(list.files(dir), c("study.yml", "schedule.csv", "references.bib", "sap.Rmd"))
+  expect_setequal(list.files(dir), c("study.yml", "schedule.csv", "references.bib", "sap.Rmd", "trial.Rproj"))
   expect_identical(read_study(file.path(dir, "study.yml"))$style, "teal")
   expect_error(create_trial(dir), "Not overwriting study.yml, schedule.csv, references.bib, sap.Rmd")
   # Another document takes the design from the study file
   suppressMessages(use_report(dir))
   expect_match(read_lines(file.path(dir, "report.Rmd")), "lme(CHG", fixed = TRUE, all = FALSE)
   expect_error(use_report(dir), "Not overwriting")
-  expect_error(create_trial(withr::local_tempdir(), product = "device", example = TRUE), "no device example")
+  # The design is that of the folder
+  expect_error(use_protocol(dir, design = "parallel"), "has the design crossover.*give a new folder")
+  suppressMessages(use_protocol(dir, design = "crossover"))
+  expect_true(file.exists(file.path(dir, "protocol.Rmd")))
+  # A project file that is there is kept
+  write_lines("Version: 1.0", file.path(dir, "trial.Rproj"))
+  file.rename(file.path(dir, "trial.Rproj"), file.path(dir, "mine.Rproj"))
+  expect_null(add_project_file(dir))
   dir <- file.path(withr::local_tempdir(), "none")
   expect_error(create_trial(dir, "single_arm", "device"), "not for a device")
   expect_false(dir.exists(dir))
+})
+
+test_that("the finished example is a trial of its own", {
+  for (design in c(designs, "single_arm")) {
+    dir <- file.path(withr::local_tempdir(), "example")
+    expect_message(create_trial(dir, design, style = "teal", example = TRUE), "finished example of an invented trial")
+    expect_setequal(list.files(dir), c("study.yml", "schedule.csv", "references.bib", "protocol.Rmd", "sap.Rmd", "report.Rmd",
+                                       "simulate-data.R", "example.Rproj"))
+    study <- read_study(file.path(dir, "study.yml"))
+    expect_identical(study$design, design)
+    expect_identical(study$style, "teal")
+    # The full report, unless the tables are asked for
+    expect_identical(study$documents$report$title, "Clinical Study Report")
+    expect_error(create_trial(dir, design, example = TRUE), "Not overwriting")
+    dir <- file.path(withr::local_tempdir(), "tables")
+    suppressMessages(use_report(dir, "tables", design = design, example = TRUE))
+    expect_setequal(list.files(dir), c("study.yml", "schedule.csv", "references.bib", "report.Rmd", "simulate-data.R", "tables.Rproj"))
+    expect_identical(read_study(file.path(dir, "study.yml"))$documents$report$title, "Statistical Report")
+    # Another document of the same example
+    suppressMessages(use_sap(dir, example = TRUE))
+    expect_identical(read_lines(file.path(dir, "sap.Rmd")), read_lines(pkg_file("examples", design, "sap.Rmd")))
+  }
+  dir <- file.path(withr::local_tempdir(), "none")
+  expect_error(create_trial(dir, product = "device", example = TRUE), "no device example")
+  expect_error(create_trial(dir, "crossover", pk = TRUE, example = TRUE), "has pk = FALSE; use example = FALSE")
+  expect_error(use_sap(dir, multicentre = FALSE, example = TRUE), "has multicentre = TRUE")
+  expect_false(dir.exists(dir))
+  # The example does not go into the folder of another trial
+  suppressMessages(use_sap(dir))
+  expect_error(use_report(dir, example = TRUE), "holds the trial \\[STUDY-ID\\].*give a new folder")
+})
+
+test_that("render_trial() follows the header of the document", {
+  can_render()
+  dir <- withr::local_tempdir()
+  suppressMessages(use_sap(dir, design = "crossover"))
+  file <- file.path(dir, "sap.Rmd")
+  text <- read_lines(file)
+  notes <- function(...) {
+    out <- suppressMessages(render_trial(dir, ...))
+    length(w_find(read_word(out)$body, "//w:p[w:pPr/w:pStyle/@w:val = 'Guidance']"))
+  }
+  expect_gt(notes(), 10)
+  write_lines(sub("guidance: true", "guidance: false", text, fixed = TRUE), file)
+  expect_equal(notes(), 0)
+  # The argument is stronger
+  expect_gt(notes(guidance = TRUE), 10)
 })
 
 test_that("placeholders are listed with file and line", {

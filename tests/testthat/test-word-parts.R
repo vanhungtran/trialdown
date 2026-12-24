@@ -97,7 +97,8 @@ test_that("references are filled in, and lost ones are reported", {
 test_that("render_trial() lists the warnings of the code by chunk", {
   can_render()
   dir <- withr::local_tempdir()
-  suppressMessages(create_trial(dir, documents = "sap", example = TRUE))
+  suppressMessages(create_trial(dir, documents = "sap"))
+  fill_study(dir)
   chunk <- function(label, code) c(paste0("```{r ", label, "}"), code, "```", "")
   render_with <- function(...) {
     write_lines(c("---", "output:", "  trialdown::trial_docx:", "    document: sap", "---", "",

@@ -1,8 +1,11 @@
 test_that("the documents of a parallel trial are sound", {
   can_render()
-  docs <- render_new(design = "parallel", report = "csr", example = TRUE)
+  docs <- render_new(design = "parallel", report = "csr", filled = TRUE, edit = function(s) {
+    s$documents$protocol$status <- "Final"
+    s
+  })
   expect_named(docs, c("Protocol", "SAP", "Report"))
-  # The protocol of the example has the status Final and is not complete
+  # The protocol has the status Final and is not complete
   left <- grep("placeholder", attr(docs, "messages"), value = TRUE)
   expect_equal(grepl("although the status is Final", left), c(TRUE, FALSE, FALSE))
   text <- lapply(docs, expect_sound_word)

@@ -1,6 +1,7 @@
-new_plan <- function(..., env = parent.frame()) {
+new_plan <- function(..., filled = FALSE, env = parent.frame()) {
   dir <- withr::local_tempdir(.local_envir = env)
   suppressMessages(use_sap(dir, ...))
+  if (filled) fill_study(dir)
   dir
 }
 fields_in <- function(left) unique(sub("[.:0-9].*$", "", left$text[left$file == "study.yml"]))
@@ -78,7 +79,7 @@ test_that("the list is printed by file, with the number for the whole list only"
 })
 
 test_that("the version history of a protocol kept elsewhere is not looked at", {
-  dir <- new_plan(design = "parallel", example = TRUE)
+  dir <- new_plan(design = "parallel", filled = TRUE)
   file <- file.path(dir, "study.yml")
   s <- yaml::read_yaml(file, handlers = list("float#fix" = function(x) x))
   s$documents$protocol <- list(version = "3.0", date = "2026-11-30")
@@ -114,7 +115,7 @@ test_that("the number of the protocol may be left out, unless none is calculated
 })
 
 test_that("a block or a chunk without its end stops the call", {
-  dir <- new_plan(design = "parallel", example = TRUE)
+  dir <- new_plan(design = "parallel", filled = TRUE)
   file <- file.path(dir, "sap.Rmd")
   text <- read_lines(file)
   without <- function(i) write_lines(text[-i], file)
@@ -138,7 +139,7 @@ test_that("a block or a chunk without its end stops the call", {
 })
 
 test_that("Knit in RStudio finds the open block as well", {
-  dir <- new_plan(design = "parallel", example = TRUE)
+  dir <- new_plan(design = "parallel", filled = TRUE)
   file <- file.path(dir, "sap.Rmd")
   text <- read_lines(file)
   format <- trial_docx("sap", file.path(dir, "study.yml"))
@@ -162,9 +163,10 @@ test_that("a study file that cannot be read is explained", {
 })
 
 test_that("a Word file that cannot be written is reported before the work begins", {
-  dir <- new_plan(design = "parallel", example = TRUE)
+  dir <- new_plan(design = "parallel", filled = TRUE)
   dir.create(file.path(dir, "output"))
-  file <- file.path(dir, "output", "DEMO-01_SAP_v0.2.docx")
+  name <- output_name("sap", read_study(file.path(dir, "study.yml")))
+  file <- file.path(dir, "output", name)
   write_lines("a", file)
   time <- file.mtime(file)
   expect_silent(check_closed(file))
@@ -173,7 +175,7 @@ test_that("a Word file that cannot be written is reported before the work begins
   Sys.chmod(file, "444")
   withr::defer(Sys.chmod(file, "644"))
   skip_if(file.access(file, 2) == 0 && .Platform$OS.type == "unix", "this user may write every file")
-  expect_error(render_trial(dir), "DEMO-01_SAP_v0.2.docx'. If the file is open in Word, close it there", fixed = TRUE)
+  expect_error(render_trial(dir), paste0(name, "'. If the file is open in Word, close it there"), fixed = TRUE)
 })
 
 test_that("pandoc is looked for, and its absence is explained", {
@@ -189,7 +191,7 @@ test_that("pandoc is looked for, and its absence is explained", {
 })
 
 test_that("abbreviations are explained by the study file beside the document", {
-  dir <- new_plan(design = "parallel", example = TRUE)
+  dir <- new_plan(design = "parallel", filled = TRUE)
   file <- file.path(dir, "sap.Rmd")
   n <- length(read_lines(file))
   write_lines(c(read_lines(file), "The QXZ is a score."), file)

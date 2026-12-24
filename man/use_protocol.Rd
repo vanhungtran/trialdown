@@ -4,35 +4,53 @@
 \alias{use_protocol}
 \alias{use_sap}
 \alias{use_report}
-\title{Add one document to a trial folder}
+\title{Create or add one document}
 \usage{
-use_protocol(path = ".", ...)
+use_protocol(path = ".", design = NULL, example = FALSE, ...)
 
-use_sap(path = ".", ...)
+use_sap(path = ".", design = NULL, example = FALSE, ...)
 
-use_report(path = ".", report = c("tables", "csr"), ...)
+use_report(
+  path = ".",
+  report = if (example) "csr" else "tables",
+  design = NULL,
+  example = FALSE,
+  ...
+)
 }
 \arguments{
 \item{path}{Folder of the trial.}
 
-\item{...}{Other arguments of \code{\link[=create_trial]{create_trial()}}, for example \code{pk}. \code{design},
-\code{product} and \code{example} are used when the folder has no \code{study.yml}.}
+\item{design}{Design of a new trial, see \code{\link[=create_trial]{create_trial()}}. Default: that of the
+\code{study.yml} in the folder, or \code{"parallel"}.}
 
-\item{report}{\code{"csr"} or \code{"tables"}, see \code{\link[=create_trial]{create_trial()}}.}
+\item{example}{Create the finished example of the design instead of a template?}
+
+\item{...}{Other arguments of \code{\link[=create_trial]{create_trial()}}, for example \code{pk}. \code{product} and
+\code{style} are used when the folder has no \code{study.yml}.}
+
+\item{report}{\code{"tables"} or \code{"csr"}, see \code{\link[=create_trial]{create_trial()}}.}
 }
 \value{
 The path of the new file, invisibly.
 }
 \description{
-Writes \code{protocol.Rmd}, \code{sap.Rmd} or \code{report.Rmd} into a folder. If it holds a
-\code{study.yml}, design and product are taken from it. Otherwise the folder and its
-files are created with \code{\link[=create_trial]{create_trial()}}, so \code{use_sap("ABC-123")} is the start for
-an analysis plan whose protocol is written elsewhere.
+Writes \code{protocol.Rmd}, \code{sap.Rmd} or \code{report.Rmd} into a folder. In a new folder the
+other files of a trial are created with it, as by \code{\link[=create_trial]{create_trial()}}, so
+\code{use_sap("ABC-123")} is the start for an analysis plan whose protocol is written
+elsewhere. In the folder of a trial, design and product are taken from its
+\code{study.yml}.
 }
 \examples{
 old <- setwd(tempdir())
-use_sap("sap-only", design = "parallel")
-list.files("sap-only")
+
+# A template to fill in
+use_sap("my-study", design = "parallel")
+list.files("my-study")
+
+# A finished plan of an invented trial
+use_sap("example-study", design = "parallel", example = TRUE)
+check_placeholders("example-study")
 setwd(old)
 }
 \seealso{

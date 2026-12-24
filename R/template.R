@@ -51,9 +51,17 @@ resolve_template <- function(lines, options = template_options()) {
 
 #' Create the files of a trial
 #'
-#' Makes a folder with `study.yml`, `schedule.csv`, `references.bib` and one R
-#' Markdown file per document. The text is chosen for the design and the
-#' product, and is yours to edit from then on.
+#' Makes a folder with `study.yml`, `schedule.csv`, `references.bib`, one R Markdown
+#' file per document and a project file for RStudio. The files are yours to edit from
+#' then on.
+#'
+#' There are two ways to start:
+#' * **A template** (the default) has the headings and the standard text for the design
+#'   and the product, instructions to the writer, code for the tables and figures, and
+#'   `[placeholders]` for what only you know.
+#' * **A finished example** (`example = TRUE`) is a complete document of an invented
+#'   trial, with its text, statistical methods, simulated data, tables, figures and
+#'   references. Read it to see where a template leads, or change it into your own.
 #'
 #' @param path Folder to create. It may exist, but files in it are not
 #'   overwritten.
@@ -65,72 +73,119 @@ resolve_template <- function(lines, options = template_options()) {
 #'   definitions, the identifiers and the title of the protocol.
 #' @param documents Which documents to create.
 #' @param report `"tables"` for a report of tables, listings and figures, or
-#'   `"csr"` for a full clinical study report in the order of ICH E3.
+#'   `"csr"` for a full clinical study report in the order of ICH E3. Default: a
+#'   template of the first kind, or a finished example of the second.
 #' @param pk Include pharmacokinetic sections? Default: only for dose
 #'   escalation.
 #' @param multicentre Include the text on several centres?
 #' @param style Colours: `"navy"`, `"teal"` or `"grey"`.
-#' @param example Fill `study.yml` with an invented trial, to see complete
-#'   documents before writing your own?
+#' @param example Create the finished example of the design instead of a template?
+#'   There is one trial for each design; each is a drug trial with the default of `pk`
+#'   and `multicentre`.
 #' @return The folder, invisibly.
 #' @seealso [render_trial()] for the next step.
 #' @export
 #' @examples
 #' old <- setwd(tempdir())
+#'
+#' # A template to fill in
 #' create_trial("my-trial", design = "crossover")
 #' list.files("my-trial")
+#'
+#' # The finished documents of an invented trial
+#' create_trial("example-trial", design = "crossover", example = TRUE)
+#' check_placeholders("example-trial")
 #' setwd(old)
 create_trial <- function(path,
                          design = c("parallel", "crossover", "dose_escalation", "single_arm"),
                          product = c("drug", "device"),
                          documents = c("protocol", "sap", "report"),
-                         report = c("tables", "csr"),
+                         report = if (example) "csr" else "tables",
                          pk = design == "dose_escalation",
                          multicentre = design %in% c("parallel", "single_arm"),
                          style = c("navy", "teal", "grey"),
                          example = FALSE) {
   design <- match.arg(design)
   product <- match.arg(product)
-  report <- match.arg(report)
+  report <- match.arg(report, c("tables", "csr"))
   style <- match.arg(style)
   documents <- match.arg(documents, several.ok = TRUE)
   opts <- template_options(design, product, pk, multicentre, report)
+  if (example) check_example(opts)
 
-  files <- c("study.yml", "schedule.csv", "references.bib", paste0(documents, ".Rmd"))
-  exists <- files[file.exists(file.path(path, files))]
+  new <- trial_files(documents, opts, example)
+  new[["study.yml"]] <- sub("^style: .*$", paste("style:", style), new[["study.yml"]])
+  exists <- names(new)[file.exists(file.path(path, names(new)))]
   if (length(exists)) {
     stop2("Not overwriting ", paste(exists, collapse = ", "), " in '", path, "'.")
   }
   dir.create(path, showWarnings = FALSE, recursive = TRUE)
+  for (f in names(new)) write_lines(new[[f]], file.path(path, f))
+  files <- c(names(new), add_project_file(path))
 
-  if (example) {
-    if (product == "device") stop2("There is no device example; use example = FALSE.")
-    yml <- read_lines(example_study(design))
-    if (report == "csr") yml <- sub("title: Statistical Report", "title: Clinical Study Report", yml, fixed = TRUE)
-  } else {
-    yml <- resolve_template(read_lines(pkg_file("templates", "study.yml")), opts)
-  }
-  yml <- sub("^style: .*$", paste("style:", style), yml)
-  write_lines(yml, file.path(path, "study.yml"))
-  write_lines(resolve_template(read_lines(pkg_file("templates", "schedule.csv")), opts),
-              file.path(path, "schedule.csv"))
-  write_lines(resolve_template(read_lines(pkg_file("templates", "references.bib")), opts),
-              file.path(path, "references.bib"))
-  for (doc in documents) add_document(doc, path, opts)
-
-  message("Created ", path, ":\n  ", paste(files, collapse = "\n  "),
-          "\nNext: fill in study.yml and the text. check_placeholders(\"", path, "\") lists what is open,\n",
+  message("Created ", path, if (example) ", the finished example of an invented trial", ":\n  ",
+          paste(files, collapse = "\n  "), "\nNext: ",
+          if (example) "read the files and change what you like. " else paste0(
+            "fill in study.yml and the text. check_placeholders(\"", path, "\") lists what is open,\n"),
           "render_trial(\"", path, "\") writes the Word ", if (length(documents) > 1) "files." else "file.")
   invisible(path)
 }
 
-add_document <- function(document, path, options) {
+# The new files of a trial with their lines: templates, or the finished example
+trial_files <- function(documents, options, example = FALSE) {
+  files <- c("study.yml", "schedule.csv", "references.bib", if (example && "report" %in% documents) "simulate-data.R")
+  source <- if (example) function(f) pkg_file("examples", options$design, f) else function(f) pkg_file("templates", f)
+  out <- lapply(setNames(files, files), function(f) resolve_template(read_lines(source(f)), options))
+  for (doc in documents) out[[paste0(doc, ".Rmd")]] <- document_lines(doc, options, example)
+  if (example && options$report == "tables") {
+    out[["study.yml"]] <- sub("title: Clinical Study Report", "title: Statistical Report", out[["study.yml"]], fixed = TRUE)
+  }
+  out
+}
+
+document_lines <- function(document, options, example = FALSE) {
+  file <- if (example) pkg_file("examples", options$design, paste0(document, ".Rmd")) else
+    pkg_file("templates", master_file(document, options$design))
+  lines <- resolve_template(read_lines(file), options)
+  if (options$product == "device") lines <- device_wording(lines)
+  lines
+}
+
+# There is one finished trial for each design, and no text for another product or
+# with other sections
+check_example <- function(options) {
+  design <- options$design
+  if (options$product == "device") {
+    stop2("There is no device example; use example = FALSE for the template.")
+  }
+  own <- template_options(design, pk = design == "dose_escalation", multicentre = design %in% c("parallel", "single_arm"))
+  for (k in c("pk", "multicentre")) {
+    if (!identical(options[[k]], own[[k]])) {
+      stop2("The finished example of this design has ", k, " = ", own[[k]], "; use example = FALSE for a template with ",
+            k, " = ", options[[k]], ".")
+    }
+  }
+}
+
+# With a project file RStudio opens the folder as a project, and the working
+# directory is the folder of the trial
+add_project_file <- function(path) {
+  if (length(list.files(path, "\\.Rproj$"))) return(NULL)
+  file <- paste0(basename(normalizePath(path)), ".Rproj")
+  write_lines(c("Version: 1.0", "", "RestoreWorkspace: No", "SaveWorkspace: No", "AlwaysSaveHistory: No", "",
+                "EnableCodeIndexing: Yes", "UseSpacesForTab: Yes", "NumSpacesForTab: 2", "Encoding: UTF-8", "",
+                "RnwWeave: knitr", "LaTeX: pdfLaTeX", "", "AutoAppendNewline: Yes"), file.path(path, file))
+  file
+}
+
+add_document <- function(document, path, options, example = FALSE) {
   file <- file.path(path, paste0(document, ".Rmd"))
   if (file.exists(file)) stop2("Not overwriting '", file, "'.")
-  dir.create(path, showWarnings = FALSE, recursive = TRUE)
-  lines <- resolve_template(read_lines(pkg_file("templates", master_file(document, options$design))), options)
-  if (options$product == "device") lines <- device_wording(lines)
-  write_lines(lines, file)
+  write_lines(document_lines(document, options, example), file)
+  data <- file.path(path, "simulate-data.R")
+  if (example && document == "report" && !file.exists(data)) {
+    write_lines(read_lines(pkg_file("examples", options$design, "simulate-data.R")), data)
+  }
   file
 }
 
@@ -165,57 +220,81 @@ device_wording <- function(lines) {
   lines
 }
 
-#' Add one document to a trial folder
+#' Create or add one document
 #'
-#' Writes `protocol.Rmd`, `sap.Rmd` or `report.Rmd` into a folder. If it holds a
-#' `study.yml`, design and product are taken from it. Otherwise the folder and its
-#' files are created with [create_trial()], so `use_sap("ABC-123")` is the start for
-#' an analysis plan whose protocol is written elsewhere.
+#' Writes `protocol.Rmd`, `sap.Rmd` or `report.Rmd` into a folder. In a new folder the
+#' other files of a trial are created with it, as by [create_trial()], so
+#' `use_sap("ABC-123")` is the start for an analysis plan whose protocol is written
+#' elsewhere. In the folder of a trial, design and product are taken from its
+#' `study.yml`.
 #'
 #' @param path Folder of the trial.
-#' @param report `"csr"` or `"tables"`, see [create_trial()].
-#' @param ... Other arguments of [create_trial()], for example `pk`. `design`,
-#'   `product` and `example` are used when the folder has no `study.yml`.
+#' @param design Design of a new trial, see [create_trial()]. Default: that of the
+#'   `study.yml` in the folder, or `"parallel"`.
+#' @param example Create the finished example of the design instead of a template?
+#' @param report `"tables"` or `"csr"`, see [create_trial()].
+#' @param ... Other arguments of [create_trial()], for example `pk`. `product` and
+#'   `style` are used when the folder has no `study.yml`.
 #' @return The path of the new file, invisibly.
 #' @seealso `vignette("analysis-plan")` for the way to a finished plan.
 #' @export
 #' @examples
 #' old <- setwd(tempdir())
-#' use_sap("sap-only", design = "parallel")
-#' list.files("sap-only")
+#'
+#' # A template to fill in
+#' use_sap("my-study", design = "parallel")
+#' list.files("my-study")
+#'
+#' # A finished plan of an invented trial
+#' use_sap("example-study", design = "parallel", example = TRUE)
+#' check_placeholders("example-study")
 #' setwd(old)
-use_protocol <- function(path = ".", ...) use_document("protocol", path, ...)
-
-#' @rdname use_protocol
-#' @export
-use_sap <- function(path = ".", ...) use_document("sap", path, ...)
-
-#' @rdname use_protocol
-#' @export
-use_report <- function(path = ".", report = c("tables", "csr"), ...) {
-  use_document("report", path, report = match.arg(report), ...)
+use_protocol <- function(path = ".", design = NULL, example = FALSE, ...) {
+  use_document("protocol", path, design, example, ...)
 }
 
-use_document <- function(document, path, report = "tables", pk = NULL,
-                         multicentre = NULL, ...) {
+#' @rdname use_protocol
+#' @export
+use_sap <- function(path = ".", design = NULL, example = FALSE, ...) {
+  use_document("sap", path, design, example, ...)
+}
+
+#' @rdname use_protocol
+#' @export
+use_report <- function(path = ".", report = if (example) "csr" else "tables",
+                       design = NULL, example = FALSE, ...) {
+  use_document("report", path, design, example, report = match.arg(report, c("tables", "csr")), ...)
+}
+
+use_document <- function(document, path, design = NULL, example = FALSE, report = NULL,
+                         pk = NULL, multicentre = NULL, ...) {
   if (!file.exists(file.path(path, "study.yml"))) {
-    args <- list(path = path, documents = document, report = report, ...)
-    if (!is.null(pk)) args$pk <- pk
-    if (!is.null(multicentre)) args$multicentre <- multicentre
-    do.call(create_trial, args)
+    args <- list(path = path, documents = document, design = design, report = report, pk = pk,
+                 multicentre = multicentre, example = example, ...)
+    do.call(create_trial, args[!vapply(args, is.null, NA)])
     return(invisible(file.path(path, paste0(document, ".Rmd"))))
   }
   study <- read_study(file.path(path, "study.yml"))
-  design <- study$design %||% "parallel"
-  file <- add_document(document, path, template_options(
-    design = design,
+  own <- study$design %||% "parallel"
+  if (!is.null(design) && design != own) {
+    stop2("The study.yml in '", path, "' has the design ", own, ". For a trial with the design ", design, " give a new folder.")
+  }
+  options <- template_options(
+    design = own,
     product = study$product_type %||% "drug",
-    pk = pk %||% identical(design, "dose_escalation"),
-    multicentre = multicentre %||% (design %in% c("parallel", "single_arm")),
-    report = report
-  ))
+    pk = pk %||% (own == "dose_escalation"),
+    multicentre = multicentre %||% (own %in% c("parallel", "single_arm")),
+    report = report %||% "tables"
+  )
+  if (example) {
+    check_example(options)
+    if (!identical(study$id, yaml::read_yaml(example_study(own))$id)) {
+      stop2("'", path, "' holds the trial ", study$id, ". A finished example has a study.yml of its own, so give a new folder.")
+    }
+  }
+  file <- add_document(document, path, options, example)
   message("Created ", file)
-  if (document == "report" && report == "csr" && identical(study$documents$report$title, "Statistical Report")) {
+  if (document == "report" && options$report == "csr" && identical(study$documents$report$title, "Statistical Report")) {
     message("Change the title of the report in study.yml, for example to \"Clinical Study Report\".")
   }
   invisible(file)

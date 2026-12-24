@@ -5,10 +5,10 @@ id: "DEMO-01"
 title: "A randomised, double-blind, vehicle-controlled, parallel-group trial of Product X cream in adults with moderate atopic dermatitis"
 short_title: "Product X cream in atopic dermatitis"
 phase: "2"
-design: parallel              # parallel, crossover, dose_escalation or single_arm
+design: parallel              # parallel, crossover or dose_escalation
 design_text: "Randomised, double-blind, vehicle-controlled, parallel-group, multicentre trial"
 product_type: drug            # drug or device
-style: navy                   # colours: navy, teal or grey
+style: navy
 indication: "Moderate atopic dermatitis"
 centres: "8 centres in 2 countries"
 planned_period: "March 2027 to June 2028"
@@ -83,9 +83,33 @@ objectives:
   - type: secondary
     objective: "To compare the proportions of participants with a marked improvement"
     endpoint: "EASI-75 (reduction of at least 75% from baseline) at week 12"
+    estimand:
+      population: "Adults with moderate atopic dermatitis as defined by the eligibility criteria"
+      treatment: "Product X cream compared with vehicle, each twice daily with the same emollient"
+      variable: "EASI-75 at week 12 without use of rescue medication before it"
+      summary: "Difference between treatments in the proportion of participants"
+      intercurrent_events:
+        - event: "Discontinuation of the study cream for any reason"
+          strategy: treatment policy
+          detail: "EASI values after the event are collected and used"
+        - event: "Use of rescue medication (topical corticosteroid)"
+          strategy: composite variable
+          detail: "A participant who used it counts as not having reached EASI-75"
   - type: secondary
     objective: "To compare the effect on itch"
     endpoint: "Change from baseline to week 12 in the weekly mean of the peak itch score (0 to 10)"
+    estimand:
+      population: "Adults with moderate atopic dermatitis as defined by the eligibility criteria"
+      treatment: "Product X cream compared with vehicle, each twice daily with the same emollient"
+      variable: "Change from baseline to week 12 in the weekly mean of the peak itch score"
+      summary: "Difference between treatments in mean change"
+      intercurrent_events:
+        - event: "Discontinuation of the study cream for any reason"
+          strategy: treatment policy
+          detail: "Itch scores after the event are collected and used"
+        - event: "Use of rescue medication (topical corticosteroid)"
+          strategy: hypothetical
+          detail: "Values after the event are set to missing, and the analysis estimates the outcome had no rescue been available"
   - type: safety
     objective: "To describe the safety and local tolerability of Product X cream"
     endpoint: "Adverse events, laboratory values and vital signs up to week 16"
@@ -134,6 +158,7 @@ milestones:
 
 schedule_notes:
   - "Visits after day 1 have a window of plus or minus 3 days."
+  - "The diary is kept every day from 7 days before day 1 to week 12."
 
 documents:
   protocol:
@@ -157,9 +182,9 @@ documents:
       - role: Trial statistician
         name: "C. Demo"
   sap:
-    version: "0.2"
-    date: 2026-12-14
-    status: Draft
+    version: "1.0"
+    date: 2026-12-24
+    status: "Final (invented example)"
     history:
       - version: "0.1"
         date: 2026-11-30
@@ -169,6 +194,10 @@ documents:
         date: 2026-12-14
         author: "C. Demo"
         changes: "Sensitivity analysis for missing values added"
+      - version: "1.0"
+        date: 2026-12-24
+        author: "C. Demo"
+        changes: "Estimands of the secondary endpoints and analysis windows added; version for signature"
     signatures:
       - role: Trial statistician (author)
         name: "C. Demo"
@@ -177,7 +206,7 @@ documents:
       - role: Sponsor representative
         name: "Dr A. Example"
   report:
-    title: Statistical Report
+    title: Clinical Study Report
     version: "0.1"
     date: 2026-12-21
     status: Draft

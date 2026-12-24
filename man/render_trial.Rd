@@ -7,7 +7,7 @@
 render_trial(
   path = ".",
   documents = NULL,
-  guidance = TRUE,
+  guidance = NULL,
   output_dir = file.path(path, "output"),
   quiet = TRUE
 )
@@ -18,7 +18,8 @@ render_trial(
 \item{documents}{Documents to render; default: all that exist.}
 
 \item{guidance}{Print the instructions to the writer? Use \code{FALSE} for a
-version that leaves the team.}
+version that leaves the team. Default: as \verb{guidance:} in the header of each
+document says.}
 
 \item{output_dir}{Folder for the Word files.}
 
@@ -30,7 +31,8 @@ Paths of the Word files, invisibly.
 \description{
 Renders \code{protocol.Rmd}, \code{sap.Rmd} and \code{report.Rmd} of a folder to Word files
 named after the study, the document and its version, for example
-\verb{ABC-001_SAP_v1.0.docx}. Problems found by \code{\link[=check_study]{check_study()}} are printed first,
+\verb{ABC-001_SAP_v1.0.docx}. The options in the header of each R Markdown file are
+followed. Problems found by \code{\link[=check_study]{check_study()}} are printed first,
 and after each document the warnings of its code, the number of placeholders that
 are left and the abbreviations without an explanation. The Word file does not show
 the warnings, so look into each of them, for example if a model did not converge or
@@ -52,8 +54,10 @@ it is looked for in the folders of RStudio, Quarto and pandoc.
 }
 \examples{
 \dontrun{
-create_trial("my-trial", example = TRUE)
-render_trial("my-trial")
+create_trial("example-trial", design = "parallel", example = TRUE)
+render_trial("example-trial")
+
+create_trial("my-trial", design = "parallel")
 render_trial("my-trial", "sap", guidance = FALSE)
 }
 }

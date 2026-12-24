@@ -1,0 +1,573 @@
+---
+output:
+  trialdown::trial_docx:
+    document: report
+    study: study.yml
+bibliography: references.bib
+link-citations: true
+---
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "report")
+```
+
+```{r data, include=FALSE}
+# Simulated data, so that the report can be rendered before the real data exist.
+# Put the files of your analysis data sets into the folder data, next to this file,
+# and replace the line below by
+#   d <- read_trial_data("data")
+# vignette("report") lists the data sets, columns and codes. The note "Simulated
+# data" stays under every table as long as example_trial_data() is used.
+d <- example_trial_data(study)
+check_trial_data(d)
+
+adsl <- d$adsl
+randomised <- subset(adsl, RANDFL == "Y")
+safety <- subset(adsl, SAFFL == "Y")
+
+# Participants per treatment received: the denominators of the safety tables
+N <- arm_n(subset(d$adtrt, TRTA != ""), "TRTA")
+
+# Treatment-emergent events, with the rules of the analysis plan for a missing
+# judgement. Events before the first dose are listed only.
+teae <- subset(d$adae, TRTEMFL == "Y")
+teae$AEREL[is.na(teae$AEREL)] <- "RELATED"
+teae$AESEV[is.na(teae$AESEV)] <- "SEVERE"
+
+# Columns of adsl that flag the analysis sets
+sets <- c(
+  "Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL",
+  "Safety set" = "SAFFL"
+)
+```
+
+<!-- if: report == "csr" -->
+# Title page
+
+```{r cover}
+cover_page()
+```
+
+[Start and end of the trial: first participant in, last participant out.] [Name of the coordinating investigator.] [Person responsible for the report.] The trial was conducted in accordance with Good Clinical Practice, including the archiving of essential documents.
+
+\newpage
+
+# Synopsis
+
+```{r synopsis}
+synopsis_table()
+```
+
+[Results: disposition, efficacy, safety, each with numbers.] [Conclusion.]
+
+\newpage
+
+# Table of contents
+
+<!---BLOCK_TOC--->
+
+**Tables**
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+**Figures**
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# List of abbreviations and definition of terms
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Ethics
+
+## Independent ethics committee or institutional review board
+
+The protocol, `r document_version("protocol")`, and its amendments were reviewed by [committee]. The committees are listed in appendix 16.1.3.
+
+## Ethical conduct of the study
+
+The study was conducted in accordance with the ethical principles of the Declaration of Helsinki.
+
+## Patient information and consent
+
+[When and how consent was obtained.] The consent form is given in appendix 16.1.3.
+
+# Investigators and study administrative structure
+
+```{r contacts}
+contacts_table()
+```
+
+[Committees, laboratories and other organisations involved.] The investigators and their qualifications are listed in appendix 16.1.4.
+
+# Introduction
+
+[Place of this trial in the development of the product, reason for the trial, target population, main features. One page.]
+
+# Study objectives
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+# Investigational plan
+
+## Overall study design and plan
+
+`r study$design_text`. The protocol is given in appendix 16.1.1.
+
+```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+fig_schema()
+```
+
+## Discussion of the study design and choice of control
+
+[Reasons for the control, the design, the duration and the washout, if any.]
+
+## Selection of study population
+
+### Inclusion criteria
+
+`r eligibility_list("inclusion")`
+
+### Exclusion criteria
+
+`r eligibility_list("exclusion")`
+
+### Removal of patients from therapy or assessment
+
+[Predefined reasons, and the follow-up of participants who stopped.]
+
+## Treatments
+
+```{r arms, tab.id="tbl-arms", tab.cap="Treatments"}
+arms_table()
+```
+
+[Batch numbers and expiry dates.] [Method of assigning participants to treatments.] [Selection and timing of doses.] [Blinding.] [Prior and concomitant therapy.] [Treatment compliance.]
+
+<!---BLOCK_LANDSCAPE_START--->
+
+## Efficacy and safety variables
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+schedule_table("schedule.csv")
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->
+
+## Data quality assurance
+
+[Monitoring, training, central laboratory, audits.]
+
+## Statistical methods and determination of sample size
+
+### Statistical and analytical plans
+
+The analyses followed the statistical analysis plan (SAP), `r document_version("sap")`, which is given in appendix 16.1.9.
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
+estimand_table()
+```
+
+### Determination of sample size
+
+`r sample_size_text()`
+
+## Changes in the conduct of the study or planned analyses {#changes}
+
+[Each change with its date and reason, and whether it was made before or after the data were unblinded, or: none.]
+
+# Study patients
+
+<!-- end -->
+<!-- if: report == "tables" -->
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Signatures {.unnumbered}
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+# Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Introduction
+
+This report gives the results of trial `r study$id`. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`; differences are given in section \@ref(changes). The database was locked on [date].
+
+```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+fig_schema()
+```
+
+# Participants
+
+<!-- end -->
+## Disposition
+
+`r nrow(adsl)` participants were screened and `r nrow(randomised)` were randomised (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being randomised and for discontinuation, and any difference between the arms.]
+
+```{r fig-flow, fig.cap="Participant flow", fig.height=fig_height(fig_flow(adsl, arm = "TRTSEQP", sets = sets))}
+fig_flow(adsl, arm = "TRTSEQP", sets = sets)
+```
+
+```{r disposition, tab.id="tbl-disposition", tab.cap="Disposition"}
+tlf_disposition(adsl, arm = "TRTSEQP")
+```
+
+## Protocol deviations
+
+```{r deviations, tab.id="tbl-deviations", tab.cap="Protocol deviations"}
+tlf_terms(d$addv, arm_n(randomised, "TRTSEQP"), class = "DVCAT", term = "DVTERM",
+          arm = "TRTSEQP", any = "Any deviation", events = TRUE)
+```
+
+[Deviations that led to exclusion from an analysis set.]
+
+<!-- if: report == "csr" -->
+# Efficacy evaluation
+
+<!-- end -->
+## Data sets analysed
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+tlf_sets(adsl, sets, arm = "TRTSEQP")
+```
+
+## Demographic and baseline characteristics
+
+```{r baseline, tab.id="tbl-baseline", tab.cap="Demographic and baseline characteristics"}
+tlf_baseline(randomised, arm = "TRTSEQP")
+```
+
+[Differences between the arms that could matter for the interpretation. No tests are done.]
+
+```{r history, tab.id="tbl-history", tab.cap="Medical history"}
+tlf_terms(d$admh, arm_n(safety, "TRTSEQP"), class = "MHBODSYS", term = "MHDECOD",
+          arm = "TRTSEQP", any = "Any medical history")
+```
+
+```{r conmed, tab.id="tbl-conmed", tab.cap="Concomitant medication"}
+tlf_terms(d$adcm, arm_n(safety, "TRTSEQP"), class = "CMCLAS", term = "CMDECOD",
+          arm = "TRTSEQP", any = "Any concomitant medication")
+```
+
+## Treatment compliance
+
+```{r compliance, tab.id="tbl-compliance", tab.cap="Treatment compliance"}
+tlf_baseline(d$adex, vars = c("Compliance (%)" = "COMPL"), arm = "TRTA", total = FALSE)
+```
+
+<!-- if: report == "csr" -->
+## Efficacy results
+
+### Primary endpoint {#primary}
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Efficacy
+
+## Primary endpoint {#primary}
+
+<!-- end -->
+```{r primary-model, include=FALSE}
+library(nlme)
+time <- "2 h"                                        # primary time point
+eff <- subset(d$adeff, ATPT == time)
+eff$TRTP <- factor(eff$TRTP, arm_labels(study))
+eff$PERIOD <- factor(eff$APERIOD)
+eff$SEQUENCE <- factor(eff$TRTSEQP)
+value_status <- c("Used in the primary analysis", "Set to missing after an intercurrent event", "No value")
+eff$STATUS <- value_status[ifelse(eff$RESCFL %in% "Y", 2, ifelse(is.na(eff$CHG), 3, 1))]
+eff$CHG[eff$RESCFL %in% "Y"] <- NA                   # hypothetical strategy for rescue medication
+# The mean baseline of the participant keeps the comparison within participants (Kenward and Roger 2010)
+eff$BASEM <- ave(eff$BASE, eff$USUBJID, FUN = function(v) mean(v, na.rm = TRUE))
+fit <- lme(CHG ~ TRTP + PERIOD + SEQUENCE + BASE + BASEM, random = ~ 1 | USUBJID,
+           data = eff, na.action = na.omit, method = "REML")
+primary <- arm_means(fit, "TRTP")
+```
+
+The primary analysis compares the change from the baseline of the period at `r time` with a linear mixed model. It includes `r nobs(fit)` periods of `r length(unique(eff$USUBJID[!is.na(eff$CHG)]))` participants.
+
+```{r primary, tab.id="tbl-primary", tab.cap="Primary analysis of the primary endpoint"}
+tlf_effect(primary$means, primary$contrasts, digits = 3, notes = c(
+  "Linear mixed model with treatment, period, sequence, period baseline and the participant's mean baseline as fixed effects and participant as random effect.",
+  if (length(study$arms) > 2) "Confidence intervals and p-values are not adjusted for the number of comparisons."
+))
+```
+
+[The result in one sentence, with the difference, its confidence interval and the p-value.]
+
+```{r values-used, tab.id="tbl-values-used", tab.cap="Values of the primary endpoint used in the primary analysis"}
+tlf_baseline(eff, vars = c("Primary endpoint" = "STATUS"), arm = "TRTP", total = FALSE,
+             levels = list(STATUS = value_status), notes = "Number of participants (% of N).")
+```
+
+```{r fig-residuals, fig.cap="Checks of the primary model", fig.height=2.9}
+fig_residuals(fit)
+```
+
+```{r visits, tab.id="tbl-visits", tab.cap="Primary endpoint by time after the dose"}
+tlf_visits(d$adeff, visit = "ATPT", digits = 2)
+```
+
+```{r fig-profile, fig.cap="Primary endpoint: mean change from the baseline of the period", fig.height=3.4}
+fig_profile(subset(d$adeff, ATPTN > 0), time = "ATPTN", xlab = "Hours after the dose",
+            ylab = "Mean change from baseline")
+```
+
+```{r sequence, tab.id="tbl-sequence", tab.cap="Mean change by sequence and period"}
+cell <- aggregate(CHG ~ TRTSEQP + APERIOD + TRTP, eff, function(x) c(mean(x), length(x)))
+tlf_table(data.frame(Sequence = cell$TRTSEQP, Period = cell$APERIOD, Treatment = as.character(cell$TRTP),
+                     Mean = fmt_num(cell$CHG[, 1], 3), n = cell$CHG[, 2])[order(cell$TRTSEQP, cell$APERIOD), ],
+          widths = c(2.6, 0.8, 1.4, 1, 0.7))
+```
+
+<!-- if: report == "csr" -->
+### Sensitivity and supplementary analyses
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Sensitivity and supplementary analyses
+
+<!-- end -->
+```{r sensitivity-models, include=FALSE}
+row <- function(label, fit) {
+  data.frame(label = label, arm_means(fit, "TRTP")$contrasts[c("arm", "estimate", "lower", "upper")])
+}
+complete <- names(which(table(eff$USUBJID[!is.na(eff$CHG)]) == nlevels(eff$PERIOD)))
+per_protocol <- adsl$USUBJID[adsl$PPROTFL == "Y"]
+models <- rbind(
+  row("Primary analysis", fit),
+  row("Participants with all periods", update(fit, data = subset(eff, USUBJID %in% complete))),
+  row("Without the baselines", update(fit, fixed = CHG ~ TRTP + PERIOD + SEQUENCE)),
+  row("Per-protocol set", update(fit, data = subset(eff, USUBJID %in% per_protocol)))
+)
+```
+
+```{r fig-forest, fig.cap="Treatment difference in the planned analyses", fig.height=fig_height(fig_forest(models, group = "arm"))}
+fig_forest(models, group = "arm", xlab = "Difference in mean change from baseline (95% CI)", digits = 3)
+```
+
+<!-- if: report == "csr" -->
+### Secondary endpoints
+
+[Repeat the chunks of the primary endpoint for each secondary endpoint.]
+
+<!-- end -->
+<!-- if: report == "csr" -->
+### Statistical and analytical issues
+
+[Adjustment for covariates, handling of dropouts and missing data, interim analyses, centres, multiplicity, subgroups: one heading per item, 11.4.2.1 to 11.4.2.8, where there is something to say.]
+
+### Efficacy conclusions
+
+[Conclusions, primary and secondary endpoints, without a repetition of all numbers.]
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Secondary endpoints
+
+[Repeat the chunks of the primary endpoint for each secondary endpoint.]
+
+<!-- end -->
+
+<!-- if: report == "csr" -->
+# Safety evaluation
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Safety
+
+<!-- end -->
+## Extent of exposure
+
+```{r exposure, tab.id="tbl-exposure", tab.cap="Exposure"}
+tlf_baseline(d$adex, vars = c("Duration of treatment (days)" = "TRTDURD"), arm = "TRTA", total = FALSE)
+```
+
+## Adverse events
+
+The tables count events that began after the first dose. [Summary in a few sentences: how many participants had an event, the most frequent events, and differences between the arms.]
+
+```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events"}
+tlf_ae_overview(teae, N)
+```
+
+```{r ae-terms, tab.id="tbl-ae-terms", tab.cap="Adverse events by system organ class and preferred term"}
+tlf_ae_terms(teae, N)
+```
+
+```{r ae-severity, tab.id="tbl-ae-severity", tab.cap="Adverse events by system organ class, preferred term and highest severity"}
+tlf_ae_terms(teae, N, severity = "AESEV", events = FALSE)
+```
+
+```{r ae-related, tab.id="tbl-ae-related", tab.cap="Adverse events related to treatment"}
+tlf_ae_terms(subset(teae, AEREL == "RELATED"), N, any = "Any related adverse event")
+```
+
+<!-- if: report == "csr" -->
+## Deaths, other serious adverse events, and other significant adverse events
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Deaths and other serious adverse events
+
+<!-- end -->
+```{r sae, tab.id="tbl-sae", tab.cap="Serious adverse events and deaths"}
+tlf_listing(subset(d$adae, AESER == "Y" | AEOUT == "FATAL"), orientation = "portrait", c(
+  "Participant" = "USUBJID", "Treatment" = "TRTA", "Preferred term" = "AEDECOD",
+  "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Severity" = "AESEV", "Related" = "AEREL",
+  "Outcome" = "AEOUT"
+), empty = "No serious adverse event.")
+```
+
+[Narrative of each death and serious adverse event.]
+
+<!-- if: report == "csr" -->
+## Clinical laboratory evaluation
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Clinical laboratory
+
+<!-- end -->
+```{r lab, tab.id="tbl-lab", tab.cap="Laboratory values at baseline and at the last visit"}
+tlf_change(d$adlb, arm = "TRTSEQP")
+```
+
+```{r lab-shift, tab.id="tbl-lab-shift", tab.cap="Alanine aminotransferase against the reference range"}
+last <- tail(levels(d$adlb$AVISIT), 1)
+tlf_shift(subset(d$adlb, PARAMCD == "ALT" & AVISIT == last), arm = "TRTSEQP")
+```
+
+<!-- if: report == "csr" -->
+## Vital signs, physical findings and other observations related to safety
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Vital signs
+
+<!-- end -->
+```{r vitals, tab.id="tbl-vitals", tab.cap="Vital signs"}
+tlf_change(d$advs)
+```
+
+<!-- if: report == "csr" -->
+## Safety conclusions
+
+[Overall judgement of safety, with attention to dose, deaths, serious events and special groups.]
+
+# Discussion and overall conclusions
+
+[Results in relation to the objectives, limits of the trial, and what they mean for participants like these.] [Conclusions.]
+
+# Tables, figures and graphs referred to but not included in the text
+
+[14.1 Demographic data; 14.2 Efficacy data; 14.3 Safety data.]
+
+# Reference list
+
+::: {#refs}
+:::
+
+# Appendices
+
+```{r appendix-list, tab.id="tbl-appendices", tab.cap="Appendices"}
+text_table(widths = c(1, 5.5), "
+Number | Content
+16.1.1 | Protocol and protocol amendments
+16.1.2 | Sample case report form
+16.1.3 | List of ethics committees; written information for patients and consent form
+16.1.4 | Investigators and other important participants
+16.1.5 | Signatures
+16.1.6 | Participants who received product from specific batches
+16.1.7 | Randomisation scheme and codes
+16.1.8 | Audit certificates
+16.1.9 | Documentation of statistical methods, with the statistical analysis plan
+16.1.10 | Laboratory standardisation and quality assurance
+16.1.11 | Publications based on the study
+16.1.12 | Important publications referenced in the report
+16.2 | Patient data listings
+16.3 | Case report forms
+")
+```
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Changes to the planned analyses {#changes}
+
+[Each difference from the analysis plan, with the reason and whether it was decided before or after the data were unblinded, or: none.]
+
+# Software
+
+```{r software, results="asis"}
+# The packages used in this session, for the record
+info <- sessionInfo()
+used <- vapply(info$otherPkgs, function(p) paste(p$Package, p$Version), "")
+cat(info$R.version$version.string, " with the packages ", paste(sort(used), collapse = ", "), ".\n", sep = "")
+```
+<!-- end -->
+
+<!---BLOCK_LANDSCAPE_START--->
+
+<!-- if: report == "csr" -->
+# Patient data listings {.appendix}
+<!-- end -->
+<!-- if: report == "tables" -->
+# Listings {.appendix}
+<!-- end -->
+
+```{r listing-disc, tab.id="tbl-listing-disc", tab.cap="Discontinued participants"}
+tlf_listing(subset(randomised, EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c(
+  "Participant" = "USUBJID", "Centre" = "SITEID",
+  "Sequence" = "TRTSEQP",
+  sets, "Reason" = "DCSREAS"
+), empty = "No participant discontinued the trial.")
+```
+
+```{r listing-ae, tab.id="tbl-listing-ae", tab.cap="Adverse events"}
+tlf_listing(d$adae, sort_by = c("USUBJID", "ASTDY"), c(
+  "Participant" = "USUBJID", "Treatment" = "TRTA", "System organ class" = "AEBODSYS",
+  "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
+  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",
+  "Outcome" = "AEOUT"
+))
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->

@@ -5,12 +5,12 @@ id: "DEMO-02"
 title: "A randomised, double-blind, placebo-controlled, two-period cross-over trial of a single dose of Product Y inhaler in adults with mild asthma"
 short_title: "Product Y inhaler in asthma"
 phase: "2"
-design: crossover             # parallel, crossover, dose_escalation or single_arm
+design: crossover             # parallel, crossover or dose_escalation
 design_text: "Randomised, double-blind, placebo-controlled, two-period cross-over trial"
 sequences: ["Product Y then Placebo", "Placebo then Product Y"]
 washout: "7 to 14 days"
 product_type: drug            # drug or device
-style: navy                   # colours: navy, teal or grey
+style: navy
 indication: "Mild asthma"
 centres: "1 centre"
 planned_period: "March 2027 to October 2027"
@@ -131,7 +131,7 @@ milestones:
   database_lock: 2027-11-30
 
 schedule_notes:
-  - "FEV1 is measured before the dose and 0.5, 1, 2, 4 and 6 hours after it."
+  - "On treatment days the FEV1 is measured before the dose and 0.5, 1, 2, 4 and 6 hours after it, and vital signs before the dose and 2 and 6 hours after it."
 
 documents:
   protocol:
@@ -155,9 +155,9 @@ documents:
       - role: Trial statistician
         name: "C. Demo"
   sap:
-    version: "0.2"
-    date: 2026-12-14
-    status: Draft
+    version: "1.0"
+    date: 2026-12-24
+    status: "Final (invented example)"
     history:
       - version: "0.1"
         date: 2026-11-30
@@ -167,6 +167,10 @@ documents:
         date: 2026-12-14
         author: "C. Demo"
         changes: "Sensitivity analysis for missing values added"
+      - version: "1.0"
+        date: 2026-12-24
+        author: "C. Demo"
+        changes: "Limits for the time of measurement added; version for signature"
     signatures:
       - role: Trial statistician (author)
         name: "C. Demo"
@@ -175,7 +179,7 @@ documents:
       - role: Sponsor representative
         name: "Dr A. Example"
   report:
-    title: Statistical Report
+    title: Clinical Study Report
     version: "0.1"
     date: 2026-12-21
     status: Draft

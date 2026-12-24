@@ -157,7 +157,7 @@ trial_setup <- function(study = "study.yml", document = c("protocol", "sap", "re
     fig.width = 6.4, fig.height = 3.8, dpi = 220, dev = "png"
   )
   flextable::set_flextable_defaults(
-    font.family = "Calibri", font.size = 9.5, padding = 3, digits = 2,
+    font.family = trial_font(s), font.size = 9.5, padding = 3, digits = 2,
     big.mark = "", na_str = "", table.layout = "fixed"
   )
   ggplot2::theme_set(theme_trial())
@@ -168,7 +168,8 @@ trial_setup <- function(study = "study.yml", document = c("protocol", "sap", "re
 #'
 #' Renders `protocol.Rmd`, `sap.Rmd` and `report.Rmd` of a folder to Word files
 #' named after the study, the document and its version, for example
-#' `ABC-001_SAP_v1.0.docx`. Problems found by [check_study()] are printed first,
+#' `ABC-001_SAP_v1.0.docx`. The options in the header of each R Markdown file are
+#' followed. Problems found by [check_study()] are printed first,
 #' and after each document the warnings of its code, the number of placeholders that
 #' are left and the abbreviations without an explanation. The Word file does not show
 #' the warnings, so look into each of them, for example if a model did not converge or
@@ -190,18 +191,21 @@ trial_setup <- function(study = "study.yml", document = c("protocol", "sap", "re
 #' @param path Folder of the trial.
 #' @param documents Documents to render; default: all that exist.
 #' @param guidance Print the instructions to the writer? Use `FALSE` for a
-#'   version that leaves the team.
+#'   version that leaves the team. Default: as `guidance:` in the header of each
+#'   document says.
 #' @param output_dir Folder for the Word files.
 #' @param quiet Hide the output of knitr and pandoc?
 #' @return Paths of the Word files, invisibly.
 #' @export
 #' @examples
 #' \dontrun{
-#' create_trial("my-trial", example = TRUE)
-#' render_trial("my-trial")
+#' create_trial("example-trial", design = "parallel", example = TRUE)
+#' render_trial("example-trial")
+#'
+#' create_trial("my-trial", design = "parallel")
 #' render_trial("my-trial", "sap", guidance = FALSE)
 #' }
-render_trial <- function(path = ".", documents = NULL, guidance = TRUE,
+render_trial <- function(path = ".", documents = NULL, guidance = NULL,
                          output_dir = file.path(path, "output"), quiet = TRUE) {
   all <- c("protocol", "sap", "report")
   there <- all[file.exists(file.path(path, paste0(all, ".Rmd")))]
@@ -227,7 +231,8 @@ render_trial <- function(path = ".", documents = NULL, guidance = TRUE,
     file <- withCallingHandlers(
       rmarkdown::render(
         input,
-        output_format = trial_docx(doc, study_file, guidance = guidance),
+        output_format = "trialdown::trial_docx",
+        output_options = c(list(document = doc, study = study_file), if (!is.null(guidance)) list(guidance = guidance)),
         output_file = output_name(doc, study),
         output_dir = normalizePath(output_dir),
         envir = new.env(parent = globalenv()),

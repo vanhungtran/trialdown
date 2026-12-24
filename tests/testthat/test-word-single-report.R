@@ -1,6 +1,6 @@
 test_that("the report of a single-arm trial is sound", {
   can_render()
-  docs <- render_new(design = "single_arm", example = TRUE, documents = "report", report = "csr", pk = TRUE)
+  docs <- render_new(design = "single_arm", filled = TRUE, documents = "report", report = "csr", pk = TRUE)
   text <- expect_sound_word(docs$Report)
   expect_no_match(text, single_arm_words)
   study <- read_study(example_study("single_arm"))

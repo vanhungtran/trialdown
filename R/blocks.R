@@ -390,7 +390,7 @@ schedule_table <- function(file = "schedule.csv", study = current_study(),
 
 add_notes <- function(ft, notes) {
   for (n in notes) ft <- flextable::add_footer_lines(ft, values = n)
-  ft <- flextable::font(ft, fontname = "Calibri", part = "footer")
+  ft <- flextable::font(ft, fontname = trial_font(), part = "footer")
   ft <- flextable::fontsize(ft, size = 8, part = "footer")
   ft <- flextable::color(ft, color = "#374151", part = "footer")
   ft <- flextable::padding(ft, padding.top = 1, padding.bottom = 0,

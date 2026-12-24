@@ -5,10 +5,10 @@ id: "DEMO-03"
 title: "A randomised, double-blind, placebo-controlled trial of the safety, tolerability and pharmacokinetics of single ascending oral doses of Product Z in healthy adults"
 short_title: "First trial of Product Z in humans"
 phase: "1"
-design: dose_escalation       # parallel, crossover, dose_escalation or single_arm
+design: dose_escalation       # parallel, crossover or dose_escalation
 design_text: "Randomised, double-blind, placebo-controlled trial of single ascending doses in 4 cohorts of 8 participants (6 active, 2 placebo)"
 product_type: drug            # drug or device
-style: navy                   # colours: navy, teal or grey
+style: navy
 indication: "Healthy adults"
 centres: "1 centre"
 planned_period: "March 2027 to September 2027"
@@ -118,6 +118,7 @@ milestones:
   database_lock: 2027-10-29
 
 schedule_notes:
+  - "Vital signs and electrocardiogram on day 1: before the dose and 1, 2, 4, 8 and 12 hours after it."
   - "Blood samples for pharmacokinetics: before the dose and 0.5, 1, 2, 3, 4, 6, 8, 12, 24, 36 and 48 hours after it."
 
 documents:
@@ -142,9 +143,9 @@ documents:
       - role: Trial statistician
         name: "C. Demo"
   sap:
-    version: "0.2"
-    date: 2026-12-14
-    status: Draft
+    version: "1.0"
+    date: 2026-12-24
+    status: "Final (invented example)"
     history:
       - version: "0.1"
         date: 2026-11-30
@@ -154,6 +155,10 @@ documents:
         date: 2026-12-14
         author: "C. Demo"
         changes: "Rules for concentrations below the limit of quantification added"
+      - version: "1.0"
+        date: 2026-12-24
+        author: "C. Demo"
+        changes: "Limits for the QTcF and stopping rules added; version for signature"
     signatures:
       - role: Trial statistician (author)
         name: "C. Demo"
@@ -162,7 +167,7 @@ documents:
       - role: Sponsor representative
         name: "Dr A. Example"
   report:
-    title: Statistical Report
+    title: Clinical Study Report
     version: "0.1"
     date: 2026-12-21
     status: Draft
@@ -180,3 +185,4 @@ documents:
         name: "Dr A. Example"
 
 abbreviations:
+  RR: "Interval between two R waves of the electrocardiogram"

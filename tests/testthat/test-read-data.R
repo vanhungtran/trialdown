@@ -138,7 +138,8 @@ test_that("the report runs with the listed columns only", {
   skip_if_not_installed("nlme")
   for (design in c("parallel", "crossover", "dose_escalation", "single_arm")) {
     dir <- file.path(withr::local_tempdir(), "t")
-    suppressMessages(create_trial(dir, design = design, documents = "report", pk = TRUE, example = TRUE))
+    suppressMessages(create_trial(dir, design = design, documents = "report", pk = TRUE))
+    fill_study(dir)
     study <- read_study(file.path(dir, "study.yml"))
     study$analysis_sets <- c(study$analysis_sets, list(list(name = "Pharmacokinetic set")))
     d <- example_trial_data(study)

@@ -9,7 +9,7 @@ create_trial(
   design = c("parallel", "crossover", "dose_escalation", "single_arm"),
   product = c("drug", "device"),
   documents = c("protocol", "sap", "report"),
-  report = c("tables", "csr"),
+  report = if (example) "csr" else "tables",
   pk = design == "dose_escalation",
   multicentre = design \%in\% c("parallel", "single_arm"),
   style = c("navy", "teal", "grey"),
@@ -31,7 +31,8 @@ definitions, the identifiers and the title of the protocol.}
 \item{documents}{Which documents to create.}
 
 \item{report}{\code{"tables"} for a report of tables, listings and figures, or
-\code{"csr"} for a full clinical study report in the order of ICH E3.}
+\code{"csr"} for a full clinical study report in the order of ICH E3. Default: a
+template of the first kind, or a finished example of the second.}
 
 \item{pk}{Include pharmacokinetic sections? Default: only for dose
 escalation.}
@@ -40,21 +41,39 @@ escalation.}
 
 \item{style}{Colours: \code{"navy"}, \code{"teal"} or \code{"grey"}.}
 
-\item{example}{Fill \code{study.yml} with an invented trial, to see complete
-documents before writing your own?}
+\item{example}{Create the finished example of the design instead of a template?
+There is one trial for each design; each is a drug trial with the default of \code{pk}
+and \code{multicentre}.}
 }
 \value{
 The folder, invisibly.
 }
 \description{
-Makes a folder with \code{study.yml}, \code{schedule.csv}, \code{references.bib} and one R
-Markdown file per document. The text is chosen for the design and the
-product, and is yours to edit from then on.
+Makes a folder with \code{study.yml}, \code{schedule.csv}, \code{references.bib}, one R Markdown
+file per document and a project file for RStudio. The files are yours to edit from
+then on.
+}
+\details{
+There are two ways to start:
+\itemize{
+\item \strong{A template} (the default) has the headings and the standard text for the design
+and the product, instructions to the writer, code for the tables and figures, and
+\verb{[placeholders]} for what only you know.
+\item \strong{A finished example} (\code{example = TRUE}) is a complete document of an invented
+trial, with its text, statistical methods, simulated data, tables, figures and
+references. Read it to see where a template leads, or change it into your own.
+}
 }
 \examples{
 old <- setwd(tempdir())
+
+# A template to fill in
 create_trial("my-trial", design = "crossover")
 list.files("my-trial")
+
+# The finished documents of an invented trial
+create_trial("example-trial", design = "crossover", example = TRUE)
+check_placeholders("example-trial")
 setwd(old)
 }
 \seealso{

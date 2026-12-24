@@ -1,0 +1,799 @@
+---
+output:
+  trialdown::trial_docx:
+    document: sap
+    study: study.yml
+bibliography: references.bib
+link-citations: true
+---
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "sap")
+
+# Columns of adsl that flag the analysis sets
+sets <- c("Full analysis set" = "FASFL", "Response-evaluable set" = "RESPFL")
+
+# The two-stage design from the assumptions in study.yml. All numbers of the
+# text that follow from it are calculated here.
+design <- sample_size()$stages
+cohorts <- length(study$arms)
+pct <- function(x, digits = 1) paste0(fmt_num(100 * x, digits), "%")
+met <- two_stage_rate(design$r + 1, design$n, design)
+missed <- two_stage_rate(design$r, design$n, design)
+```
+
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Signatures {.unnumbered}
+
+The undersigned have read this statistical analysis plan and approve it.
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+# Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+\newpage
+
+# Introduction
+
+## Preface
+
+This statistical analysis plan (SAP) describes the analyses of trial `r study$id` and the tables, listings and figures of the report. It is based on the protocol, `r document_version("protocol")`, and gives the detail that the statistical section of the protocol leaves out. Where the two differ, this plan applies, and section \@ref(changes) gives the difference and the reason.
+
+The trial is open-label. The plan is therefore signed before the first participant is treated, and section \@ref(open) states who sees which data during the trial.
+
+## Scope of the analyses
+
+The plan covers the analyses of all objectives of the protocol, including the decisions after the first stage of each cohort. No analysis is reported elsewhere.
+
+# Study objectives and endpoints
+
+## Objectives and endpoints
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+Sections \@ref(response) and \@ref(times) define the responses and the times.
+
+## Estimand of the primary objective
+
+Table \@ref(tab:tbl-estimand) states what the primary analysis estimates in each cohort.
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
+estimand_table()
+```
+
+The secondary time-to-event endpoints treat a new anticancer therapy differently: their main analysis counts progression and death also after it (section \@ref(times)).
+
+# Study methods
+
+## Study design
+
+`r study$design_text`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the cohorts. There is no control group and no randomisation. Each cohort has its own two stages, its own criterion and its own result.
+
+The response rate of each cohort is compared with `r pct(design$p0, 0)`. This rate would not justify further trials in any of the three diseases; it was set for this example. A response can be ascribed to the treatment, because these tumours are not expected to shrink by 30% or more without it. The time to progression and survival also depend on the course of the disease itself. They are described and not tested, because a trial without a control group cannot separate the two [@fda2018].
+
+```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+fig_schema()
+```
+
+```{r arms, tab.id="tbl-arms", tab.cap="Cohorts and treatment"}
+arms_table()
+```
+
+The dose can be interrupted, and it can be reduced to 150 mg and then to 100 mg twice a day. It is not raised again after a reduction. Treatment goes on until progression, unacceptable toxicity or withdrawal.
+
+## Two stages of a cohort {#stages}
+
+```{r decision, tab.id="tbl-decision", tab.cap="Decisions after the two stages of a cohort"}
+text_table(widths = c(0.7, 1.5, 1.2, 3.1), sprintf("
+Stage | Participants | Responses | Decision
+1 | The first %1$d | 0 to %2$d | Recruitment into the cohort ends, and the criterion is not met
+1 | The first %1$d | %3$d or more | %4$d more participants are treated
+2 | %5$d in both stages | %3$d to %6$d | The criterion is not met
+2 | %5$d in both stages | %7$d or more | The criterion is met
+", design$n1, design$r1, design$r1 + 1L, design$n - design$n1, design$n, design$r, design$r + 1L))
+```
+
+A response in Table \@ref(tab:tbl-decision) is a confirmed response as defined in section \@ref(response).
+
+Stage 1 consists of the first `r design$n1` participants of the cohort by date and time of the first dose. When the last of them has been enrolled, recruitment into the cohort pauses, unless `r design$r1 + 1` responses are confirmed by then. It goes on as soon as `r design$r1 + 1` confirmed responses are recorded. It ends for good if there are `r design$r1` or fewer when each of the `r design$n1` participants has been followed for 24 weeks, or has progressed, died, begun another anticancer therapy or left the trial before that. The 24 weeks hold three planned assessments, so that a response first seen at week 16 can still be confirmed. If an unconfirmed response could change the decision at that time, the decision waits for the next assessment of this participant.
+
+Participants who gave consent before the pause may still be treated. They belong to stage 2. If the cohort ends after stage 1, they are part of all summaries of the cohort, but their responses do not change the decision.
+
+Participants are not replaced.
+
+## Study population
+
+The eligibility criteria are given in the protocol. In brief:
+
+`r eligibility_list("inclusion")`
+
+## Assignment to a cohort and access to the data {#open}
+
+Participants are enrolled one after another into the cohort of the tumour that the histological finding at screening shows. Participants, investigators and sponsor know the treatment and can see the results as they come in. Four measures limit the influence of this knowledge on the results:
+
+- this plan is signed before the first participant is treated;
+- the best overall response is derived by a program from the recorded assessments with the rules of section \@ref(response), and is not assigned by hand;
+- the decision after stage 1 follows Table \@ref(tab:tbl-decision) and is documented with its date and the data on which it rests;
+- all images are read a second time by radiologists who do not know the assessment of the investigator. Their result serves a supplementary analysis and no decision.
+
+<!---BLOCK_LANDSCAPE_START--->
+
+## Study variables
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+schedule_table("schedule.csv")
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->
+
+# Determination of sample size {#samplesize}
+
+`r sample_size_text()`
+
+These tumours are rare. The minimax design was therefore chosen: among all two-stage designs that keep both error rates it has the smallest maximum number of participants [@simon1989]. It was found by an exact search. Table \@ref(tab:tbl-oc) gives the properties of the design for other response rates.
+
+```{r oc, tab.id="tbl-oc", tab.cap="Properties of the design for each cohort"}
+oc <- do.call(rbind, lapply(c(0.05, 0.10, 0.20, 0.30, 0.40), function(p) {
+  x <- two_stage(p, 0.99, n1 = design$n1, r1 = design$r1, n = design$n, r = design$r)
+  data.frame(pct(p, 0), pct(x$stop_early), if (x$type1 < 0.001) "<0.1%" else pct(x$type1), fmt_num(x$expected))
+}))
+names(oc) <- c("True response rate", "Probability that the cohort ends after stage 1",
+               "Probability that the criterion is met", "Expected number of participants")
+tlf_table(oc, widths = c(1.4, 1.9, 1.8, 1.5))
+```
+
+# General analysis considerations
+
+## Timing of the analyses {#timing}
+
+```{r timing, tab.id="tbl-timing", tab.cap="Planned analyses"}
+text_table(widths = c(1.4, 2.9, 2.2), "
+Analysis | Time | Content
+Decision after stage 1, for each cohort | When 3 responses are confirmed or, without them, when each participant of stage 1 has been followed as stated for the primary analysis | Confirmed responses of the participants of stage 1
+Primary analysis, for each cohort | When every treated participant of the cohort has been followed for 24 weeks, or has progressed, died, begun another anticancer therapy or left the trial before that | Primary endpoint with its sensitivity and supplementary analyses; all other endpoints with the data available
+Final analysis, all cohorts | 12 months after the first dose of the last participant of the trial | All endpoints
+Safety review | Every 3 months while participants are treated | Adverse events, deaths, dose changes and laboratory values
+")
+```
+
+Whether a cohort meets the criterion is decided once, in its primary analysis. Responses that are recorded later are reported in the final analysis next to this result and do not change it.
+
+Each analysis has a data cut-off date. Data up to this date are cleaned before the analysis, and later data are not used.
+
+## Analysis sets {#sets}
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+analysis_sets_table()
+```
+
+There is no separate safety set, because every participant with at least one dose is in the full analysis set. Conclusions about the response rate come from the full analysis set. Participants without an assessment have often stopped early because of their disease, and a rate without them would be too high [@eisenhauer2009].
+
+## Protocol deviations {#ppcriteria}
+
+A deviation is important if it can affect the rights, safety or well-being of a participant or the reliability of the results. The following deviations are always important:
+
+- an eligibility criterion that was not met, above all a tumour that does not belong to the cohort, or no measurable lesion at baseline;
+- a tumour assessment that is missing, or more than 14 days away from its planned date, up to week 24 and before progression;
+- another imaging method than at baseline;
+- another anticancer therapy during the treatment with Product V;
+- a higher dose than planned on more than 3 days.
+
+The limits were set for this trial. No participant leaves the full analysis set because of a deviation. If the tumour turns out to belong to another cohort or to none, the participant stays in the denominator of the cohort of enrolment.
+
+## Tumour assessments and best overall response {#response}
+
+### Assessments
+
+Tumours are assessed with computed tomography (CT) or magnetic resonance imaging (MRI) and version 1.1 of the Response Evaluation Criteria in Solid Tumours (RECIST) [@eisenhauer2009]: at most 28 days before the first dose, then every 8 weeks (±7 days) up to week 48 and every 12 weeks after that. Weeks are counted from the first dose, whatever the dates of the cycles: week 8 is 56 days after the first dose.
+
+The investigator records the measurements and one overall response for each assessment: complete response, partial response, stable disease, progressive disease or not evaluable. A program derives the same response from the measurements, and every difference is queried. An assessment is adequate if its overall response is anything but "not evaluable".
+
+If the images of one assessment were taken on several days, a response or stable disease has the date of the last image and a progression the date of the first image that shows it.
+
+### Confirmed best overall response {#bor}
+
+Only assessments up to the first progression and before a new anticancer therapy count. The best overall response is the first line of Table \@ref(tab:tbl-bor) that applies.
+
+```{r bor, tab.id="tbl-bor", tab.cap="Confirmed best overall response"}
+text_table(widths = c(1.6, 4.9), "
+Best overall response | Rule
+Complete response | Complete response at two assessments, the second at least 28 days after the first
+Partial response | Complete or partial response at two assessments, the second at least 28 days after the first
+Stable disease | Complete response, partial response or stable disease at an assessment at least 49 days after the first dose
+Progressive disease | Progression
+Not evaluable | None of the above, for example no assessment after baseline
+")
+```
+
+Between the two assessments that make a response there may be one with stable disease or one that is not evaluable. RECIST does not cover this case; the rule was set for this trial. The response begins on the date of the first assessment with a complete or partial response that is confirmed in this way. A partial response after a complete response is queried, because by RECIST a tumour that comes back after a complete response is a progression.
+
+Table \@ref(tab:tbl-borexamples) shows how the rules work.
+
+```{r borexamples, tab.id="tbl-borexamples", tab.cap="Examples of the best overall response"}
+text_table(widths = c(1.05, 1.2, 1.05, 1.6, 1.6), "
+Week 8 | Week 16 | Week 24 | Best overall response | Response begins
+Partial | Partial | - | Partial response | Week 8
+Stable | Partial | Partial | Partial response | Week 16
+Partial | Stable | Partial | Partial response | Week 8
+Partial | Complete | Complete | Complete response | Week 8
+Partial | Progression | - | Stable disease | -
+Partial | Partial, after a new therapy | - | Stable disease | -
+Not evaluable | Stable | Progression | Stable disease | -
+Progression | - | - | Progressive disease | -
+None, death on day 40 | - | - | Not evaluable | -
+")
+```
+
+## Times to events {#times}
+
+Progression-free survival and overall survival are counted from the first dose, the duration of response from the beginning of the response. A time is the date of the event or of the censoring minus the date of the start, plus 1 day, divided by 30.4375 days per month.
+
+Table \@ref(tab:tbl-censoring) gives the rules for progression-free survival and the duration of response. In the main analysis, progression counts on the date on which it was documented, also after missed assessments, after the end of treatment and after a new anticancer therapy [@ema2012]. The sensitivity analysis censors instead after a gap of two or more assessments and at a new anticancer therapy.
+
+```{r censoring, tab.id="tbl-censoring", tab.cap="Events and censoring for progression-free survival and the duration of response"}
+text_table(widths = c(2.3, 2.1, 2.1), "
+Situation | Main analysis | Sensitivity analysis
+Progression, or death without progression | Event on the date of the progression or of the death | The same
+Progression or death after two or more missed assessments | Event on its date | Censored at the last adequate assessment before the gap
+New anticancer therapy before progression | No influence: later assessments count | Censored at the last adequate assessment before the new therapy
+End of treatment with Product V before progression | No influence: later assessments count | The same
+No progression or death by the data cut-off, or by withdrawal or loss to follow-up | Censored at the last adequate assessment | The same
+No adequate assessment after baseline, and alive at the last contact | Censored on day 1 | The same
+")
+```
+
+Two or more assessments are missed if the event is documented later than 7 days after the planned day of the second assessment that follows the last adequate one. Without an adequate assessment after baseline the count begins with the first dose, so that the limit is 119 days after it (16 weeks and 7 days); a later death is censored on day 1 in the sensitivity analysis.
+
+For overall survival, death from any cause is the event. All others are censored on the last date on which they were known to be alive, or at the data cut-off if that is earlier.
+
+## Baseline, study days and periods {#periods}
+
+The day of the first dose is study day 1; the day before it is day -1, and there is no day 0. Baseline is the last value before the first dose. For the tumour it is the assessment at screening.
+
+```{r periods, tab.id="tbl-periods", tab.cap="Periods of the trial"}
+text_table(widths = c(1.5, 2.4, 2.6), "
+Period | Begins | Ends
+Before treatment | With the informed consent | Before the first dose
+On treatment | With the first dose | 30 days after the last dose
+After treatment | On the 31st day after the last dose | With death, withdrawal, loss to follow-up or the end of the trial
+")
+```
+
+Values on day 1 without a time count as measured before the first dose, because the schedule places all measurements of this day before it. Adverse events on day 1 without a time count as begun after the first dose.
+
+Values are summarised by cycle and not by date. If a cycle has several values of day 1, the one closest to the first dose of the cycle is used.
+
+## Covariates and subgroups {#covariates}
+
+The analyses have no covariates. Subgroups are not analysed, because a cohort has at most `r design$n` planned participants. The listing of the tumour responses shows the histological type, the number of previous treatments and the performance status of the Eastern Cooperative Oncology Group (ECOG) of each participant, so that a pattern can be seen without a test.
+
+## Intercurrent events and missing data {#missing}
+
+Intercurrent events are handled as stated in the estimand (Table \@ref(tab:tbl-estimand)). Withdrawal from the trial is not an intercurrent event; the assessments up to it are used.
+
+The primary endpoint has no missing values: a participant without an adequate assessment after baseline has the best overall response "not evaluable", has no response, and stays in the denominator. This can make the rate too low but not too high. The sensitivity analysis of section \@ref(sensitivity) shows by how much.
+
+For the times to events, censoring assumes that a participant who leaves the trial has the same prospects as those who stay. This cannot be tested with the data. The numbers of participants censored before the data cut-off are given with the reasons (Table \@ref(tab:tbl-shell-pfs)).
+
+## Interim analyses and safety monitoring
+
+The decision after stage 1 is an interim analysis. It can end a cohort because the treatment does too little; a cohort does not end early because of a good result. The error rates of section \@ref(samplesize), the p-values and the confidence intervals include this decision, so that no further correction is needed. There is no other interim analysis of efficacy.
+
+A safety review committee of three physicians and a statistician, who do not treat participants of the trial, reviews the safety data of all cohorts every 3 months. It has no statistical stopping rule. It can recommend a change of the dose or an end of recruitment, and its recommendations are documented with the reasons.
+
+## Multiplicity and significance level {#multiplicity}
+
+Each cohort has its own population and its own conclusion, and each is tested with a one-sided type I error of at most `r pct(as.numeric(study$sample_size$alpha))`. The level is not divided between the cohorts. If the response rate were `r pct(design$p0, 0)` in all `r cohorts` cohorts, at least one of them would meet the criterion with a probability of `r pct(1 - (1 - design$type1)^cohorts)`. The report gives this number next to the results.
+
+The one-sided level of 2.5% matches the two-sided 95% confidence interval. All confidence intervals are two-sided with a level of 95%. Nothing but the response rate is tested. The cohorts are not combined in any analysis of efficacy.
+
+## Data handling conventions {#conventions}
+
+```{r conventions, tab.id="tbl-conventions", tab.cap="Data handling conventions"}
+text_table(widths = c(2, 4.5), "
+Situation | Rule
+Missing grade of an adverse event | Grade 3 in the tables; listed as missing.
+Missing causality of an adverse event | Related in the tables; listed as missing.
+Laboratory value below the limit of quantification | Half the limit in summaries; shown as recorded in listings.
+Repeated measurement at one visit | The last value before the first dose for baseline; the first valid value at later visits.
+Unscheduled visits | Tumour assessments are used for all endpoints with their own dates. Laboratory values, vital signs and electrocardiograms count for the highest and lowest value and the highest grade, and not for summaries by cycle.
+Outliers | Kept. If a value is impossible, it is queried before the data cut-off.
+Dates in listings | Shown as recorded, with the missing part left out.
+")
+```
+
+A date of which a part is missing is replaced for the analysis as in Table \@ref(tab:tbl-dates). The examples are for a participant whose first dose was on 14 May 2027 and whose last dose was on 20 August 2027.
+
+```{r dates, tab.id="tbl-dates", tab.cap="Incomplete dates, with examples"}
+text_table(widths = c(1.3, 1.5, 1.3, 2.4), "
+Date | Recorded | Date used | Rule
+Start of an adverse event | May 2027 | 14 May 2027 | Month of the first dose: day of the first dose
+ | June 2027 | 1 June 2027 | Other month: first day of the month
+ | 2027 | 14 May 2027 | Year of the first dose: day of the first dose
+ | 2026 | 1 January 2026 | Other year: first day of the year
+ | May 2027, and the event ended on 10 May 2027 | 1 May 2027 | The event ended before the first dose: first day of the month
+ | Nothing | 14 May 2027 | Day of the first dose
+End of an adverse event | June 2027 | 30 June 2027 | Last day of the month, at the latest the data cut-off
+Start of a new anticancer therapy | August 2027 | 21 August 2027 | First day of the month or the day after the last dose, whichever is later
+Death | December 2027, and the last contact was on 5 December 2027 | 6 December 2027 | First day of the month or the day after the last contact, whichever is later
+Tumour assessment | Any part missing | None | Not replaced; queried until it is complete
+")
+```
+
+# Summary of study data
+
+Data are summarised by cohort with the statistics of section \@ref(reporting). Tables of disposition, baseline data and safety also have a column for all participants, because the treatment is the same in all cohorts. The layouts are given in the appendices.
+
+## Disposition
+
+The numbers of participants screened, not enrolled, enrolled and treated are given, and those whose treatment goes on, has ended, or who have completed or left the trial, with the reasons (Table \@ref(tab:tbl-shell-disposition)). A participant who died, or who was followed until the end of the trial, has completed it. A flow diagram has the layout that CONSORT 2025 recommends for randomised trials, without the step of randomisation.
+
+## Protocol deviations {#deviations}
+
+Important deviations are summarised by category and are listed.
+
+## Demographic and baseline characteristics
+
+Table \@ref(tab:tbl-shell-baseline) gives age, sex, race, weight and body mass index, the ECOG performance status, the time since the diagnosis, the number of organs with metastases and the sum of the diameters of the target lesions. The histological types are given for each cohort.
+
+## Previous and later treatment of the cancer
+
+Previous systemic treatment is summarised by the number of treatments and by substance, with the best response to the last one and the time since its end. Previous surgery and radiotherapy are given as numbers of participants. Anticancer therapy after the end of the treatment with Product V is summarised by substance and listed with its start.
+
+## Medical history and medication
+
+Medical history is coded with the Medical Dictionary for Regulatory Activities (MedDRA), version 29.0 or later, and summarised by system organ class (SOC) and preferred term (PT). Medication is coded with the WHO Drug Dictionary (WHODrug Global), release of March 2026 or later, and summarised by class of the Anatomical Therapeutic Chemical (ATC) classification and by substance. Medication that ended before the first dose is prior; all other medication up to 30 days after the last dose is concomitant. The report states the versions used.
+
+# Efficacy analyses
+
+The efficacy analyses use the full analysis set unless stated otherwise. Results are given for each cohort.
+
+## Primary endpoint {#primary}
+
+### Hypotheses
+
+The true response rate of a cohort is written $\pi$. For each cohort the null hypothesis $H_0: \pi \le 0.10$ is tested against $H_1: \pi > 0.10$.
+
+### Primary analysis {#primary-analysis}
+
+The number and the percentage of participants with a confirmed complete or partial response are given for each cohort, together with the number of participants with each best overall response (Table \@ref(tab:tbl-shell-response)). After both stages the criterion is met if `r design$r + 1` or more of `r design$n` participants respond. A cohort that ended after stage 1 has not met it.
+
+In addition to the observed percentage, three results are given. All of them take into account that a cohort with few responses ends after stage 1:
+
+- the two-sided 95% confidence interval (CI) of the response rate [@koyama2008]. The possible results of a cohort are ordered by the stage reached and then by the number of responses. The limits are the rates for which the probability of the observed result or a higher one, or of the observed result or a lower one, is 2.5%;
+- the one-sided p-value for a rate of `r pct(design$p0, 0)` from the same order of the results;
+- the unbiased estimate [@jung2004]. The observed percentage is too low on average, by at most 1.3 percentage points with this design, because a cohort with few responses by chance ends early.
+
+For a cohort that ended after stage 1, the interval of Clopper and Pearson is given [@clopper1934]. Table \@ref(tab:tbl-results) shows the results for the numbers of responses around the criterion. The lower limit is above `r pct(design$p0, 0)` exactly if the criterion is met.
+
+```{r results, tab.id="tbl-results", tab.cap="Results of a cohort after both stages for some numbers of responses"}
+x <- do.call(rbind, lapply(seq(design$r - 2, design$r + 4), two_stage_rate, n = design$n, design = design))
+result <- data.frame(
+  paste(x$responses, "of", x$n), fmt_num(100 * x$rate), fmt_num(100 * x$unbiased),
+  paste(fmt_num(100 * x$lower), "to", fmt_num(100 * x$upper)), fmt_p(x$p), ifelse(x$met, "Met", "Not met")
+)
+names(result) <- c("Responses", "Observed percentage", "Unbiased estimate (%)", "95% confidence interval (%)", "One-sided p-value", "Criterion")
+tlf_table(result, widths = c(0.9, 1, 1.05, 1.45, 1.2, 0.8))
+```
+
+### Another number of participants in stage 2 {#othern}
+
+```{r other-n, include=FALSE}
+# Responses needed for each number of participants in both stages
+needed <- function(n) {
+  x <- seq(design$r1 + 1, n)
+  x[vapply(x, function(k) two_stage_rate(k, n, design)$p <= 0.025, NA)][1]
+}
+n <- seq(design$n1 + 1, design$n + 4)
+need <- vapply(n, needed, 0L)
+lines <- vapply(unique(need), function(k) {
+  paste(k, "or more responses with", min(n[need == k]), "to", max(n[need == k]), "participants")
+}, "")
+stopifnot(needed(design$n) == design$r + 1)
+```
+
+If the number of participants in stage 2 is not `r design$n - design$n1`, for example because recruitment closed before the last one was enrolled, the limit of `r design$r + 1` responses no longer applies. The p-value is then calculated with the actual number of participants, and the criterion is met if it is 0.025 or less. This means `r paste(lines[-length(lines)], collapse = ", ")` and `r lines[length(lines)]` in both stages together.
+
+### Sensitivity analysis {#sensitivity}
+
+The primary analysis counts participants who are not evaluable as having no response. The sensitivity analysis counts them all as having a response, except those who died before the first assessment. The two results are the lowest and the highest rate that the missing assessments allow.
+
+### Supplementary analyses {#supplementary}
+
+The response rate is calculated again for each cohort:
+
+1. in the response-evaluable set;
+2. with responses that were not confirmed;
+3. with responses that began after a new anticancer therapy;
+4. with the best overall response of the independent radiologists. Two of them read all images, and a third decides where they differ. A table compares their result with that of the investigators (Table \@ref(tab:tbl-shell-review)).
+
+These analyses are given with the interval of Clopper and Pearson and without a test, because the decision after stage 1 was made with another variable.
+
+## Secondary endpoints {#secondary}
+
+All results are descriptive. Confidence intervals show the precision and are not used as tests.
+
+### Duration of response
+
+The duration of response is analysed in the participants with a confirmed response. For a cohort with 6 or more of them, the Kaplan-Meier estimates of section \@ref(km) are given (Table \@ref(tab:tbl-shell-dor)). With fewer, the durations are listed only. A figure shows the course of each participant with a response (Figure \@ref(fig:fig-shell-swimmer)).
+
+### Disease control at week 16
+
+The disease of a participant is controlled at week 16 if there is a confirmed response, or if an adequate assessment 105 days or more after the first dose shows no progression and there was none before. All others, among them those without such an assessment, count as not controlled. The percentage is given with the interval of Clopper and Pearson (Table \@ref(tab:tbl-shell-response)).
+
+### Progression-free survival and overall survival {#km}
+
+Both are described with the Kaplan-Meier method [@kaplan1958] for each cohort: the median and the quartiles with 95% confidence intervals [@brookmeyer1982] and the percentages of participants without an event at 6 and 12 months (Tables \@ref(tab:tbl-shell-pfs) and \@ref(tab:tbl-shell-os)). All limits come from the log-log transformation of the curve. The number of participants at risk is printed below each figure. The length of the follow-up is the median of the reverse Kaplan-Meier curve of overall survival, in which being censored is the event [@schemper1996].
+
+The analysis of progression-free survival is repeated with the rules for the sensitivity analysis in Table \@ref(tab:tbl-censoring).
+
+The cohorts are not compared with each other, and no comparison with published results is made in the tables. Any such comparison in the text of the report states that the participants differ.
+
+## Exploratory endpoint
+
+The change of the sum of the diameters from baseline is calculated in percent for each adequate assessment up to the first progression and before a new anticancer therapy. The best change of each participant is the largest reduction or, if the sum never fell, the smallest increase. It is drawn as a bar for each participant (Figure \@ref(fig:fig-shell-waterfall)). Participants without a measurement after baseline have no bar; their number is printed below the figure.
+
+# Safety analyses
+
+The safety analyses use the full analysis set and are descriptive. They are given by cohort and for all participants.
+
+## Extent of exposure
+
+The duration of treatment is the date of the last dose minus the date of the first dose plus 1 day. The dose intensity is the total dose taken divided by this duration, in mg per day, and the relative dose intensity is the dose intensity divided by the planned 400 mg per day, in percent. Table \@ref(tab:tbl-shell-exposure) gives the duration, the number of cycles begun, both intensities, the relative dose intensity in the classes below 50%, 50% to below 75%, 75% to below 90% and 90% or more, and the numbers of participants with interruptions and with reductions of the dose. The reasons for interruptions and reductions are listed.
+
+## Adverse events {#ae}
+
+Adverse events (AEs) are coded with the same version of MedDRA as the medical history and graded from 1 to 5 with the Common Terminology Criteria for Adverse Events (CTCAE), version 6.0 [@ctcae2025]. A treatment-emergent adverse event (TEAE) is an event that began, or became worse, from the first dose up to 30 days after the last one. Other events are listed only. Progression of the cancer is an endpoint and is not recorded as an adverse event; its symptoms are.
+
+A participant with several events of one kind counts once, with the highest grade. The number and percentage of participants with at least one event are given for:
+
+- all TEAEs, related TEAEs, TEAEs of grade 3 or higher, serious adverse events (SAEs), and TEAEs that led to an interruption, to a lower dose, to the end of treatment or to death, with the number of events (Table \@ref(tab:tbl-shell-ae-overview));
+- TEAEs by SOC and PT (Table \@ref(tab:tbl-shell-ae-terms));
+- TEAEs by SOC, PT and highest grade (Table \@ref(tab:tbl-shell-ae-grade));
+- related TEAEs, and TEAEs of grade 3 or higher, by SOC and PT.
+
+Hypertension, raised liver enzymes and a prolonged QT interval are adverse events of special interest. The preferred terms that belong to each of them are fixed before the primary analysis of the first cohort, and the three groups are summarised by highest grade.
+
+## Deaths and other serious adverse events
+
+Deaths are summarised by time (up to 30 days after the last dose, or later) and by cause (the cancer, an adverse event, another cause, unknown). Deaths, SAEs and events that led to the end of treatment are listed with onset, duration, grade, causality, action taken and outcome.
+
+## Tables for the public registers {#registers}
+
+The public registers need tables of their own. Two are made by SOC and PT with the number of participants and the number of events: one of all SAEs, and one of all other TEAEs with a PT that occurred in more than 5% of the participants of a cohort. In these two tables, events with the same PT in one participant count as one event if the later one began on the day on which the earlier one ended or on the day after. The number of deaths from any cause is given for each cohort.
+
+## Clinical laboratory
+
+Laboratory values are graded with CTCAE, version 6.0, by a program and not by the investigator. The highest grade after the first dose is compared with the grade at baseline (Table \@ref(tab:tbl-shell-shift)). Values without a grade in CTCAE are classed as low, normal or high against the reference range in the same way. Values and changes from baseline are summarised by cycle.
+
+A possible case of severe liver injury by the drug (Hy's law) is a participant with alanine aminotransferase (ALT) or aspartate aminotransferase (AST) of 3 times the upper limit of normal (ULN) or more, together with a total bilirubin above 2 times the ULN and alkaline phosphatase (ALP) below 2 times the ULN [@fda2009]. The values have to be no more than 14 days apart, a limit set for this trial. These participants are counted and listed with all liver values. Metastases of the liver and blocked bile ducts, which are frequent in the first cohort, can give the same picture, so each case is judged by a hepatologist.
+
+## Vital signs, electrocardiogram and performance status
+
+Vital signs and the intervals of the electrocardiogram are summarised by cycle, with the change from baseline. The numbers of participants with at least one value after baseline outside the limits of Table \@ref(tab:tbl-limits) are given (Table \@ref(tab:tbl-shell-limits)), and these values are listed. The QT interval is corrected for heart rate by Fridericia's formula (QTcF).
+
+```{r limits, tab.id="tbl-limits", tab.cap="Limits for values of vital signs and electrocardiogram"}
+text_table(widths = c(2.1, 2, 2.4), "
+Variable | Low | High
+Systolic blood pressure | Below 90 mmHg | 160 mmHg or more
+Diastolic blood pressure | Below 50 mmHg | 100 mmHg or more
+Heart rate | Below 50 beats per minute | Above 120 beats per minute
+Body weight | 10% or more below baseline | 10% or more above baseline
+QTcF, value | - | Above 450 ms; above 480 ms; above 500 ms
+QTcF, change from baseline | - | Above 30 ms; above 60 ms
+")
+```
+
+The limits for the QTcF are cumulative: a value above 500 ms counts for all three. The other limits were set for this trial. The worst ECOG performance status after baseline is compared with that at baseline.
+
+# Other analyses
+
+None.
+
+# Reporting conventions {#reporting}
+
+- Continuous variables: n, mean, standard deviation (SD), median, quartiles, minimum and maximum. Mean, SD, median and quartiles have one decimal more than the recorded values; minimum and maximum have the same number.
+- Quartiles of measured values: average of the two neighbouring values where the empirical distribution function has a step (definition 5 in SAS, type 2 in R).
+- Categorical variables: number and percentage of participants. Percentages have one decimal. The denominator is the number of participants in the cohort.
+- Response rates and their confidence limits are percentages with one decimal.
+- Times are given in months with one decimal. "NR" stands for a quartile or a limit that was not reached.
+- P-values have three decimals; smaller ones are given as "<0.001".
+- Rounding is the last step. A final 5 is rounded away from zero, as SAS does.
+- Cohorts appear in the order of Table \@ref(tab:tbl-arms) and under its labels.
+- Each output states its analysis set, its data cut-off, its source data and the program that made it.
+
+# Computing environment
+
+The analyses are done with R, version 4.6.1, and the packages survival 3.8-13 (Kaplan-Meier estimates) and trialdown 0.1.0 (two-stage design and its analysis, tables and figures). No other program is used. The versions in use are recorded with the results.
+
+# Quality assurance of statistical programming
+
+The best overall response, the dates of events and censoring, the primary analysis and the overview of adverse events are programmed twice by two people working independently, and the results are compared. All tumour assessments of stage 1 are checked against the source documents before a cohort ends. Other outputs are checked against the listings by a second person. Programs, logs and checks are kept in the statistical master file.
+
+# Changes to the protocol or to this plan {#changes}
+
+The primary endpoint, the two stages and the criterion are those of the protocol. This plan adds the rules for the best overall response in courses that RECIST leaves open (section \@ref(bor)), the confidence interval and the p-value for the two stages (section \@ref(primary-analysis)), the rule for another number of participants in stage 2 (section \@ref(othern)), and the sensitivity and supplementary analyses, which the protocol leaves to it. Changes after the first signed version are listed in the version history. Changes made after the first tumour assessment of a cohort are marked as such in the report.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+# Planned tables, listings and figures {.appendix}
+
+Unless stated otherwise the outputs are made for the full analysis set (FAS).
+
+```{r planned, tab.id="tbl-planned", tab.cap="Planned tables, listings and figures"}
+text_table(widths = c(1.2, 3.9, 1.4), "
+Number | Title | Analysis set
+Table 14.1.1 | Disposition | Screened set
+Table 14.1.2 | Analysis sets | Enrolled
+Table 14.1.3 | Important protocol deviations | FAS
+Table 14.1.4 | Demographic and baseline characteristics | FAS
+Table 14.1.5 | Previous treatment of the cancer | FAS
+Table 14.1.6 | Medical history, and concomitant medication | FAS
+Table 14.2.1 | Confirmed responses after stage 1, and decision | First 18 participants
+Table 14.2.2 | Best overall response, response rate and disease control | FAS
+Table 14.2.3 | Response rate: sensitivity and supplementary analyses | FAS, response-evaluable set
+Table 14.2.4 | Best overall response: investigators and independent radiologists | FAS
+Table 14.2.5 | Duration of response | Participants with a response
+Table 14.2.6 | Progression-free survival: main and sensitivity analysis | FAS
+Table 14.2.7 | Overall survival | FAS
+Table 14.3.1.1 | Exposure | FAS
+Table 14.3.1.2 | Overview of adverse events | FAS
+Table 14.3.1.3 | Adverse events by SOC and PT | FAS
+Table 14.3.1.4 | Adverse events by SOC, PT and highest grade | FAS
+Table 14.3.1.5 | Related adverse events, and events of grade 3 or higher, by SOC and PT | FAS
+Table 14.3.1.6 | Adverse events of special interest | FAS
+Table 14.3.1.7 | Serious adverse events, and other events above 5%, for the public registers | FAS
+Table 14.3.2 | Deaths | FAS
+Table 14.3.4.1 | Laboratory values: change from baseline | FAS
+Table 14.3.4.2 | Laboratory values: highest grade against baseline, and liver injury | FAS
+Table 14.3.5 | Vital signs and electrocardiogram: change from baseline, and values outside the limits | FAS
+Table 14.3.6 | ECOG performance status: worst value against baseline | FAS
+Figure 14.1.1 | Participant flow | Screened set
+Figure 14.2.1 | Best change in the sum of the diameters | FAS
+Figure 14.2.2 | Course of the participants with a response | Participants with a response
+Figure 14.2.3 | Progression-free survival | FAS
+Figure 14.2.4 | Overall survival | FAS
+Listing 16.2.1 | End of treatment and end of the trial | Enrolled
+Listing 16.2.2 | Protocol deviations | Enrolled
+Listing 16.2.3 | Participants outside the response-evaluable set | FAS
+Listing 16.2.4 | Demographic data, and previous treatment of the cancer | Enrolled
+Listing 16.2.5 | Exposure, with interruptions and reductions of the dose | FAS
+Listing 16.2.6 | Tumour assessments, best overall response and times to events | FAS
+Listing 16.2.7 | Adverse events; deaths; serious events; events that ended the treatment | Enrolled
+Listing 16.2.8 | Laboratory values outside the limits | FAS
+Listing 16.2.9 | Vital signs and electrocardiogram outside the limits | FAS
+")
+```
+
+# Table shells {.appendix}
+
+```{r shell-disposition, tab.id="tbl-shell-disposition", tab.cap="Shell: disposition"}
+tlf_disposition()
+```
+
+```{r shell-sets, tab.id="tbl-shell-sets", tab.cap="Shell: analysis sets"}
+tlf_sets(sets = sets)
+```
+
+```{r shell-deviations, tab.id="tbl-shell-deviations", tab.cap="Shell: important protocol deviations"}
+tlf_terms(any = "Any important deviation", events = TRUE, shell_labels = c("Category", "Deviation"))
+```
+
+```{r shell-baseline, tab.id="tbl-shell-baseline", tab.cap="Shell: demographic and baseline characteristics"}
+tlf_baseline(arm = "TRT01A", vars = c(
+  "Age (years)" = "AGE", "Sex" = "SEX", "Race" = "RACE", "Weight (kg)" = "WEIGHTBL",
+  "Body mass index (kg/m²)" = "BMIBL", "ECOG performance status" = "ECOGBL",
+  "Months since the diagnosis" = "DIAGMO", "Previous systemic treatments" = "PRIORLN",
+  "Organs with metastases" = "METSN", "Sum of the diameters of the target lesions (mm)" = "SUMDBL"
+), levels = list(SEX = c("Female", "Male"), RACE = c("White", "Black", "Asian", "Other"),
+                 ECOGBL = c("0", "1"), PRIORLN = c("0", "1", "2", "3 or more"), METSN = c("0", "1", "2", "3 or more")))
+```
+
+```{r shell-previous, tab.id="tbl-shell-previous", tab.cap="Shell: previous treatment of the cancer"}
+tlf_terms(any = "Any previous systemic treatment", shell_labels = c("ATC class", "Substance"))
+```
+
+```{r shell-decision, tab.id="tbl-shell-decision", tab.cap="Shell: confirmed responses after stage 1, and decision"}
+stage1 <- as.data.frame(rbind(
+  rep("XX", cohorts), rep("XX", cohorts), rep("XX", cohorts), rep("X", cohorts), rep("DD MMM YYYY", cohorts),
+  rep("Goes on or ends", cohorts)
+))
+names(stage1) <- arm_labels()
+tlf_table(cbind(data.frame("Stage 1" = c(
+  "Participants of stage 1", "Followed for 24 weeks", "Progression, death, new therapy or withdrawal before that",
+  "Confirmed responses", "Date of the decision", "Recruitment into the cohort"), check.names = FALSE), stage1),
+  widths = c(2.6, 1.3, 1.3, 1.3), notes = c(
+    paste0("Recruitment goes on with ", design$r1 + 1, " or more confirmed responses in ", design$n1, " participants."),
+    "Shell: XX stands for a number."))
+```
+
+```{r shell-response, tab.id="tbl-shell-response", tab.cap="Shell: best overall response, response rate and disease control"}
+tlf_response(also = c("Disease control at week 16" = "DCRFL"))
+```
+
+```{r shell-supplementary, tab.id="tbl-shell-supplementary", tab.cap="Shell: response rate, sensitivity and supplementary analyses (one table per cohort)"}
+tlf_table(data.frame(
+  check.names = FALSE,
+  "Analysis" = c("Primary analysis", "Not evaluable participants counted as responses", "Response-evaluable set",
+                 "With responses that were not confirmed", "With responses after a new anticancer therapy",
+                 "Independent radiologists"),
+  "Participants" = "XX", "Responses, n (%)" = "XX (XX.X)", "95% confidence interval (%)" = "XX.X to XX.X"
+), widths = c(3, 1, 1.2, 1.5), notes = c("The interval of the primary analysis takes the two stages into account; the others are intervals of Clopper and Pearson.",
+                                         "Shell: XX stands for a number."))
+```
+
+```{r shell-review, tab.id="tbl-shell-review", tab.cap="Shell: best overall response, investigators and independent radiologists (one table per cohort)"}
+best <- c("Complete response", "Partial response", "Stable disease", "Progressive disease", "Not evaluable")
+review <- as.data.frame(matrix("XX", length(best) + 1, length(best) + 1))
+names(review) <- c(best, "Total")
+tlf_table(cbind(data.frame("Investigators" = c(best, "Total")), review), widths = c(1.6, rep(0.8, 6)),
+          notes = c("Columns: best overall response of the independent radiologists.", "Shell: XX stands for a number."))
+```
+
+```{r shell-dor, tab.id="tbl-shell-dor", tab.cap="Shell: duration of response"}
+tlf_survival(least = 6, followup = FALSE, shell_censored = c("Still in follow-up", "Lost to follow-up"))
+```
+
+```{r shell-pfs, tab.id="tbl-shell-pfs", tab.cap="Shell: progression-free survival (main and sensitivity analysis, one table each)"}
+tlf_survival(followup = FALSE, shell_censored = c("Still in follow-up", "Withdrawal or loss to follow-up", "No assessment after baseline"))
+```
+
+```{r shell-os, tab.id="tbl-shell-os", tab.cap="Shell: overall survival"}
+tlf_survival(shell_events = "Death", shell_censored = c("Alive at the data cut-off", "Withdrawal or loss to follow-up"))
+```
+
+```{r shell-exposure, tab.id="tbl-shell-exposure", tab.cap="Shell: exposure"}
+tlf_baseline(arm = "TRT01A", vars = c(
+  "Duration of treatment (months)" = "TRTDURM", "Cycles begun" = "NCYCLE", "Dose intensity (mg per day)" = "AVGDOSE",
+  "Relative dose intensity (%)" = "RDI", "Relative dose intensity, class" = "RDICAT",
+  "Interruptions" = "NINTER", "Lowest dose level" = "DOSELOW"
+), levels = list(RDICAT = c("Below 50%", "50% to below 75%", "75% to below 90%", "90% or more"),
+                 NINTER = c("None", "1", "2 or more"),
+                 DOSELOW = c("200 mg twice a day", "150 mg twice a day", "100 mg twice a day")))
+```
+
+```{r shell-ae-overview, tab.id="tbl-shell-ae-overview", tab.cap="Shell: overview of adverse events"}
+tlf_ae_overview(kinds = ae_kinds(grades = TRUE))
+```
+
+```{r shell-ae-terms, tab.id="tbl-shell-ae-terms", tab.cap="Shell: adverse events by system organ class and preferred term"}
+tlf_ae_terms(events = FALSE)
+```
+
+```{r shell-ae-grade, tab.id="tbl-shell-ae-grade", tab.cap="Shell: adverse events by system organ class, preferred term and highest grade"}
+tlf_ae_terms(severity = "AETOXGR", severity_levels = paste("Grade", 1:5), events = FALSE)
+```
+
+```{r shell-registers, tab.id="tbl-shell-registers", tab.cap="Shell: serious adverse events for the public registers"}
+tlf_ae_terms(any = "Any serious adverse event", total = FALSE)
+```
+
+```{r shell-deaths, tab.id="tbl-shell-deaths", tab.cap="Shell: deaths"}
+deaths <- as.data.frame(matrix("XX (XX.X)", 9, cohorts + 1))
+names(deaths) <- c(arm_labels(), "Total")
+when <- paste0("\u2003", c("The cancer", "An adverse event", "Another or an unknown cause"))
+tlf_table(cbind(data.frame("Deaths, n (%)" = c("All deaths", "Up to 30 days after the last dose", when,
+                                                "More than 30 days after the last dose", when), check.names = FALSE), deaths),
+          widths = c(2.6, 1, 1, 1, 0.9), notes = "Shell: XX stands for a number.")
+```
+
+```{r shell-change, tab.id="tbl-shell-change", tab.cap="Shell: laboratory values, vital signs and electrocardiogram, change from baseline (one table per cycle)"}
+tlf_change(at = "Cycle 3", params = c("Haemoglobin (g/L)", "Systolic blood pressure (mmHg)", "QTcF (ms)"))
+```
+
+```{r shell-shift, tab.id="tbl-shell-shift", tab.cap="Shell: highest grade of a laboratory value against the grade at baseline (one table per parameter)"}
+tlf_shift(categories = paste("Grade", 0:4))
+```
+
+```{r shell-limits, tab.id="tbl-shell-limits", tab.cap="Shell: values of vital signs and electrocardiogram outside the limits"}
+outside <- as.data.frame(matrix("XX (XX.X)", 13, cohorts + 1))
+names(outside) <- c(arm_labels(), "Total")
+tlf_table(cbind(data.frame("At least one value after baseline, n (%)" = c(
+  "Systolic blood pressure below 90 mmHg", "Systolic blood pressure 160 mmHg or more", "Diastolic blood pressure below 50 mmHg",
+  "Diastolic blood pressure 100 mmHg or more", "Heart rate below 50 beats per minute", "Heart rate above 120 beats per minute",
+  "Weight 10% or more below baseline", "Weight 10% or more above baseline", "QTcF above 450 ms", "QTcF above 480 ms",
+  "QTcF above 500 ms", "QTcF more than 30 ms above baseline", "QTcF more than 60 ms above baseline"), check.names = FALSE), outside),
+  widths = c(2.6, 1, 1, 1, 0.9), notes = "Shell: XX stands for a number.")
+```
+
+<!---BLOCK_LANDSCAPE_START--->
+
+# Listing shells {.appendix}
+
+```{r shell-listing-response, tab.id="tbl-shell-listing-response", tab.cap="Shell: listing of tumour assessments"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Cohort" = "TRT01A", "Stage" = "STAGE", "Histological type" = "HISTYPE", "ECOG" = "ECOGBL",
+  "Previous treatments" = "PRIORLN", "Assessment" = "AVISIT", "Study day" = "ADY", "Sum of diameters (mm)" = "SUMD",
+  "Change (%)" = "PCHG", "New lesion" = "NEWLES", "Overall response" = "AVALC", "Best overall response" = "BOR"
+))
+```
+
+```{r shell-listing-times, tab.id="tbl-shell-listing-times", tab.cap="Shell: listing of the times to events"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Cohort" = "TRT01A", "First response (study day)" = "RSPDY", "Last dose (study day)" = "TRTEDY",
+  "New anticancer therapy (study day)" = "NACTDY", "Progression (study day)" = "PDDY", "Death (study day)" = "DTHDY",
+  "Last contact (study day)" = "LSTALVDY", "Progression-free survival (months)" = "PFS", "Censored" = "PFSCNSR", "Reason" = "EVNTDESC",
+  "Overall survival (months)" = "OS"
+))
+```
+
+```{r shell-listing-ae, tab.id="tbl-shell-listing-ae", tab.cap="Shell: listing of adverse events"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Cohort" = "TRTA", "System organ class" = "AEBODSYS", "Preferred term" = "AEDECOD",
+  "Onset (study day)" = "ASTDY", "End (study day)" = "AENDY", "Grade" = "AETOXGR", "Related" = "AEREL", "Serious" = "AESER",
+  "Action taken" = "AEACN", "Outcome" = "AEOUT"
+))
+```
+
+```{r shell-listing-dose, tab.id="tbl-shell-listing-dose", tab.cap="Shell: listing of dose changes"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Cohort" = "TRTA", "First day (study day)" = "EXSTDY", "Last day (study day)" = "EXENDY",
+  "Dose (mg per day)" = "EXDOSE", "Change" = "EXADJ", "Reason" = "EXADJR"
+))
+```
+
+```{r shell-listing-disc, tab.id="tbl-shell-listing-disc", tab.cap="Shell: listing of the end of treatment and of the trial"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Cohort" = "TRT01P", "Stage" = "STAGE", "Last dose (study day)" = "TRTEDY", "Reason for the end of treatment" = "DCTREAS",
+  "Last contact (study day)" = "EOSDY", "Reason for leaving the trial" = "DCSREAS", sets
+))
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->
+
+# Figure shells {.appendix}
+
+```{r fig-shell-flow, fig.cap="Shell: participant flow", fig.height=fig_height(fig_flow(sets = sets))}
+fig_flow(sets = sets)
+```
+
+```{r fig-shell-waterfall, fig.cap="Shell: best change in the sum of the diameters", fig.height=fig_height(fig_waterfall())}
+fig_waterfall()
+```
+
+```{r fig-shell-swimmer, fig.cap="Shell: course of the participants with a response", fig.height=fig_height(fig_swimmer())}
+fig_swimmer()
+```
+
+```{r fig-shell-survival, fig.cap="Shell: progression-free survival (overall survival and duration of response alike)", fig.height=fig_height(fig_survival())}
+fig_survival(ylab = "Alive without progression (%)")
+```

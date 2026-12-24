@@ -27,9 +27,24 @@ trial_palette <- function(style = NULL) {
   palettes[[style]]
 }
 
-# Text width in inches of the pages set up by data-raw/make-reference.R
-page_width <- function(orientation = "portrait") {
-  switch(orientation, portrait = 6.5, landscape = 9.9,
+# Font of the text, the tables and the figures: `font:` in study.yml
+trial_font <- function(study = the$study) {
+  if (is_blank(study$font)) "Calibri" else as.character(study$font)[1]
+}
+
+# `paper:` in study.yml: A4, or the letter format of North America
+trial_paper <- function(study = the$study) {
+  if (is_blank(study$paper)) return("a4")
+  paper <- tolower(as.character(study$paper)[1])
+  if (!paper %in% c("a4", "letter")) stop2("Unknown paper '", study$paper, "' in study.yml; use A4 or letter.")
+  paper
+}
+
+# Text width in inches of the pages set up by data-raw/make-reference.R. Letter paper
+# is wider and shorter than A4: the margins take up the difference, except on a
+# landscape page.
+page_width <- function(orientation = "portrait", study = the$study) {
+  switch(orientation, portrait = 6.5, landscape = if (trial_paper(study) == "letter") 9.2 else 9.9,
          stop2("orientation is 'portrait' or 'landscape'."))
 }
 
@@ -61,7 +76,7 @@ trial_ft <- function(x, type = c("grid", "form", "output"), widths = NULL,
   rule <- function(color, width) officer::fp_border(color = color, width = width)
 
   x <- flextable::border_remove(x)
-  x <- flextable::font(x, fontname = "Calibri", part = "all")
+  x <- flextable::font(x, fontname = trial_font(), part = "all")
   x <- flextable::fontsize(x, size = size, part = "all")
   x <- flextable::color(x, color = "#1F2937", part = "all")
   x <- flextable::valign(x, valign = if (type == "output") "center" else "top", part = "body")

@@ -2,7 +2,7 @@
 % Please edit documentation in R/study.R
 \name{example_study}
 \alias{example_study}
-\title{Path to the example study file}
+\title{Path to the study file of a finished example}
 \usage{
 example_study(
   design = c("parallel", "crossover", "dose_escalation", "single_arm")
@@ -16,8 +16,7 @@ example_study(
 A file path.
 }
 \description{
-A filled-in \code{study.yml} for a trial that does not exist, used in the examples
-and tests of this package.
+The filled-in \code{study.yml} of a trial that does not exist. With \code{create_trial(example = TRUE)} you get a copy of it together with the finished documents of that trial.
 }
 \examples{
 study <- read_study(example_study("crossover"))

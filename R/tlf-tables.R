@@ -531,7 +531,7 @@ finish_header <- function(ft) {
   pal <- trial_palette()
   k <- length(ft$col_keys)
   ft <- flextable::border(ft, border = officer::fp_border(width = 0), part = "header")
-  ft <- flextable::font(ft, fontname = "Calibri", part = "header")
+  ft <- flextable::font(ft, fontname = trial_font(), part = "header")
   ft <- flextable::bold(ft, part = "header")
   ft <- flextable::align(ft, align = "center", part = "header")
   ft <- flextable::align(ft, j = 1, align = "left", part = "header")

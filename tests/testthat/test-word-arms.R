@@ -11,7 +11,7 @@ more_arms <- function(study, labels) {
 
 test_that("a parallel trial with three arms renders", {
   can_render()
-  docs <- render_new(design = "parallel", example = TRUE, documents = "report", report = "tables",
+  docs <- render_new(design = "parallel", filled = TRUE, documents = "report", report = "tables",
                      edit = function(s) more_arms(s, c("High dose", "Low dose", "Vehicle")))
   text <- expect_sound_word(docs$Report)
   for (label in c("High dose", "Low dose")) expect_match(text, label)
@@ -24,7 +24,7 @@ test_that("a parallel trial with three arms renders", {
 
 test_that("a cross-over trial with three periods renders", {
   can_render()
-  docs <- render_new(design = "crossover", example = TRUE, documents = "report", report = "tables",
+  docs <- render_new(design = "crossover", filled = TRUE, documents = "report", report = "tables",
                      edit = function(s) {
                        s <- more_arms(s, c("High dose", "Low dose", "Vehicle"))
                        s$sequences <- c("A then B then C", "B then C then A", "C then A then B")

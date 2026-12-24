@@ -22,10 +22,23 @@ can_render <- function() {
   testthat::skip_if_not(rmarkdown::pandoc_available("2.19"), "pandoc 2.19 or later")
 }
 
+# A template with the study file of the finished example of its design, so that every
+# table has labels and numbers
+fill_study <- function(dir) {
+  file <- file.path(dir, "study.yml")
+  old <- yaml::read_yaml(file)
+  x <- read_lines(example_study(old$design))
+  x <- sub("^style: .*$", paste("style:", old$style), x)
+  title <- paste("title:", old$documents$report$title)
+  write_lines(sub("title: (Statistical|Clinical Study) Report", title, x), file)
+}
+
+# filled: use the study file of the finished example
 # edit: function that changes the content of the new study.yml
-render_new <- function(..., guidance = TRUE, edit = NULL, env = parent.frame()) {
+render_new <- function(..., filled = FALSE, guidance = TRUE, edit = NULL, env = parent.frame()) {
   dir <- withr::local_tempdir(.local_envir = env)
   suppressMessages(create_trial(dir, ...))
+  if (filled) fill_study(dir)
   if (!is.null(edit)) {
     file <- file.path(dir, "study.yml")
     yaml::write_yaml(edit(yaml::read_yaml(file)), file)

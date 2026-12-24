@@ -75,10 +75,10 @@ current_study <- function() {
   the$study
 }
 
-#' Path to the example study file
+#' Path to the study file of a finished example
 #'
-#' A filled-in `study.yml` for a trial that does not exist, used in the examples
-#' and tests of this package.
+#' The filled-in `study.yml` of a trial that does not exist. With `create_trial(example
+#' = TRUE)` you get a copy of it together with the finished documents of that trial.
 #'
 #' @param design `"parallel"`, `"crossover"`, `"dose_escalation"` or
 #'   `"single_arm"`.
@@ -89,7 +89,7 @@ current_study <- function() {
 #' study$title
 example_study <- function(design = c("parallel", "crossover", "dose_escalation", "single_arm")) {
   design <- match.arg(design)
-  pkg_file("examples", paste0("study-", design, ".yml"))
+  pkg_file("examples", design, "study.yml")
 }
 
 #' @export

@@ -1,6 +1,6 @@
 test_that("the analysis plan of a single-arm trial is sound", {
   can_render()
-  docs <- render_new(design = "single_arm", example = TRUE, documents = "sap", pk = TRUE)
+  docs <- render_new(design = "single_arm", filled = TRUE, documents = "sap", pk = TRUE)
   text <- expect_sound_word(docs$SAP)
   expect_no_match(text, single_arm_words)
   # The numbers of the design that follow from study.yml

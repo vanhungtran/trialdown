@@ -1,0 +1,610 @@
+---
+output:
+  trialdown::trial_docx:
+    document: report
+    study: study.yml
+bibliography: references.bib
+link-citations: true
+---
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "report")
+```
+
+```{r data, include=FALSE}
+# Simulated data, so that the report can be rendered before the real data exist.
+# Put the files of your analysis data sets into the folder data, next to this file,
+# and replace the line below by
+#   d <- read_trial_data("data")
+# vignette("report") lists the data sets, columns and codes. The note "Simulated
+# data" stays under every table as long as example_trial_data() is used.
+d <- example_trial_data(study)
+check_trial_data(d)
+
+adsl <- d$adsl
+enrolled <- subset(adsl, ENRLFL == "Y")
+fas <- subset(adsl, FASFL == "Y")
+
+# Treated participants per cohort and in all: the denominators of the safety tables
+N <- arm_n(subset(d$adtrt, TRTA != ""), "TRTA")
+
+# Treatment-emergent events, with the rules of the analysis plan for a missing
+# judgement. Events before the first dose are listed only.
+teae <- subset(d$adae, TRTEMFL == "Y")
+teae$AEREL[is.na(teae$AEREL)] <- "RELATED"
+teae$AETOXGR[is.na(teae$AETOXGR)] <- "3"
+
+# Columns of adsl that flag the analysis sets
+sets <- c(
+  "Full analysis set" = "FASFL", "Response-evaluable set" = "RESPFL"
+)
+```
+
+<!-- if: report == "csr" -->
+# Title page
+
+```{r cover}
+cover_page()
+```
+
+[Start and end of the trial: first participant in, last participant out.] [Name of the coordinating investigator.] [Person responsible for the report.] The trial was conducted in accordance with Good Clinical Practice, including the archiving of essential documents.
+
+\newpage
+
+# Synopsis
+
+```{r synopsis}
+synopsis_table()
+```
+
+[Results: disposition, efficacy, safety, each with numbers.] [Conclusion.]
+
+\newpage
+
+# Table of contents
+
+<!---BLOCK_TOC--->
+
+**Tables**
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+**Figures**
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# List of abbreviations and definition of terms
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Ethics
+
+## Independent ethics committee or institutional review board
+
+The protocol, `r document_version("protocol")`, and its amendments were reviewed by [committee]. The committees are listed in appendix 16.1.3.
+
+## Ethical conduct of the study
+
+The study was conducted in accordance with the ethical principles of the Declaration of Helsinki.
+
+## Patient information and consent
+
+[When and how consent was obtained.] The consent form is given in appendix 16.1.3.
+
+# Investigators and study administrative structure
+
+```{r contacts}
+contacts_table()
+```
+
+[Committees, laboratories and other organisations involved.] The investigators and their qualifications are listed in appendix 16.1.4.
+
+# Introduction
+
+[Place of this trial in the development of the product, reason for the trial, target population, main features. One page.]
+
+# Study objectives
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+# Investigational plan
+
+## Overall study design and plan
+
+`r study$design_text`. The protocol is given in appendix 16.1.1.
+
+```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+fig_schema()
+```
+
+## Discussion of the study design and choice of control
+
+[Why the trial had no control group, and the results with the present treatment from which the response rate of no interest was taken.]
+
+## Selection of study population
+
+### Inclusion criteria
+
+`r eligibility_list("inclusion")`
+
+### Exclusion criteria
+
+`r eligibility_list("exclusion")`
+
+### Removal of patients from therapy or assessment
+
+[Predefined reasons, and the follow-up of participants who stopped.]
+
+## Treatments
+
+```{r arms, tab.id="tbl-arms", tab.cap="Treatments"}
+arms_table()
+```
+
+[Batch numbers and expiry dates.] [How the cohort of a participant was decided.] [Selection and timing of doses, and changes of the dose.] [Who saw which results while the trial was running.] [Prior and concomitant therapy.] [Treatment compliance.]
+
+<!---BLOCK_LANDSCAPE_START--->
+
+## Efficacy and safety variables
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+schedule_table("schedule.csv")
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->
+
+## Data quality assurance
+
+[Monitoring, training, central laboratory, audits.]
+
+## Statistical methods and determination of sample size
+
+### Statistical and analytical plans
+
+The analyses followed the statistical analysis plan (SAP), `r document_version("sap")`, which is given in appendix 16.1.9.
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
+estimand_table()
+```
+
+### Determination of sample size
+
+`r sample_size_text()`
+
+## Changes in the conduct of the study or planned analyses {#changes}
+
+[Each change with its date and reason, and whether responses of the cohort were known at that time, or: none.]
+
+# Study patients
+
+<!-- end -->
+<!-- if: report == "tables" -->
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Signatures {.unnumbered}
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+# Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Introduction
+
+This report gives the results of trial `r study$id`. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`; differences are given in section \@ref(changes). The database was locked on [date].
+
+```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+fig_schema()
+```
+
+# Participants
+
+<!-- end -->
+## Disposition
+
+`r nrow(adsl)` participants were screened, `r nrow(enrolled)` were enrolled and `r nrow(fas)` were treated (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being enrolled and for the end of treatment. For each cohort the date and the result of the decision after stage 1.]
+
+```{r fig-flow, fig.cap="Participant flow", fig.height=fig_height(fig_flow(adsl, sets = sets))}
+fig_flow(adsl, sets = sets)
+```
+
+```{r disposition, tab.id="tbl-disposition", tab.cap="Disposition"}
+tlf_disposition(adsl)
+```
+
+## Protocol deviations
+
+```{r deviations, tab.id="tbl-deviations", tab.cap="Protocol deviations"}
+tlf_terms(d$addv, arm_n(enrolled, "TRT01P"), class = "DVCAT", term = "DVTERM",
+          arm = "TRTP", any = "Any deviation", events = TRUE)
+```
+
+[Deviations that concern the tumour assessments or the diagnosis of the cohort.]
+
+<!-- if: report == "csr" -->
+# Efficacy evaluation
+
+<!-- end -->
+## Data sets analysed
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+tlf_sets(adsl, sets)
+```
+
+## Demographic and baseline characteristics
+
+```{r baseline, tab.id="tbl-baseline", tab.cap="Demographic and baseline characteristics"}
+tlf_baseline(fas, arm = "TRT01A", vars = c(
+  "Age (years)" = "AGE", "Sex" = "SEX", "Race" = "RACE", "Weight (kg)" = "WEIGHTBL",
+  "Body mass index (kg/m²)" = "BMIBL", "ECOG performance status" = "ECOGBL",
+  "Previous systemic treatments" = "PRIORLN"
+))
+```
+
+[What is unusual about the participants of a cohort compared with those who would receive the treatment.]
+
+```{r history, tab.id="tbl-history", tab.cap="Medical history"}
+tlf_terms(d$admh, N, class = "MHBODSYS", term = "MHDECOD", any = "Any medical history")
+```
+
+```{r conmed, tab.id="tbl-conmed", tab.cap="Concomitant medication"}
+tlf_terms(d$adcm, N, class = "CMCLAS", term = "CMDECOD", any = "Any concomitant medication")
+```
+
+## Treatment compliance
+
+The dose taken in relation to the dose planned is given with the exposure (Table \@ref(tab:tbl-exposure)).
+
+<!-- if: report == "csr" -->
+## Efficacy results
+
+### Primary endpoint {#primary}
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Efficacy
+
+## Primary endpoint {#primary}
+
+<!-- end -->
+Table \@ref(tab:tbl-response) shows the best overall response and the response rate of each cohort. [For each cohort one sentence: responses and participants, the rate with its confidence interval, and whether the criterion is met.] If the response rate were `r stage_numbers()$p0` in all cohorts, at least one of them would meet the criterion with a probability of `r stage_numbers()$any`.
+
+```{r response, tab.id="tbl-response", tab.cap="Best overall response, response rate and disease control"}
+# A cohort that ended after stage 1 although a response was added later is named
+# in ended, for example ended = "Cohort 1"
+tlf_response(d$adrs, also = c("Disease control at week 16" = "DCRFL"))
+```
+
+```{r fig-waterfall, fig.cap="Best change in the sum of the diameters", fig.height=fig_height(fig_waterfall(d$adrs))}
+fig_waterfall(d$adrs)
+```
+
+<!-- if: report == "csr" -->
+### Sensitivity and supplementary analyses
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Sensitivity and supplementary analyses
+
+<!-- end -->
+```{r rates-data, include=FALSE}
+yes <- function(x) ifelse(x, "Y", "N")
+rates <- merge(d$adrs, adsl[c("USUBJID", "RESPFL")], by = "USUBJID")
+responder <- rates$AVALC %in% c("CR", "PR")
+# Without an adequate assessment, and not because of an early death
+unknown <- rates$AVALC == "NE" & rates$RESPFL == "N"
+rates$BESTCASE <- yes(responder | unknown)
+rates$EVALUABLE <- ifelse(rates$RESPFL == "Y", yes(responder), NA)
+```
+
+```{r rates, tab.id="tbl-rates", tab.cap="Response rate: sensitivity and supplementary analyses"}
+tlf_rates(rates, c("Not evaluable participants counted as responses" = "BESTCASE",
+                   "Response-evaluable set" = "EVALUABLE"))
+```
+
+[Responses that were not confirmed, responses after a new anticancer therapy, and the independent review: one column of Y and N for each.]
+
+<!-- if: report == "csr" -->
+### Secondary endpoints
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Secondary endpoints
+
+<!-- end -->
+The duration of response is given for cohorts with 6 or more responses.
+
+```{r dor, tab.id="tbl-dor", tab.cap="Duration of response"}
+tlf_survival(subset(d$adtte, PARAMCD == "DOR"), least = 6, followup = FALSE)
+```
+
+```{r swimmer-data, include=FALSE}
+responders <- d$adrs$USUBJID[d$adrs$AVALC %in% c("CR", "PR")]
+course <- subset(d$adex, USUBJID %in% responders)
+```
+
+```{r fig-swimmer, fig.cap="Course of the participants with a response", fig.height=fig_height(fig_swimmer(course, d$admark))}
+fig_swimmer(course, d$admark)
+```
+
+```{r pfs, tab.id="tbl-pfs", tab.cap="Progression-free survival"}
+tlf_survival(subset(d$adtte, PARAMCD == "PFS"), followup = FALSE)
+```
+
+```{r fig-pfs, fig.cap="Progression-free survival", fig.height=fig_height(fig_survival(subset(d$adtte, PARAMCD == "PFS")))}
+fig_survival(subset(d$adtte, PARAMCD == "PFS"), ylab = "Alive without progression (%)")
+```
+
+```{r os, tab.id="tbl-os", tab.cap="Overall survival"}
+tlf_survival(subset(d$adtte, PARAMCD == "OS"))
+```
+
+```{r fig-os, fig.cap="Overall survival", fig.height=fig_height(fig_survival(subset(d$adtte, PARAMCD == "OS")))}
+fig_survival(subset(d$adtte, PARAMCD == "OS"), ylab = "Alive (%)")
+```
+
+[One sentence for each endpoint. The cohorts are not compared with each other.]
+
+<!-- if: report == "csr" -->
+### Statistical and analytical issues
+
+[Adjustment for covariates, handling of dropouts and missing data, interim analyses, centres, multiplicity, subgroups: one heading per item, 11.4.2.1 to 11.4.2.8, where there is something to say.]
+
+### Efficacy conclusions
+
+[Conclusions, primary and secondary endpoints, without a repetition of all numbers.]
+
+<!-- end -->
+
+<!-- if: report == "csr" -->
+# Safety evaluation
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Safety
+
+<!-- end -->
+## Extent of exposure
+
+```{r exposure, tab.id="tbl-exposure", tab.cap="Exposure"}
+exposure <- d$adex
+exposure[c("NINTER", "NREDUC")] <- lapply(exposure[c("NINTER", "NREDUC")], cut, c(-Inf, 0, 1, Inf), c("None", "1", "2 or more"))
+tlf_baseline(exposure, arm = "TRTA", vars = c(
+  "Duration of treatment (months)" = "TRTDURM", "Dose intensity (mg per day)" = "AVGDOSE",
+  "Relative dose intensity (%)" = "RDI", "Interruptions of the dose" = "NINTER", "Reductions of the dose" = "NREDUC"
+))
+```
+
+## Adverse events
+
+The tables count events that began after the first dose. [Summary in a few sentences: how many participants had an event, an event of grade 3 or higher and a related event, and the most frequent events.]
+
+```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events"}
+tlf_ae_overview(teae, N, kinds = ae_kinds(grades = TRUE))
+```
+
+```{r ae-terms, tab.id="tbl-ae-terms", tab.cap="Adverse events by system organ class and preferred term"}
+tlf_ae_terms(teae, N, events = FALSE)
+```
+
+```{r ae-grade, tab.id="tbl-ae-grade", tab.cap="Adverse events by system organ class, preferred term and highest grade"}
+tlf_ae_terms(teae, N, severity = "AETOXGR", severity_levels = setNames(as.character(1:5), paste("Grade", 1:5)), events = FALSE)
+```
+
+```{r ae-related, tab.id="tbl-ae-related", tab.cap="Adverse events related to treatment"}
+tlf_ae_terms(subset(teae, AEREL == "RELATED"), N, any = "Any related adverse event", events = FALSE)
+```
+
+```{r ae-high, tab.id="tbl-ae-high", tab.cap="Adverse events of grade 3 or higher"}
+tlf_ae_terms(subset(teae, AETOXGR >= "3"), N, any = "Any adverse event of grade 3 or higher", events = FALSE)
+```
+
+<!-- if: report == "csr" -->
+## Deaths, other serious adverse events, and other significant adverse events
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Deaths and other serious adverse events
+
+<!-- end -->
+```{r deaths, tab.id="tbl-deaths", tab.cap="Deaths"}
+tlf_terms(subset(fas, DTHFL == "Y"), N, class = "LDDTHGR1", term = "DTHCAUS", arm = "TRT01A", any = "All deaths")
+```
+
+```{r sae, tab.id="tbl-sae", tab.cap="Serious adverse events and deaths"}
+tlf_listing(subset(d$adae, AESER == "Y" | AEOUT == "FATAL"), orientation = "portrait", c(
+  "Participant" = "USUBJID", "Cohort" = "TRTA", "Preferred term" = "AEDECOD",
+  "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Grade" = "AETOXGR", "Related" = "AEREL",
+  "Outcome" = "AEOUT"
+), empty = "No serious adverse event.")
+```
+
+[Narrative of each death and serious adverse event.]
+
+<!-- if: report == "csr" -->
+## Clinical laboratory evaluation
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Clinical laboratory
+
+<!-- end -->
+```{r lab, tab.id="tbl-lab", tab.cap="Laboratory values at baseline and at the last visit"}
+tlf_change(d$adlb)
+```
+
+```{r lab-shift, tab.id="tbl-lab-shift", tab.cap="Alanine aminotransferase: highest grade against the grade at baseline"}
+tlf_shift(subset(d$adlb, PARAMCD == "ALT" & WORSTFL == "Y"), base = "BTOXGR", post = "ATOXGR",
+          categories = setNames(as.character(0:4), paste("Grade", 0:4)), columns = "highest grade after baseline")
+```
+
+[Participants who meet the criteria of Hy's law, with all liver values and the judgement of each case, or: none.]
+
+<!-- if: report == "csr" -->
+## Vital signs, physical findings and other observations related to safety
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Vital signs
+
+<!-- end -->
+```{r vitals, tab.id="tbl-vitals", tab.cap="Vital signs"}
+tlf_change(d$advs)
+```
+
+```{r limits-data, include=FALSE}
+# Participants with a value outside the limits of the analysis plan after baseline
+after <- subset(d$advs, AVISIT != "Baseline")
+limit <- function(code, label, hit) {
+  z <- after[after$PARAMCD == code & hit(after$AVAL), c("USUBJID", "TRTA", "PARAM")]
+  cbind(z, LIMIT = rep(label, nrow(z)))
+}
+outside <- rbind(
+  limit("SYSBP", "Below 90 mmHg", function(x) x < 90), limit("SYSBP", "160 mmHg or more", function(x) x >= 160),
+  limit("DIABP", "Below 50 mmHg", function(x) x < 50), limit("DIABP", "100 mmHg or more", function(x) x >= 100),
+  limit("PULSE", "Below 50 beats per minute", function(x) x < 50),
+  limit("PULSE", "Above 120 beats per minute", function(x) x > 120)
+)
+```
+
+```{r limits, tab.id="tbl-limits", tab.cap="Vital signs outside the limits"}
+tlf_terms(outside, N, class = "PARAM", term = "LIMIT", any = "Any value outside the limits")
+```
+
+A limit that the table does not list was not passed by any participant. [Electrocardiogram and performance status.]
+
+<!-- if: report == "csr" -->
+## Safety conclusions
+
+[Overall judgement of safety, with attention to dose, deaths, serious events and special groups.]
+
+# Discussion and overall conclusions
+
+[Results in relation to the objectives, limits of the trial, and what they mean for participants like these.] [Conclusions.]
+
+# Tables, figures and graphs referred to but not included in the text
+
+[14.1 Demographic data; 14.2 Efficacy data; 14.3 Safety data.]
+
+# Reference list
+
+::: {#refs}
+:::
+
+# Appendices
+
+```{r appendix-list, tab.id="tbl-appendices", tab.cap="Appendices"}
+text_table(widths = c(1, 5.5), "
+Number | Content
+16.1.1 | Protocol and protocol amendments
+16.1.2 | Sample case report form
+16.1.3 | List of ethics committees; written information for patients and consent form
+16.1.4 | Investigators and other important participants
+16.1.5 | Signatures
+16.1.6 | Participants who received product from specific batches
+16.1.7 | Randomisation scheme and codes (not applicable: one treatment)
+16.1.8 | Audit certificates
+16.1.9 | Documentation of statistical methods, with the statistical analysis plan
+16.1.10 | Laboratory standardisation and quality assurance
+16.1.11 | Publications based on the study
+16.1.12 | Important publications referenced in the report
+16.2 | Patient data listings
+16.3 | Case report forms
+")
+```
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Changes to the planned analyses {#changes}
+
+[Each difference from the analysis plan, with the reason and whether responses of the cohort were known when it was decided, or: none.]
+
+# Software
+
+```{r software, results="asis"}
+# The packages used in this session, for the record
+info <- sessionInfo()
+used <- vapply(info$otherPkgs, function(p) paste(p$Package, p$Version), "")
+cat(info$R.version$version.string, " with the packages ", paste(sort(used), collapse = ", "), ".\n", sep = "")
+```
+<!-- end -->
+
+<!---BLOCK_LANDSCAPE_START--->
+
+<!-- if: report == "csr" -->
+# Patient data listings {.appendix}
+<!-- end -->
+<!-- if: report == "tables" -->
+# Listings {.appendix}
+<!-- end -->
+
+```{r listing-disc, tab.id="tbl-listing-disc", tab.cap="End of treatment and of the trial"}
+tlf_listing(subset(enrolled, !is.na(DCTREAS) | !is.na(DCSREAS)), sort_by = "USUBJID", c(
+  "Participant" = "USUBJID", "Centre" = "SITEID", "Cohort" = "TRT01P", "Stage" = "STAGE", sets,
+  "Reason for the end of treatment" = "DCTREAS", "Reason for leaving the trial" = "DCSREAS"
+), empty = "The treatment goes on in all participants.")
+```
+
+```{r times-data, include=FALSE}
+time_of <- function(code) {
+  z <- subset(d$adtte, PARAMCD == code)
+  z <- z[match(d$adrs$USUBJID, z$USUBJID), ]
+  paste0(fmt_num(z$AVAL, 1), ifelse(z$CNSR == 0, "", "+"))
+}
+times <- transform(d$adrs, PFS = time_of("PFS"), OS = time_of("OS"))
+```
+
+```{r listing-response, tab.id="tbl-listing-response", tab.cap="Best overall response and times to events (+: censored)"}
+tlf_listing(times, sort_by = c("TRT01A", "USUBJID"), orientation = "landscape", c(
+  "Participant" = "USUBJID", "Cohort" = "TRT01A", "Stage" = "STAGE", "Best overall response" = "AVALC",
+  "Best change (%)" = "PCHGBEST", "Progression-free survival (months)" = "PFS", "Overall survival (months)" = "OS"
+))
+```
+
+```{r listing-ae, tab.id="tbl-listing-ae", tab.cap="Adverse events"}
+tlf_listing(d$adae, sort_by = c("USUBJID", "ASTDY"), c(
+  "Participant" = "USUBJID", "Cohort" = "TRTA", "System organ class" = "AEBODSYS",
+  "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
+  "Grade" = "AETOXGR", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",
+  "Outcome" = "AEOUT"
+))
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->
