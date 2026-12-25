@@ -1,13 +1,15 @@
 Activity,Screening,Day 1,Week 4,Week 8,Week 12,Follow-up
 Visit number,1,2,3,4,5,6
+Study day,-14 to -8,1,29,57,85,113
 Eligibility and consent,,,,,,
 Informed consent,X,,,,,
 Inclusion and exclusion criteria,X,X,,,,
 Demographic data and medical history,X,,,,,
+Affected body surface area,X,X,,,,
 Prior and concomitant medication,X,X,X,X,X,X
 Randomisation,,X,,,,
 Treatment,,,,,,
-Dispensing of investigational product,,X,X,X,,
+Dispensing of study cream and emollient,,X,X,X,,
 Return and weighing of the tubes,,,X,X,X,
 Efficacy,,,,,,
 EASI,X,X,X,X,X,
@@ -17,4 +19,4 @@ Physical examination,X,,,,X,
 Vital signs,X,X,X,X,X,X
 Clinical laboratory,X,,X,,X,
 Pregnancy test (if applicable),X,X,,,X,
-Adverse events,,X,X,X,X,X
+Adverse events,X,X,X,X,X,X
