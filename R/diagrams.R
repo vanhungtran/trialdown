@@ -206,7 +206,9 @@ schema_parallel <- function(study) {
   e <- c(1.15, 1.5, 1.84, 2.05, 2.3, 4.9, 5.1, 5.3, 6.4) * diagram_width() / 6.4
   wide <- e[6] - e[5]
   dose <- vapply(study$arms, function(a) as.character(a$dose %||% ""), "")
-  label <- paste0(fit(dose, wide), if (!is.na(per_arm) && per_arm == round(per_arm)) paste0("\nn = ", per_arm))
+  size <- c(if (is_cluster(study) && isTRUE(n$clusters > 0)) paste(n$clusters, "clusters"),
+            if (!is.na(per_arm) && per_arm == round(per_arm)) paste("n =", per_arm))
+  label <- paste0(fit(dose, wide), if (length(size)) paste0("\n", paste(size, collapse = ", ")))
   label <- sub("^\n", "", label)
   head <- fit(arms, wide, TRUE)
   h <- box_height(head, label)
@@ -220,7 +222,7 @@ schema_parallel <- function(study) {
   mid <- mean(range(y))
   arrows <- rbind(line(e[1], mid, e[2], mid), split_lines(e[3:5], y), join_lines(e[6:8], y))
   text <- head_text(mean(e[5:6]), wrap(treatment_head(study), wide + 1, bold = TRUE), y, h)
-  diagram(boxes, arrows, text, notes = "R: randomisation.")
+  diagram(boxes, arrows, text, notes = if (is_cluster(study)) "R: randomisation of the clusters." else "R: randomisation.")
 }
 
 schema_crossover <- function(study) {
@@ -306,7 +308,8 @@ schema_single <- function(study) {
     diagram_width() / 6.4
   wide <- (if (two) e[4] else e[6]) - e[3]
   head <- fit(arms, wide, TRUE)
-  label <- if (two) paste("n =", num(d$n1)) else ""
+  each <- if (is.null(n)) NA else n$planned / k
+  label <- if (two) paste("n =", num(d$n1)) else if (!is.na(each) && each == round(each)) paste("n =", each) else ""
   h <- box_height(head, label)
   y <- row_centres(k, h)
   boxes <- rbind(
@@ -333,7 +336,8 @@ schema_single <- function(study) {
 #' CONSORT 2025 asks for in items 22a and 22b: how many were assessed, randomised and
 #' treated, how many did not receive the treatment or discontinued and why, and how many
 #' are in each analysis set. Without data it shows the shell with `XX` for each
-#' number. In a single-arm trial participants are enrolled, not randomised.
+#' number. In a single-arm trial participants are enrolled, not randomised. If clusters
+#' are randomised, their number is given for the allocation and for the first analysis set.
 #'
 #' @param adsl Data frame with one row per participant, or `NULL`.
 #' @param arm Column with the arm (or the sequence, in a cross-over trial). It is
@@ -346,6 +350,8 @@ schema_single <- function(study) {
 #'   participants who completed the trial.
 #' @param sets Named character vector: columns that flag the analysis sets, with
 #'   the labels to print as names.
+#' @param cluster Column with the cluster of a participant, in a trial that randomises
+#'   clusters.
 #' @inheritParams cover_page
 #' @return A ggplot. [fig_height()] gives the height that suits it.
 #' @export
@@ -356,13 +362,13 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
                      failure = "SFREAS", discontinued = "DCSREAS",
                      sets = c("Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL",
                               "Safety set" = "SAFFL"),
-                     study = current_study()) {
+                     cluster = if (is_cluster(study)) "CLUSTID", study = current_study()) {
   shell <- is.null(adsl)
   if (shell) {
     groups <- if (identical(study$design, "crossover")) unlist(study$sequences) else NULL
     groups <- groups %||% arm_labels(study)
   } else {
-    need(adsl, c(arm, randomised))
+    need(adsl, c(arm, randomised, cluster))
     flag <- adsl[[randomised]] %in% "Y"
     found <- unique(as.character(adsl[[arm]][flag]))
     known <- c(arm_labels(study), unlist(study$sequences))
@@ -397,11 +403,14 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
     rows <- if (!shell) flag & as.character(adsl[[arm]]) %in% g
     disc <- if (has(discontinued)) adsl[[discontinued]][rows]
     not_treated <- if (has(treated)) sum(rows) - yes(rows, treated) else 0
+    clusters <- function(rows, label) if (!is.null(cluster)) count(label, if (!shell) length(unique(adsl[[cluster]][rows])))
     list(
-      allocated = c(count(g, sum(rows)), count("Received treatment", yes(rows, treated)),
+      allocated = c(count(g, sum(rows)), clusters(rows, "Clusters"), count("Received treatment", yes(rows, treated)),
                     if (shell || not_treated > 0) count("Did not receive treatment", not_treated)),
       stopped = c(count("Discontinued", if (has(discontinued)) sum(!is.na(disc) & nzchar(as.character(disc))) else "XX"), reasons(disc)),
-      analysed = count(names(sets), vapply(sets, function(s) as.character(yes(rows, s)), ""))
+      analysed = c(count(names(sets), vapply(sets, function(s) as.character(yes(rows, s)), "")),
+                   if (shell || has(sets[[1]])) clusters(if (!shell) rows & adsl[[sets[[1]]]] %in% "Y",
+                                                         paste("Clusters in the", in_text(names(sets)[1]))))
     )
   })
   label <- lapply(c("allocated", "stopped", "analysed"), function(f) vapply(per, function(p) as_label(p[[f]], col_w), ""))

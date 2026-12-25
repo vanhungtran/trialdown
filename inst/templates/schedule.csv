@@ -1,4 +1,4 @@
-# if: design == "parallel"
+# if: design == "parallel" || goal
 Activity,Screening,Day 1,Week 4,Week 8,Week 12,Follow-up
 Visit number,1,2,3,4,5,6
 Eligibility and consent,,,,,,
@@ -6,10 +6,20 @@ Informed consent,X,,,,,
 Inclusion and exclusion criteria,X,X,,,,
 Demographic data and medical history,X,,,,,
 Prior and concomitant medication,X,X,X,X,X,X
+# if: comparative && !cluster
 Randomisation,,X,,,,
+# end
 Treatment,,,,,,
+# if: product == "drug"
 Dispensing of investigational product,,X,X,X,,
 Return and count of investigational product,,,X,X,X,
+# end
+# if: product == "device"
+Training in the use of the device,,X,,,,
+Dispensing of the device,,X,,,,
+Check of the record of use,,,X,X,X,
+Return of the device,,,,,X,
+# end
 Efficacy,,,,,,
 Primary endpoint,,X,X,X,X,
 [Secondary endpoint],,X,,,X,
@@ -30,7 +40,12 @@ Demographic data and medical history,X,,,,,,
 Prior and concomitant medication,X,X,X,X,X,X,X
 Randomisation to a sequence,,X,,,,,
 Treatment,,,,,,,
+# if: product == "drug"
 Administration of investigational product,,,X,,,X,
+# end
+# if: product == "device"
+Use of the device,,,X,,,X,
+# end
 Efficacy,,,,,,,
 Primary endpoint,,X,X,,X,X,
 [Secondary endpoint],,X,X,,X,X,
@@ -51,7 +66,12 @@ Prior and concomitant medication,X,X,X,X,X,X,X
 Admission,,X,,,,,
 Randomisation,,,X,,,,
 Treatment,,,,,,,
+# if: product == "drug"
 Administration of investigational product,,,X,,,,
+# end
+# if: product == "device"
+Use of the device,,,X,,,,
+# end
 Pharmacokinetics,,,,,,,
 Blood samples,,,X,X,X,,
 Safety,,,,,,,
@@ -63,7 +83,7 @@ Pregnancy test (if applicable),X,X,,,,,X
 Adverse events,,X,X,X,X,X,X
 Discharge,,,,,X,,
 # end
-# if: design == "single_arm"
+# if: tumour
 Activity,Screening,Cycle 1 day 1,Cycle 1 day 15,Later cycles day 1,Tumour assessment,End of treatment,30 days after the last dose,Survival follow-up
 Time window,[Days -28 to -1],Day 1,[1 day],[3 days],[Every 8 weeks],[7 days],[7 days],[Every 12 weeks]
 Eligibility and consent,,,,,,,,

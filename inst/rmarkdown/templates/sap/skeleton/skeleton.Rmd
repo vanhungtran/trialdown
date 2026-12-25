@@ -124,7 +124,7 @@ arms_table()
 ```
 
 ::: guidance
-State the comparison: superiority, non-inferiority with its margin, or equivalence with its limits (ICH E9 3.3, Gamble 2017 item 12), and the allocation ratio. The labels in the figure come from `schema`, `arms` and `sequences` in `study.yml` (ICH E3 9.1).
+State the allocation ratio and that the comparison is one of superiority (ICH E9 3.3, Gamble 2017 item 12). The labels in the figure come from `schema`, `arms` and `sequences` in `study.yml` (ICH E3 9.1). A template for a non-inferiority trial comes with `comparison = "noninferiority"` in `create_trial()`.
 :::
 
 ## Study population
@@ -182,7 +182,8 @@ The full analysis set follows the intention-to-treat principle as closely as pos
 
 ## Protocol deviations
 
-A deviation is important if it can affect the rights, safety or well-being of a participant or the reliability of the results. Deviations are classified before the database lock without knowledge of the treatment.
+A deviation is important if it can affect the rights, safety or well-being of a participant or the reliability of the results.
+Deviations are classified before the database lock without knowledge of the treatment.
 [Deviations that exclude a participant from the per-protocol set.]
 
 ## Baseline, study days and visits
@@ -197,7 +198,8 @@ For a participant who was randomised and never treated, the day of randomisation
 
 ## Covariates and subgroups {#covariates}
 
-The primary model contains the covariates named in section \@ref(primary). They were chosen because they are expected to be related to the outcome or were used to stratify the randomisation. Baseline differences between the arms are not tested, and no covariate is added because of a difference seen in the data.
+The primary model contains the covariates named in section \@ref(primary). They were chosen because they are expected to be related to the outcome or were used to stratify the randomisation.
+Baseline differences between the arms are not tested, and no covariate is added because of a difference seen in the data.
 
 [Subgroups, with their definitions, and why they are of interest.]
 In each subgroup the treatment difference is estimated with its confidence interval by the primary model without centre, because a centre may have few participants of a subgroup.
@@ -309,18 +311,21 @@ The change from baseline at [the primary time point] is compared between treatme
 ::: guidance
 This analysis uses the values recorded at the primary time point and nothing else. That is enough if there is one visit after baseline, or if not more than about 5% of the values are missing. With more missing values, or if values are set to missing after an event that shows a poor response, such as rescue medication, the difference can be biased and the test loses power. Then impute the missing values from all visits and analyse each completed data set with the same model. The finished example does so: `create_trial("example", design = "parallel", example = TRUE)` writes its text and, in `statistics.R`, its functions. The EMA guideline on missing data does not recommend complete cases as the primary analysis of a confirmatory trial (EMA/CPMP/EWP/1776/99 Rev. 1, section 6.2).
 
-Other alternatives, to be chosen here and not after the data are seen. Repeated visits: a mixed model for repeated measures with treatment, visit, their interaction, baseline and baseline by visit, an unstructured covariance matrix and Kenward-Roger degrees of freedom (package mmrm; nlme does not calculate them). Binary endpoint: logistic regression with the same covariates, and the difference in proportions with its confidence interval. Time to event: Cox model stratified by the stratification factors, with Kaplan-Meier curves; check proportional hazards. Counts: negative binomial regression with the time observed as offset (Gamble 2017 items 27a to 27d).
+Other alternatives, to be chosen here and not after the data are seen. Repeated visits: a mixed model for repeated measures with treatment, visit, their interaction, baseline and baseline by visit, an unstructured covariance matrix and Kenward-Roger degrees of freedom (package mmrm; nlme does not calculate them). Counts: negative binomial regression with the time observed as offset (Gamble 2017 items 27a to 27d). Templates for a binary endpoint and for the time to an event come with `endpoint` in `create_trial()`.
 :::
 
 ### Checks of the model
 
-Residuals are plotted against fitted values and against normal quantiles. If the residuals show strong skewness or unequal variances, [the analysis is repeated with log-transformed values, or with an analysis of ranks]. The primary analysis stays the one stated above; the repeated analysis is reported next to it.
+Residuals are plotted against fitted values and against normal quantiles. If the residuals show strong skewness or unequal variances,
+[the analysis is repeated with log-transformed values, or with an analysis of ranks].
+The primary analysis stays the one stated above; the repeated analysis is reported next to it.
 
 ### Sensitivity analyses {#sensitivity}
 
 Sensitivity analyses address the same estimand under other assumptions about missing values.
 
-1. Tipping point. Missing values are imputed under missing at random with [number, for example 50] imputations from the primary model, and the results are combined by Rubin's rules [@rubin1987] with the degrees of freedom of Barnard and Rubin [@barnard1999]. The imputed values of the test product are then made worse in steps of [size]. The step at which the confidence interval first includes zero is reported and judged for plausibility.
+1. Tipping point. Missing values are imputed under missing at random with [number, for example 50] imputations from the primary model, and the results are combined by Rubin's rules [@rubin1987] with the degrees of freedom of Barnard and Rubin [@barnard1999]. The imputed values of the test product are then made worse in steps of [size].
+The step at which the confidence interval first includes zero is reported and judged for plausibility.
 2. [Copy reference: values that are missing after a participant stopped the test product are imputed as if the participant had been in the control arm from the start.]
 
 ::: guidance
@@ -337,7 +342,8 @@ A sensitivity analysis varies the assumptions for one estimand (ICH E9(R1) A.5.2
 
 ## Secondary endpoints {#secondary}
 
-[For each secondary endpoint: the variable, the model or method, the effect measure with its confidence interval, and whether the test is confirmatory or descriptive, see section \@ref(multiplicity).] Continuous endpoints are analysed like the primary endpoint.
+[For each secondary endpoint: the variable, the model or method, the effect measure with its confidence interval, and whether the test is confirmatory or descriptive, see section \@ref(multiplicity).]
+Continuous endpoints are analysed like the primary endpoint.
 
 ::: guidance
 If a binary endpoint counts a participant without a value as having no response, this is an assumption about missing values and not part of the estimand. It needs a sensitivity analysis, for example with imputed values (ICH E9(R1) A.5.2).
@@ -427,7 +433,8 @@ ICH E9 5.8. Gamble 2017 item 32 asks for references to the data management plan,
 
 # Changes to the protocol or to this plan {#changes}
 
-[Each difference between this plan and the statistical section of the protocol, with the reason, or: none.] Changes after the first signed version are listed in the version history. Changes made after the data were unblinded are marked as such in the report.
+[Each difference between this plan and the statistical section of the protocol, with the reason, or: none.] Changes after the first signed version are listed in the version history.
+Changes made after the data were unblinded are marked as such in the report.
 
 ::: guidance
 ICH E3 9.8; CONSORT 2025 item 10; Gamble 2017 item 4.
@@ -473,7 +480,7 @@ Table 14.3.4 | Laboratory values: change from baseline, and shifts | Safety set
 Table 14.3.5 | Vital signs | Safety set
 Figure 14.1.1 | Participant flow | Screened set
 Figure 14.2.1 | Primary endpoint over time | FAS
-Figure 14.2.2 | Treatment difference: all analyses and subgroups | FAS, PPS
+Figure 14.2.2 | Treatment effect: all analyses and subgroups | FAS, PPS
 Figure 14.2.3 | Checks of the primary model | FAS
 Figure 14.2.4 | Treatment difference by centre | FAS
 Listing 16.2.1 | Discontinued participants | Randomised
@@ -516,8 +523,9 @@ tlf_terms(any = "Any concomitant medication", shell_labels = c("ATC class", "Sub
 ```
 
 ```{r shell-primary, tab.id="tbl-shell-primary", tab.cap="Shell: primary analysis of the primary endpoint"}
-tlf_effect(notes = c("Analysis of covariance with treatment, [centre] and baseline value.",
-                     if (length(study$arms) > 2) "Adjustment for the number of comparisons: see the section on multiplicity."))
+model <- "Analysis of covariance with treatment, [centre] and baseline value."
+notes <- c(model, if (length(study$arms) > 2) "Adjustment for the number of comparisons: see the section on multiplicity.")
+tlf_effect(notes = notes)
 ```
 
 ```{r shell-values, tab.id="tbl-shell-values", tab.cap="Shell: values of the primary endpoint used in the primary analysis"}
@@ -585,7 +593,7 @@ tlf_listing(NULL, c(
 fig_flow(sets = sets)
 ```
 
-```{r fig-shell-profile, fig.cap="Shell: primary endpoint over time", fig.height=3.4}
+```{r fig-shell-profile, fig.cap="Shell: primary endpoint over time"}
 fig_profile(visits = c("Baseline", "Visit 2", "Visit 3"), ylab = "Mean change from baseline")
 ```
 
@@ -593,6 +601,6 @@ fig_profile(visits = c("Baseline", "Visit 2", "Visit 3"), ylab = "Mean change fr
 analyses <- c("Primary analysis", "Sensitivity analysis", "Per-protocol set", "Subgroup 1", "Subgroup 2")
 ```
 
-```{r fig-shell-forest, fig.cap="Shell: treatment difference in the planned analyses"}
+```{r fig-shell-forest, fig.cap="Shell: treatment effect in the planned analyses"}
 fig_forest(shell_labels = analyses)
 ```

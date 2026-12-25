@@ -69,9 +69,9 @@ as_arm <- function(x, study = current_study()) {
 #' @param data Data frame with the participants of the analysis set.
 #' @param arm,id Names of the columns with the arm and the participant.
 #' @param total Add the number of all participants, as `Total`? The event tables
-#'   then have a column for it. By default only in a single-arm trial, where all
-#'   cohorts receive the same treatment. It is not possible if a participant is in
-#'   several arms.
+#'   then have a column for it. By default only in a single-arm trial with several
+#'   cohorts, which all receive the same treatment. It is not possible if a participant
+#'   is in several arms.
 #' @inheritParams cover_page
 #' @return A named integer vector in the order of `arms:` in `study.yml`.
 #' @export
@@ -79,7 +79,7 @@ as_arm <- function(x, study = current_study()) {
 #' study <- read_study(example_study())
 #' d <- example_trial_data(study)
 #' arm_n(d$adsl, "TRT01A")
-arm_n <- function(data, arm = "TRT01A", id = "USUBJID", total = is_single(study),
+arm_n <- function(data, arm = "TRT01A", id = "USUBJID", total = has_total(study),
                   study = current_study()) {
   need(data, c(arm, id))
   a <- as_arm(data[[arm]], study)

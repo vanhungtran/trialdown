@@ -357,7 +357,7 @@ eligibility_list <- function(which = c("inclusion", "exclusion"), study = curren
 arms_table <- function(study = current_study()) {
   arms <- study$arms %||% list(list(label = "[arm]"))
   col <- function(f) vapply(arms, function(a) as.character(a[[f]] %||% ""), "")
-  if (is_single(study)) {
+  if (is_tumour(study)) {
     x <- data.frame(Cohort = arm_labels(study), Participants = col("population"),
                     Treatment = vapply(arms, function(a) paste(c(a$product, a$dose, a$route), collapse = "\n"), ""))
     return(flextable::merge_v(trial_ft(x, "grid", widths = c(1.4, 3, 2.1)), j = "Treatment"))

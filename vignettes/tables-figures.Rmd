@@ -203,7 +203,7 @@ In `sap.Rmd` and `report.Rmd` a table gets its number and caption from the optio
 tlf_ae_overview(teae, N)
 ```
 
-```{r fig-profile, fig.cap="Mean change from baseline", fig.height=3.4}`r ''`
+```{r fig-profile, fig.cap="Mean change from baseline"}`r ''`
 fig_profile(subset(d$adeff, AVISIT != "Baseline"))
 ```
 
@@ -211,7 +211,7 @@ Table \@ref(tab:tbl-ae-overview) counts the participants with an event, and
 Figure \@ref(fig:fig-profile) shows the course of the primary endpoint.
 ````
 
-`fig_height()` gives the height of figures that grow with the number of arms, rows or participants, as in `fig.height=fig_height(fig_flow(adsl))`. Wide tables stand between the lines `<!---BLOCK_LANDSCAPE_START--->` and `<!---BLOCK_LANDSCAPE_STOP--->`, with `orientation = "landscape"`.
+A figure of the package gets the height that suits its content; `fig.height` in the chunk sets another one. Wide tables stand between the lines `<!---BLOCK_LANDSCAPE_START--->` and `<!---BLOCK_LANDSCAPE_STOP--->`, with `orientation = "landscape"`.
 
 ## Colours
 

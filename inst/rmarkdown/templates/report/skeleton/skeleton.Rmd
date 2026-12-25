@@ -183,7 +183,7 @@ tlf_baseline(eff, vars = c("Primary endpoint" = "STATUS"), arm = "TRTP", total =
              levels = list(STATUS = value_status), notes = "Number of participants (% of N).")
 ```
 
-```{r fig-residuals, fig.cap="Checks of the primary model", fig.height=2.9}
+```{r fig-residuals, fig.cap="Checks of the primary model"}
 fig_residuals(fit)
 ```
 
@@ -191,8 +191,8 @@ fig_residuals(fit)
 tlf_visits(d$adeff)
 ```
 
-```{r fig-profile, fig.cap="Primary endpoint: mean change from baseline", fig.height=3.4}
-fig_profile(subset(d$adeff, AVISIT != "Baseline"), ylab = "Mean change from baseline")
+```{r fig-profile, fig.cap="Primary endpoint: mean change from baseline"}
+fig_profile(subset(d$adeff, AVISIT != "Baseline"), ylab = "Mean change from baseline", n = TRUE)
 ```
 
 ## Sensitivity and supplementary analyses

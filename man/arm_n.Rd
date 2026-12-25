@@ -8,7 +8,7 @@ arm_n(
   data,
   arm = "TRT01A",
   id = "USUBJID",
-  total = is_single(study),
+  total = has_total(study),
   study = current_study()
 )
 }
@@ -18,9 +18,9 @@ arm_n(
 \item{arm, id}{Names of the columns with the arm and the participant.}
 
 \item{total}{Add the number of all participants, as \code{Total}? The event tables
-then have a column for it. By default only in a single-arm trial, where all
-cohorts receive the same treatment. It is not possible if a participant is in
-several arms.}
+then have a column for it. By default only in a single-arm trial with several
+cohorts, which all receive the same treatment. It is not possible if a participant
+is in several arms.}
 
 \item{study}{The study to use.}
 }

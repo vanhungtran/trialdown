@@ -63,7 +63,107 @@
   pages   = {1--17},
   doi     = {10.1093/biostatistics/kxp046}
 }
-# if: design == "single_arm"
+# if: endpoint == "time_to_event" || tumour
+@article{kaplan1958,
+  author  = {Kaplan, E. L. and Meier, Paul},
+  title   = {Nonparametric estimation from incomplete observations},
+  journal = {Journal of the American Statistical Association},
+  year    = {1958},
+  volume  = {53},
+  number  = {282},
+  pages   = {457--481},
+  doi     = {10.1080/01621459.1958.10501452}
+}
+@article{brookmeyer1982,
+  author  = {Brookmeyer, Ron and Crowley, John},
+  title   = {A confidence interval for the median survival time},
+  journal = {Biometrics},
+  year    = {1982},
+  volume  = {38},
+  number  = {1},
+  pages   = {29--41},
+  doi     = {10.2307/2530286}
+}
+# end
+# if: goal || tumour
+@article{clopper1934,
+  author  = {Clopper, C. J. and Pearson, E. S.},
+  title   = {The use of confidence or fiducial limits illustrated in the case of the binomial},
+  journal = {Biometrika},
+  year    = {1934},
+  volume  = {26},
+  number  = {4},
+  pages   = {404--413},
+  doi     = {10.1093/biomet/26.4.404}
+}
+# end
+# if: endpoint == "time_to_event"
+@article{grambsch1994,
+  author  = {Grambsch, Patricia M. and Therneau, Terry M.},
+  title   = {Proportional hazards tests and diagnostics based on weighted residuals},
+  journal = {Biometrika},
+  year    = {1994},
+  volume  = {81},
+  number  = {3},
+  pages   = {515--526},
+  doi     = {10.1093/biomet/81.3.515}
+}
+@article{royston2013,
+  author  = {Royston, Patrick and Parmar, Mahesh K. B.},
+  title   = {Restricted mean survival time: an alternative to the hazard ratio for the design and analysis of randomized trials with a time-to-event outcome},
+  journal = {BMC Medical Research Methodology},
+  year    = {2013},
+  volume  = {13},
+  pages   = {152},
+  doi     = {10.1186/1471-2288-13-152}
+}
+# end
+# if: endpoint == "binary" && design == "parallel" && !cluster
+@article{ye2023,
+  author  = {Ye, Ting and Bannick, Marlena and Yi, Yanyao and Shao, Jun},
+  title   = {Robust variance estimation for covariate-adjusted unconditional treatment effect in randomized clinical trials with binary outcomes},
+  journal = {Statistical Theory and Related Fields},
+  year    = {2023},
+  volume  = {7},
+  number  = {2},
+  pages   = {159--163},
+  doi     = {10.1080/24754269.2023.2205802}
+}
+# end
+# if: cluster
+@article{campbell2012,
+  author  = {Campbell, Marion K. and Piaggio, Gilda and Elbourne, Diana R. and Altman, Douglas G. and {CONSORT Group}},
+  title   = {Consort 2010 statement: extension to cluster randomised trials},
+  journal = {BMJ},
+  year    = {2012},
+  volume  = {345},
+  pages   = {e5661},
+  doi     = {10.1136/bmj.e5661}
+}
+@article{kahan2023,
+  author  = {Kahan, Brennan C. and Li, Fan and Copas, Andrew J. and Harhay, Michael O.},
+  title   = {Estimands in cluster-randomized trials: choosing analyses that answer the right question},
+  journal = {International Journal of Epidemiology},
+  year    = {2023},
+  volume  = {52},
+  number  = {1},
+  pages   = {107--118},
+  doi     = {10.1093/ije/dyac131}
+}
+# end
+# if: noninferiority
+@article{piaggio2012,
+  author  = {Piaggio, Gilda and Elbourne, Diana R. and Pocock, Stuart J. and Evans, Stephen J. W. and Altman, Douglas G. and {CONSORT Group}},
+  title   = {Reporting of noninferiority and equivalence randomized trials: extension of the {CONSORT} 2010 statement},
+  journal = {JAMA},
+  year    = {2012},
+  volume  = {308},
+  number  = {24},
+  pages   = {2594--2604},
+  doi     = {10.1001/jama.2012.87802}
+}
+# end
+# if: tumour
 @article{eisenhauer2009,
   author  = {Eisenhauer, E. A. and Therasse, P. and Bogaerts, J. and Schwartz, L. H. and Sargent, D. and Ford, R. and others},
   title   = {New response evaluation criteria in solid tumours: revised {RECIST} guideline (version 1.1)},
@@ -103,36 +203,6 @@
   number  = {6},
   pages   = {881--896},
   doi     = {10.1002/sim.1653}
-}
-@article{clopper1934,
-  author  = {Clopper, C. J. and Pearson, E. S.},
-  title   = {The use of confidence or fiducial limits illustrated in the case of the binomial},
-  journal = {Biometrika},
-  year    = {1934},
-  volume  = {26},
-  number  = {4},
-  pages   = {404--413},
-  doi     = {10.1093/biomet/26.4.404}
-}
-@article{kaplan1958,
-  author  = {Kaplan, E. L. and Meier, Paul},
-  title   = {Nonparametric estimation from incomplete observations},
-  journal = {Journal of the American Statistical Association},
-  year    = {1958},
-  volume  = {53},
-  number  = {282},
-  pages   = {457--481},
-  doi     = {10.1080/01621459.1958.10501452}
-}
-@article{brookmeyer1982,
-  author  = {Brookmeyer, Ron and Crowley, John},
-  title   = {A confidence interval for the median survival time},
-  journal = {Biometrics},
-  year    = {1982},
-  volume  = {38},
-  number  = {1},
-  pages   = {29--41},
-  doi     = {10.2307/2530286}
 }
 @article{schemper1996,
   author  = {Schemper, Michael and Smith, Terry L.},

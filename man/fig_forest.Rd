@@ -36,8 +36,9 @@ estimate and the limits of its confidence interval.}
 \item{ratio}{Are the estimates ratios? The axis is then logarithmic with the
 reference line at 1 instead of 0.}
 
-\item{margin}{Position of a second reference line, for example a
-non-inferiority margin.}
+\item{margin}{Position of a second reference line, for example a margin of
+non-inferiority. A shell has an invented scale, so it shows on which side the margin
+lies. With \code{NA}, for a margin that is still open, only a shell has the line.}
 
 \item{xlab}{Axis title.}
 

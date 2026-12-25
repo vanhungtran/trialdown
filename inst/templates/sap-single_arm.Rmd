@@ -947,7 +947,7 @@ fig_survival(ylab = "Alive without progression (%)")
 ```
 <!-- if: pk -->
 
-```{r fig-shell-pk, fig.cap="Shell: individual concentration profiles", fig.height=3.6}
+```{r fig-shell-pk, fig.cap="Shell: individual concentration profiles"}
 fig_individual(xlab = "Hours after the dose", ylab = "Concentration ([unit])", centre = "none", log = TRUE)
 ```
 <!-- end -->

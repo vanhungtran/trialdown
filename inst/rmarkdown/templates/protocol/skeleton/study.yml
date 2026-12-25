@@ -9,8 +9,13 @@ short_title: "[Short title]"
 phase: "[Phase]"
 design: parallel              # parallel, crossover, dose_escalation or single_arm
 design_text: "[Randomised, double-blind, placebo-controlled, parallel-group trial]"
+primary_endpoint: continuous  # continuous, binary or time_to_event
+comparison: superiority       # superiority or noninferiority
 product_type: drug            # drug or device
 style: navy                   # colours: navy, teal or grey
+# More settings of the page, see ?trial_docx: font: Arial, paper: letter (A4 if left out),
+# logo: logo.png for the cover, page_mark: and confidentiality: for the text on the pages
+# and on the cover, word_template: for a Word file with your own styles.
 indication: "[Indication]"
 # not printed in the analysis plan: centres, planned_period, duration
 centres: "[Number of centres and countries]"
@@ -107,7 +112,7 @@ exclusion:                    # not printed in the analysis plan
   - "[Condition or treatment that would affect the endpoints]"
   - "[Pregnancy or breast-feeding]"
 
-# type: continuous, binary or none. See ?sample_size.
+# type: continuous, binary, time_to_event or none. See ?sample_size.
 sample_size:
   type: continuous
   delta: "[difference to detect]"

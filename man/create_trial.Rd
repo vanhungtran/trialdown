@@ -11,9 +11,12 @@ create_trial(
   documents = c("protocol", "sap", "report"),
   report = if (example) "csr" else "tables",
   pk = design == "dose_escalation",
-  multicentre = design \%in\% c("parallel", "single_arm"),
+  multicentre = design \%in\% c("parallel", "single_arm") && !cluster,
   style = c("navy", "teal", "grey"),
-  example = FALSE
+  example = FALSE,
+  endpoint = NULL,
+  comparison = c("superiority", "noninferiority"),
+  cluster = FALSE
 )
 }
 \arguments{
@@ -21,9 +24,7 @@ create_trial(
 overwritten.}
 
 \item{design}{\code{"parallel"}, \code{"crossover"}, \code{"dose_escalation"} (single and
-multiple ascending doses) or \code{"single_arm"} (one treatment without a control,
-in one or more cohorts, each with two stages and a tumour response as primary
-endpoint; for drugs only).}
+multiple ascending doses) or \code{"single_arm"} (one treatment without a control).}
 
 \item{product}{\code{"drug"} or \code{"device"}. A device changes the safety
 definitions, the identifiers and the title of the protocol.}
@@ -42,8 +43,17 @@ escalation.}
 \item{style}{Colours: \code{"navy"}, \code{"teal"} or \code{"grey"}.}
 
 \item{example}{Create the finished example of the design instead of a template?
-There is one trial for each design; each is a drug trial with the default of \code{pk}
-and \code{multicentre}.}
+There is one trial for each design, with the defaults of all other arguments.}
+
+\item{endpoint}{Kind of the primary endpoint: \code{"continuous"}, or for a parallel design
+also \code{"binary"} or \code{"time_to_event"}. For a single arm \code{"tumour_response"} (cohorts
+with two stages; the default for a drug) or \code{"binary"} (a success rate that is
+compared with a performance goal; the default for a device).}
+
+\item{comparison}{\code{"superiority"} or, in a trial with a control, \code{"noninferiority"}.}
+
+\item{cluster}{Are groups of participants randomised, such as practices or schools?
+For a parallel design with a continuous or binary endpoint.}
 }
 \value{
 The folder, invisibly.
@@ -70,6 +80,10 @@ old <- setwd(tempdir())
 # A template to fill in
 create_trial("my-trial", design = "crossover")
 list.files("my-trial")
+
+# A non-inferiority trial with the time to an event as primary endpoint
+create_trial("my-other-trial", design = "parallel", endpoint = "time_to_event",
+             comparison = "noninferiority", documents = "sap")
 
 # The finished documents of an invented trial
 create_trial("example-trial", design = "crossover", example = TRUE)

@@ -11,13 +11,47 @@ phase: "[Phase]"
 # end
 # if: design == "parallel"
 design: parallel              # parallel, crossover, dose_escalation or single_arm
+# if: !cluster && !noninferiority
 design_text: "[Randomised, double-blind, placebo-controlled, parallel-group trial]"
+# end
+# if: !cluster && noninferiority
+design_text: "[Randomised, double-blind, active-controlled, parallel-group non-inferiority trial]"
+# end
+# if: cluster && !noninferiority
+design_text: "[Cluster-randomised, controlled, parallel-group trial]"
+# end
+# if: cluster && noninferiority
+design_text: "[Cluster-randomised, controlled, parallel-group non-inferiority trial]"
+# end
+# if: cluster
+cluster: "[general practices, schools, ...]"   # what is randomised, printed in sentences
+# end
+# if: endpoint == "continuous"
+primary_endpoint: continuous  # continuous, binary or time_to_event
+# end
+# if: endpoint == "binary"
+primary_endpoint: binary      # continuous, binary or time_to_event
+# end
+# if: endpoint == "time_to_event"
+primary_endpoint: time_to_event   # continuous, binary or time_to_event
+# end
 # end
 # if: design == "crossover"
 design: crossover             # parallel, crossover, dose_escalation or single_arm
+# if: !noninferiority
 design_text: "[Randomised, double-blind, placebo-controlled, two-period cross-over trial]"
+# end
+# if: noninferiority
+design_text: "[Randomised, double-blind, active-controlled, two-period cross-over non-inferiority trial]"
+# end
 sequences: ["A then B", "B then A"]
 washout: "[Length of the washout period]"
+# end
+# if: comparative && !noninferiority
+comparison: superiority       # superiority or noninferiority
+# end
+# if: comparative && noninferiority
+comparison: noninferiority    # superiority or noninferiority
 # end
 # if: design == "dose_escalation"
 design: dose_escalation       # parallel, crossover, dose_escalation or single_arm
@@ -25,7 +59,14 @@ design_text: "[Randomised, double-blind, placebo-controlled trial of single and 
 # end
 # if: design == "single_arm"
 design: single_arm            # parallel, crossover, dose_escalation or single_arm
+# if: tumour
 design_text: "[Open-label, single-arm trial with one treatment in ... cohorts, each with two stages]"
+primary_endpoint: tumour_response   # tumour_response or binary
+# end
+# if: goal
+design_text: "[Open-label, single-arm trial with a performance goal]"
+primary_endpoint: binary      # tumour_response or binary
+# end
 # end
 # if: product == "drug"
 product_type: drug            # drug or device
@@ -34,6 +75,9 @@ product_type: drug            # drug or device
 product_type: device          # drug or device
 # end
 style: navy                   # colours: navy, teal or grey
+# More settings of the page, see ?trial_docx: font: Arial, paper: letter (A4 if left out),
+# logo: logo.png for the cover, page_mark: and confidentiality: for the text on the pages
+# and on the cover, word_template: for a Word file with your own styles.
 indication: "[Indication]"
 # not printed in the analysis plan: centres, planned_period, duration
 centres: "[Number of centres and countries]"
@@ -83,10 +127,13 @@ contacts:                     # not printed in the analysis plan
 # One entry per arm. The control is marked with control: true. Tables and
 # figures use the labels, in this order.
 # end
-# if: design == "single_arm"
+# if: tumour
 # One entry per cohort; a trial in one population has one entry. There is no
 # control, and all cohorts receive the same treatment. Tables and figures use the
 # labels, in this order.
+# end
+# if: goal
+# One entry, because there is no control. Tables and figures use the label.
 # end
 arms:
 # if: comparative
@@ -113,7 +160,20 @@ arms:
 # end
     control: true
 # end
-# if: design == "single_arm"
+# if: goal
+  - id: A
+    label: "[Test product]"
+# if: product == "drug"
+    product: "[Product and strength]"
+    dose: "[Dose and regimen]"
+    route: "[Route]"
+# end
+# if: product == "device"
+    product: "[Device and model]"
+    dose: "[Frequency and duration of use]"
+# end
+# end
+# if: tumour
   - id: C1
     label: "[Cohort 1]"
     population: "[Diagnosis, stage and previous treatment]"
@@ -154,7 +214,7 @@ arms:
 # Lengths printed in the design figure
 schema:
   screening: "[length]"
-# if: design == "parallel"
+# if: design == "parallel" || goal
   treatment: "[length]"
 # end
   follow_up: "[length]"
@@ -165,20 +225,78 @@ schema:
 objectives:
 # if: comparative
   - type: primary
+# if: !noninferiority
     objective: "[To compare the effect of the test product with that of the control on ...]"
+# end
+# if: noninferiority
+    objective: "[To show that the effect of the test product on ... is not inferior to that of the control]"
+# end
+# if: endpoint == "continuous"
     endpoint: "[Variable, unit, time point, for example change from baseline to week 12]"
+# end
+# if: endpoint == "binary"
+    endpoint: "[Response: definition and time point, for example an improvement of at least 75% at week 12 (yes or no)]"
+# end
+# if: endpoint == "time_to_event"
+    endpoint: "[Time from randomisation to the first ..., with the definition of the event and who confirms it]"
+# end
     estimand:
+# if: !cluster
       population: "[Participants as defined by the eligibility criteria]"
+# end
+# if: cluster
+      population: "[Participants of the clusters as defined by the eligibility criteria]"
+# end
       treatment: "[Test product compared with control, with background therapy]"
+# if: endpoint == "continuous"
       variable: "[Change from baseline to week 12 in ...]"
+# if: !cluster
       summary: "[Difference between treatments in mean change]"
+# end
+# if: cluster
+      summary: "[Difference between treatments in mean change, averaged over participants or over clusters]"
+# end
+# end
+# if: endpoint == "binary"
+      variable: "[Response at week 12 without rescue medication before it (yes or no)]"
+# if: !cluster
+      summary: "[Difference between treatments in the proportion of participants with a response]"
+# end
+# if: cluster
+      summary: "[Difference between treatments in the proportion with a response, averaged over clusters]"
+# end
+# end
+# if: endpoint == "time_to_event"
+      variable: "[Time from randomisation to the first ...]"
+      summary: "[Hazard ratio of the test product to the control]"
+# end
       intercurrent_events:
         - event: "[Discontinuation of treatment]"
           strategy: treatment policy
+# if: endpoint != "time_to_event"
           detail: "[Values after the event are used]"
+# end
+# if: endpoint == "time_to_event"
+          detail: "[Follow-up continues, and an event after it counts]"
+# end
+# if: endpoint == "continuous"
         - event: "[Use of rescue medication or of another treatment for the disease]"
           strategy: "[strategy]"
           detail: "[How values after the event are handled]"
+# end
+# if: endpoint == "binary"
+        - event: "[Use of rescue medication or of another treatment for the disease]"
+          strategy: composite variable
+          detail: "[The participant counts as having no response]"
+# end
+# if: endpoint == "time_to_event"
+        - event: "[Start of another treatment for the disease]"
+          strategy: "[strategy]"
+          detail: "[Whether an event after it counts]"
+        - event: "[Death from another cause]"
+          strategy: "[strategy]"
+          detail: "[Whether it counts as an event]"
+# end
   - type: secondary
     objective: "[Secondary objective]"
     endpoint: "[Secondary endpoint and time point]"
@@ -197,7 +315,30 @@ objectives:
     objective: "[To describe effects on pharmacodynamic markers]"
     endpoint: "[Marker and time points]"
 # end
-# if: design == "single_arm"
+# if: goal
+  - type: primary
+    objective: "[To show that the success rate with the test product is above the performance goal of ... %]"
+    endpoint: "[Success: definition, time point and who assesses it, for example at month 12 (yes or no)]"
+    estimand:
+      population: "[Participants as defined by the eligibility criteria]"
+      treatment: "[Test product, with background therapy]"
+      variable: "[Success at month 12 (yes or no)]"
+      summary: "[Proportion of participants with a success]"
+      intercurrent_events:
+        - event: "[Discontinuation of treatment]"
+          strategy: treatment policy
+          detail: "[The assessment is done as planned and counts]"
+        - event: "[Another treatment for the disease, or death, before the assessment]"
+          strategy: composite variable
+          detail: "[The participant counts as a failure]"
+  - type: secondary
+    objective: "[Secondary objective]"
+    endpoint: "[Secondary endpoint and time point]"
+  - type: safety
+    objective: "[To describe the safety and tolerability of the test product]"
+    endpoint: "[Adverse events, laboratory values, vital signs]"
+# end
+# if: tumour
   - type: primary
     objective: "[To find out for each cohort whether the response rate is higher than ... %]"
     endpoint: "[Objective response: complete or partial response by RECIST version 1.1, confirmed at least 4 weeks later; assessed by ...]"
@@ -236,7 +377,7 @@ objectives:
 inclusion:
   - "[Age range and sex]"
   - "[Diagnosis or health status and how it is confirmed]"
-# if: design == "single_arm"
+# if: tumour
   - "[At least one measurable lesion by RECIST version 1.1]"
 # end
   - "Written informed consent given before any trial procedure"
@@ -245,29 +386,75 @@ exclusion:                    # not printed in the analysis plan
   - "[Condition or treatment that would affect the endpoints]"
   - "[Pregnancy or breast-feeding]"
 
-# if: design != "single_arm"
-# type: continuous, binary or none. See ?sample_size.
+# if: comparative
+# type: continuous, binary, time_to_event or none. See ?sample_size.
 # end
-# if: design == "single_arm"
+# if: goal
+# type: performance_goal or none. See ?sample_size.
+# end
+# if: tumour
 # type: two_stage, with the numbers for each cohort, or none. The design is found
 # by a search; one that is already chosen is typed as stages: "2/18 6/29", the
 # responses with which stage 1 and the whole trial miss the criterion, each with
 # the number of participants. See ?sample_size.
 # end
 sample_size:
-# if: design == "parallel"
+# if: endpoint == "continuous"
   type: continuous
+# if: !noninferiority
   delta: "[difference to detect]"
+# end
+# if: noninferiority
+  # margin: test product minus control; below 0 if a high value is good, above 0 if a low value is good
+  margin: "[margin]"
+  delta: 0                    # true difference that is assumed
+# end
+# if: design == "parallel"
   sd: "[standard deviation]"
-  unit: "[unit]"
 # end
 # if: design == "crossover"
-  type: continuous
-  delta: "[difference to detect]"
   sd: "[standard deviation of the within-participant differences]"
+# end
   unit: "[unit]"
 # end
-# if: design == "single_arm"
+# if: endpoint == "binary" && comparative
+  type: binary
+# if: noninferiority
+  # margin: test product minus control, for example -0.10 if a response is good
+  margin: "[margin]"
+# end
+  # Those without a value count as having no response, so the two proportions include them
+  p_test: "[proportion under the test product, for example 0.50]"
+  p_control: "[proportion under the control, for example 0.30]"
+# end
+# if: endpoint == "time_to_event"
+  type: time_to_event
+# if: !noninferiority
+  hazard_ratio: "[hazard ratio to detect, for example 0.70]"
+# end
+# if: noninferiority
+  margin: "[margin]"          # a hazard ratio, above 1 if the event is bad, for example 1.30
+  hazard_ratio: 1             # true hazard ratio that is assumed
+# end
+  event_control: "[proportion of the control group with an event during follow-up, for example 0.40]"
+# end
+# if: cluster
+  cluster_size: "[number of participants per cluster]"
+  icc: "[intracluster correlation, for example 0.05]"
+  cluster_cv: 0               # coefficient of variation of the cluster size; 0 if all are alike
+# end
+# if: goal
+  type: performance_goal
+  p0: "[performance goal, for example 0.80]"
+  # Those without a value count as failures, so the assumed rate includes them
+  p1: "[success rate that is assumed, for example 0.90]"
+  alpha: 0.025                # one-sided
+  power: "[power, for example 0.90]"
+  dropout: 0
+  planned:                    # number in the protocol; check_study() compares it
+  rationale: "[Source of the performance goal, and why the assumed rate is realistic.]"
+# end
+# if: tumour
   type: two_stage
   p0: "[response rate of no interest, for example 0.10]"
   p1: "[response rate that the trial is to find, for example 0.30]"
@@ -278,14 +465,33 @@ sample_size:
   rationale: "[Source of the response rate of no interest, and why the other rate would matter to patients.]"
 # end
 # if: comparative
+# if: !noninferiority
   alpha: 0.05
   sides: 2
+# end
+# if: noninferiority
+  alpha: 0.025                # one-sided, as the two-sided 95% confidence interval
+  sides: 1
+# end
   power: "[power, for example 0.90]"
+# if: endpoint == "continuous"
   # dropout: participants without a usable value of the primary endpoint for any reason,
   # including values that are set to missing after an intercurrent event
   dropout: "[proportion, for example 0.10]"
+# end
+# if: endpoint == "binary"
+  dropout: 0
+# end
+# if: endpoint == "time_to_event"
+  dropout: "[proportion that leaves the trial early without an event, for example 0.10]"
+# end
   planned:                    # number in the protocol; check_study() compares it
+# if: !noninferiority
   rationale: "[Source of the assumptions, and why the difference matters to patients.]"
+# end
+# if: noninferiority
+  rationale: "[Source of the assumptions.]"
+# end
 # end
 # if: design == "dose_escalation"
   type: none
@@ -297,10 +503,16 @@ analysis_sets:
   - name: Screened set
     definition: "All participants who gave informed consent."
     use: "Disposition"
-# if: comparative
+# if: comparative || goal
   - name: Full analysis set (FAS)
-# if: design == "parallel"
+# if: design == "parallel" && !cluster
     definition: "All randomised participants, analysed in the arm to which they were randomised. [Any exclusion after randomisation and its justification]"
+# end
+# if: cluster
+    definition: "All enrolled participants of the randomised clusters, analysed in the arm to which their cluster was randomised. [Any exclusion and its justification]"
+# end
+# if: goal
+    definition: "All enrolled participants, whether or not they were treated. [Any exclusion and its justification]"
 # end
 # if: design == "crossover"
     definition: "All randomised participants with at least one treatment period, analysed by the randomised sequence. [Any exclusion after randomisation and its justification]"
@@ -310,7 +522,7 @@ analysis_sets:
     definition: "Participants of the FAS without an important protocol deviation that could affect the primary endpoint. [List of such deviations]"
     use: "Supplementary analysis of the primary endpoint"
 # end
-# if: design == "single_arm"
+# if: tumour
   - name: Full analysis set (FAS)
     definition: "All participants who received at least one dose, in the cohort of the diagnosis confirmed at screening. [Any exclusion and its justification]"
     use: "All efficacy and safety analyses"
@@ -318,22 +530,28 @@ analysis_sets:
     definition: "[Participants of the FAS with a measurable lesion at baseline and at least one adequate tumour assessment after the first dose, or with progression or death before it.]"
     use: "Supplementary analysis of the primary endpoint"
 # end
-# if: design != "single_arm"
+# if: !tumour
   - name: Safety set
-# if: product == "drug"
+# if: product == "drug" && !goal
     definition: "All participants who received at least one dose, analysed by the treatment received."
 # end
-# if: product == "device"
+# if: product == "drug" && goal
+    definition: "All participants who received at least one dose."
+# end
+# if: product == "device" && !goal
     definition: "All participants in whom a device of the trial was used at least once, analysed by the treatment received."
+# end
+# if: product == "device" && goal
+    definition: "All participants in whom the device was used at least once."
 # end
     use: "Safety analyses"
 # end
 # if: pk
   - name: Pharmacokinetic set
-# if: design != "single_arm"
+# if: !tumour
     definition: "Participants of the safety set who received the test product and have at least one measurable concentration without a deviation that affects pharmacokinetics."
 # end
-# if: design == "single_arm"
+# if: tumour
     definition: "Participants of the FAS who have at least one measurable concentration without a deviation that affects pharmacokinetics."
 # end
     use: "Pharmacokinetic analyses"
@@ -343,7 +561,10 @@ analysis_sets:
 # if: design != "single_arm"
 statistics: "[Primary analysis in one or two sentences: model, effect measure, confidence level, and how missing values are handled]"
 # end
-# if: design == "single_arm"
+# if: goal
+statistics: "The success rate is compared with the performance goal by an exact one-sided binomial test at the 2.5% level and is given with its exact 95% confidence interval. All enrolled participants are in the denominator, and those without a value for the primary endpoint count as failures. [Secondary endpoints in one sentence.]"
+# end
+# if: tumour
 statistics: "The response rate of each cohort is tested against the rate of no interest with the two-stage design and given with a 95% confidence interval that takes the two stages into account. All treated participants are in the denominator, and those without a tumour assessment count as having no response. [Secondary endpoints in one sentence.]"
 # end
 
@@ -352,10 +573,10 @@ milestones:
 
 # Notes under the schedule of assessments (schedule.csv)
 schedule_notes:
-# if: design != "single_arm"
+# if: !tumour
   - "[a: Time window, for example plus or minus 2 days]"
 # end
-# if: design == "single_arm"
+# if: tumour
   - "[Tumour assessments are counted from the first dose, whatever the date of the cycles: every 8 weeks (plus or minus 7 days) until progression.]"
 # end
 

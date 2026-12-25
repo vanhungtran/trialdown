@@ -10,7 +10,7 @@ tlf_shift(
   post = "ANRIND",
   arm = "TRTA",
   categories = c("Low", "Normal", "High"),
-  total = is_single(study),
+  total = has_total(study),
   rows = "Baseline",
   columns = "category after baseline",
   study = current_study()
@@ -33,7 +33,7 @@ event without an arm is an error in the data.}
 printed instead of the values, as in \code{c("Grade 0" = "0", "Grade 1" = "1")}.}
 
 \item{total}{Add a part for all participants? By default only in a single-arm
-trial.}
+trial with several cohorts.}
 
 \item{rows}{Word in front of the category in each row.}
 

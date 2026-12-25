@@ -26,8 +26,9 @@ use_report(
 
 \item{example}{Create the finished example of the design instead of a template?}
 
-\item{...}{Other arguments of \code{\link[=create_trial]{create_trial()}}, for example \code{pk}. \code{product} and
-\code{style} are used when the folder has no \code{study.yml}.}
+\item{...}{Other arguments of \code{\link[=create_trial]{create_trial()}}, for example \code{endpoint}, \code{comparison}
+or \code{pk}. In the folder of a trial they are taken from its \code{study.yml}, apart from
+\code{pk} and \code{multicentre}.}
 
 \item{report}{\code{"tables"} or \code{"csr"}, see \code{\link[=create_trial]{create_trial()}}.}
 }

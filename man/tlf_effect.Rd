@@ -35,7 +35,8 @@ differences in percentage points.}
 \item{margin}{Non-inferiority margin in the units of \code{contrasts}, or \code{NULL} for none.
 With \code{NA} the row holds a placeholder.}
 
-\item{label}{Label of the first rows.}
+\item{label}{Label of the first rows. \code{NULL} gives a shell of the comparisons only, for
+a hazard ratio for example.}
 
 \item{level}{Confidence level, for the row labels.}
 

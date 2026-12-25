@@ -10,7 +10,7 @@ tlf_baseline(
     `Weight (kg)` = "WEIGHTBL", `Body mass index (kg/m²)` = "BMIBL"),
   levels = list(SEX = c("Female", "Male"), RACE = c("White", "Black", "Asian", "Other")),
   arm = "TRT01P",
-  total = TRUE,
+  total = length(column_labels(arm, study)) > 1,
   digits = NULL,
   notes = NULL,
   study = current_study()
@@ -33,7 +33,7 @@ sequences. Rows without an arm, such as those of participants who were not
 randomised, are left out. The tables of events stop instead, because an
 event without an arm is an error in the data.}
 
-\item{total}{Add a column for all participants?}
+\item{total}{Add a column for all participants? By default if there are several arms.}
 
 \item{digits}{Named numeric vector with the decimal places of the raw values,
 for columns where they cannot be read from the data. The shell knows that

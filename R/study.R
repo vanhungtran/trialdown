@@ -159,6 +159,9 @@ primary_type <- function(study) {
 # events; one with a success rate is compared with a performance goal
 is_tumour <- function(study) is_single(study) && primary_type(study) == "tumour_response"
 
+# Cohorts with the same treatment are also shown together. One arm is its own total.
+has_total <- function(study) is_single(study) && length(study$arms) > 1
+
 # Words for the entry into the trial, and the flag of ADaM for it
 entry <- function(study = current_study()) {
   if (is_single(study) || is_cluster(study)) {

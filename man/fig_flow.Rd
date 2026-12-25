@@ -13,6 +13,7 @@ fig_flow(
   discontinued = "DCSREAS",
   sets = c(`Full analysis set` = "FASFL", `Per-protocol set` = "PPROTFL", `Safety set` =
     "SAFFL"),
+  cluster = if (is_cluster(study)) "CLUSTID",
   study = current_study()
 )
 }
@@ -34,6 +35,9 @@ participants who completed the trial.}
 \item{sets}{Named character vector: columns that flag the analysis sets, with
 the labels to print as names.}
 
+\item{cluster}{Column with the cluster of a participant, in a trial that randomises
+clusters.}
+
 \item{study}{The study to use.}
 }
 \value{
@@ -44,7 +48,8 @@ The flow of participants through enrolment, allocation, follow-up and analysis, 
 CONSORT 2025 asks for in items 22a and 22b: how many were assessed, randomised and
 treated, how many did not receive the treatment or discontinued and why, and how many
 are in each analysis set. Without data it shows the shell with \code{XX} for each
-number. In a single-arm trial participants are enrolled, not randomised.
+number. In a single-arm trial participants are enrolled, not randomised. If clusters
+are randomised, their number is given for the allocation and for the first analysis set.
 }
 \examples{
 read_study(example_study())

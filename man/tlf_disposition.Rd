@@ -12,7 +12,7 @@ tlf_disposition(
   treated = "SAFFL",
   failure = "SFREAS",
   discontinued = "DCSREAS",
-  stopped = if (is_single(study)) "DCTREAS",
+  stopped = if (is_tumour(study)) "DCTREAS",
   study = current_study()
 )
 

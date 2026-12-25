@@ -8,40 +8,72 @@
 # once, when a document is created, so the file the user edits is plain text.
 
 template_options <- function(design = "parallel", product = "drug", pk = FALSE,
-                             multicentre = TRUE, report = "tables") {
-  if (design == "single_arm" && product == "device") {
-    stop2("The templates for a single-arm trial are written for a drug with a tumour response as endpoint, not for a device.")
-  }
-  list(design = design, product = product, pk = pk, multicentre = multicentre,
-       report = report, comparative = design %in% c("parallel", "crossover"))
+                             multicentre = !cluster, report = "tables", endpoint = NULL,
+                             comparison = "superiority", cluster = FALSE) {
+  endpoint <- endpoint %||% usual_endpoint(design, product)
+  check_options(design, product, multicentre, endpoint, comparison, cluster)
+  tumour <- endpoint == "tumour_response"
+  list(design = design, product = product, pk = pk, multicentre = multicentre, report = report, endpoint = endpoint,
+       comparison = comparison, noninferiority = comparison == "noninferiority", cluster = cluster,
+       comparative = design %in% c("parallel", "crossover"), tumour = tumour, goal = design == "single_arm" && !tumour)
 }
 
-# A design has a master of its own where the text differs throughout
-master_file <- function(document, design) {
-  own <- paste0(document, "-", design, ".Rmd")
-  if (own %in% list.files(pkg_file("templates"))) own else paste0(document, ".Rmd")
+usual_endpoint <- function(design, product = "drug") {
+  if (design == "single_arm" && product == "device") "binary" else endpoint_types[[design]][1] %||% "none"
+}
+
+# The kinds of trial for which the templates have text
+check_options <- function(design, product, multicentre, endpoint, comparison, cluster) {
+  known <- endpoint_types[[design]] %||% "none"
+  if (!endpoint %in% known) {
+    stop2("The templates for design = \"", design, "\" ", if (identical(known, "none")) "have no primary endpoint of efficacy, so leave endpoint out." else
+      paste0("have text for endpoint = ", paste0("\"", known, "\"", collapse = " or "), ", not for \"", endpoint, "\"."))
+  }
+  if (endpoint == "tumour_response" && product == "device") {
+    stop2("The text on a tumour response is written for a drug. For a device use endpoint = \"binary\".")
+  }
+  if (comparison == "noninferiority" && !design %in% c("parallel", "crossover")) {
+    stop2("Non-inferiority needs a control group: use design = \"parallel\" or \"crossover\".")
+  }
+  if (cluster && (design != "parallel" || endpoint == "time_to_event")) {
+    stop2("The text on randomised clusters is written for design = \"parallel\" with endpoint = \"continuous\" or \"binary\".")
+  }
+  if (cluster && multicentre) {
+    stop2("With cluster = TRUE the clusters take the place of the centres; use multicentre = FALSE.")
+  }
+}
+
+# The analysis plan of a trial with a tumour response has a master of its own, because
+# its text differs throughout
+master_file <- function(document, options) {
+  if (document == "sap" && options$tumour) "sap-single_arm.Rmd" else paste0(document, ".Rmd")
 }
 
 resolve_template <- function(lines, options = template_options()) {
   start <- "^\\s*(<!--|#)\\s*if:\\s*(.+?)\\s*(-->)?\\s*$"
   end <- "^\\s*(<!--|#)\\s*end\\s*(-->)?\\s*$"
-  keep <- logical(length(lines))
+  opens <- grepl(start, lines, perl = TRUE)
+  marks <- which(opens | grepl(end, lines, perl = TRUE))
+  value <- vapply(unique(sub(start, "\\2", lines[opens], perl = TRUE)), function(cond) {
+    v <- eval(parse(text = cond), options, baseenv())
+    if (!is.logical(v) || length(v) != 1 || is.na(v)) stop2("Template condition is not TRUE or FALSE: ", cond)
+    v
+  }, NA)
+  keep <- rep(TRUE, length(lines))
   stack <- logical()
-  for (i in seq_along(lines)) {
-    if (grepl(start, lines[i], perl = TRUE)) {
-      cond <- sub(start, "\\2", lines[i], perl = TRUE)
-      value <- eval(parse(text = cond), options, baseenv())
-      if (!is.logical(value) || length(value) != 1 || is.na(value)) {
-        stop2("Template condition is not TRUE or FALSE: ", cond)
-      }
-      stack <- c(stack, value)
-    } else if (grepl(end, lines[i], perl = TRUE)) {
+  for (m in seq_along(marks)) {
+    i <- marks[m]
+    if (opens[i]) {
+      stack <- c(stack, value[[sub(start, "\\2", lines[i], perl = TRUE)]])
+    } else {
       if (!length(stack)) stop2("Template line ", i, " ends a block that was not opened.")
       stack <- stack[-length(stack)]
-    } else {
-      keep[i] <- all(stack)
     }
+    # The lines up to the next mark
+    keep[i:c(marks, length(lines) + 1)[m + 1]] <- all(stack)
+    keep[i] <- FALSE
   }
+  keep <- keep[seq_along(lines)]
   if (length(stack)) stop2("Template has ", length(stack), " block(s) without an end.")
   out <- lines[keep]
   # A removed block leaves two blank lines behind; keep one
@@ -66,9 +98,7 @@ resolve_template <- function(lines, options = template_options()) {
 #' @param path Folder to create. It may exist, but files in it are not
 #'   overwritten.
 #' @param design `"parallel"`, `"crossover"`, `"dose_escalation"` (single and
-#'   multiple ascending doses) or `"single_arm"` (one treatment without a control,
-#'   in one or more cohorts, each with two stages and a tumour response as primary
-#'   endpoint; for drugs only).
+#'   multiple ascending doses) or `"single_arm"` (one treatment without a control).
 #' @param product `"drug"` or `"device"`. A device changes the safety
 #'   definitions, the identifiers and the title of the protocol.
 #' @param documents Which documents to create.
@@ -80,8 +110,14 @@ resolve_template <- function(lines, options = template_options()) {
 #' @param multicentre Include the text on several centres?
 #' @param style Colours: `"navy"`, `"teal"` or `"grey"`.
 #' @param example Create the finished example of the design instead of a template?
-#'   There is one trial for each design; each is a drug trial with the default of `pk`
-#'   and `multicentre`.
+#'   There is one trial for each design, with the defaults of all other arguments.
+#' @param endpoint Kind of the primary endpoint: `"continuous"`, or for a parallel design
+#'   also `"binary"` or `"time_to_event"`. For a single arm `"tumour_response"` (cohorts
+#'   with two stages; the default for a drug) or `"binary"` (a success rate that is
+#'   compared with a performance goal; the default for a device).
+#' @param comparison `"superiority"` or, in a trial with a control, `"noninferiority"`.
+#' @param cluster Are groups of participants randomised, such as practices or schools?
+#'   For a parallel design with a continuous or binary endpoint.
 #' @return The folder, invisibly.
 #' @seealso [render_trial()] for the next step.
 #' @export
@@ -91,6 +127,10 @@ resolve_template <- function(lines, options = template_options()) {
 #' # A template to fill in
 #' create_trial("my-trial", design = "crossover")
 #' list.files("my-trial")
+#'
+#' # A non-inferiority trial with the time to an event as primary endpoint
+#' create_trial("my-other-trial", design = "parallel", endpoint = "time_to_event",
+#'              comparison = "noninferiority", documents = "sap")
 #'
 #' # The finished documents of an invented trial
 #' create_trial("example-trial", design = "crossover", example = TRUE)
@@ -102,15 +142,20 @@ create_trial <- function(path,
                          documents = c("protocol", "sap", "report"),
                          report = if (example) "csr" else "tables",
                          pk = design == "dose_escalation",
-                         multicentre = design %in% c("parallel", "single_arm"),
+                         multicentre = design %in% c("parallel", "single_arm") && !cluster,
                          style = c("navy", "teal", "grey"),
-                         example = FALSE) {
+                         example = FALSE,
+                         endpoint = NULL,
+                         comparison = c("superiority", "noninferiority"),
+                         cluster = FALSE) {
   design <- match.arg(design)
   product <- match.arg(product)
   report <- match.arg(report, c("tables", "csr"))
   style <- match.arg(style)
   documents <- match.arg(documents, several.ok = TRUE)
-  opts <- template_options(design, product, pk, multicentre, report)
+  comparison <- match.arg(comparison)
+  if (!is.null(endpoint)) endpoint <- match.arg(endpoint, unique(unlist(endpoint_types)))
+  opts <- template_options(design, product, pk, multicentre, report, endpoint, comparison, cluster)
   if (example) check_example(opts)
 
   new <- trial_files(documents, opts, example)
@@ -160,7 +205,7 @@ example_code <- function(design) list.files(pkg_file("examples", design), "\\.R$
 
 document_lines <- function(document, options, example = FALSE) {
   file <- if (example) pkg_file("examples", options$design, paste0(document, ".Rmd")) else
-    pkg_file("templates", master_file(document, options$design))
+    pkg_file("templates", master_file(document, options))
   lines <- resolve_template(read_lines(file), options)
   if (options$product == "device") lines <- device_wording(lines)
   lines
@@ -174,7 +219,7 @@ check_example <- function(options) {
     stop2("There is no device example; use example = FALSE for the template.")
   }
   own <- template_options(design, pk = design == "dose_escalation", multicentre = design %in% c("parallel", "single_arm"))
-  for (k in c("pk", "multicentre")) {
+  for (k in c("pk", "endpoint", "comparison", "cluster", "multicentre")) {
     if (!identical(options[[k]], own[[k]])) {
       stop2("The finished example of this design has ", k, " = ", own[[k]], "; use example = FALSE for a template with ",
             k, " = ", options[[k]], ".")
@@ -249,8 +294,9 @@ device_wording <- function(lines) {
 #'   `study.yml` in the folder, or `"parallel"`.
 #' @param example Create the finished example of the design instead of a template?
 #' @param report `"tables"` or `"csr"`, see [create_trial()].
-#' @param ... Other arguments of [create_trial()], for example `pk`. `product` and
-#'   `style` are used when the folder has no `study.yml`.
+#' @param ... Other arguments of [create_trial()], for example `endpoint`, `comparison`
+#'   or `pk`. In the folder of a trial they are taken from its `study.yml`, apart from
+#'   `pk` and `multicentre`.
 #' @return The path of the new file, invisibly.
 #' @seealso `vignette("analysis-plan")` for the way to a finished plan.
 #' @export
@@ -283,24 +329,29 @@ use_report <- function(path = ".", report = if (example) "csr" else "tables",
 }
 
 use_document <- function(document, path, design = NULL, example = FALSE, report = NULL,
-                         pk = NULL, multicentre = NULL, ...) {
+                         pk = NULL, multicentre = NULL, endpoint = NULL, comparison = NULL, cluster = NULL, ...) {
   if (!file.exists(file.path(path, "study.yml"))) {
     args <- list(path = path, documents = document, design = design, report = report, pk = pk,
-                 multicentre = multicentre, example = example, ...)
+                 multicentre = multicentre, example = example, endpoint = endpoint, comparison = comparison,
+                 cluster = cluster, ...)
     do.call(create_trial, args[!vapply(args, is.null, NA)])
     return(invisible(file.path(path, paste0(document, ".Rmd"))))
   }
   study <- read_study(file.path(path, "study.yml"))
   own <- study$design %||% "parallel"
-  if (!is.null(design) && design != own) {
-    stop2("The study.yml in '", path, "' has the design ", own, ". For a trial with the design ", design, " give a new folder.")
+  has <- list(design = own, endpoint = primary_type(study), cluster = is_cluster(study),
+              comparison = if (is_noninferiority(study)) "noninferiority" else "superiority")
+  asked <- list(design = design, endpoint = endpoint, cluster = cluster, comparison = comparison)
+  for (k in names(asked)) if (!is.null(asked[[k]]) && !identical(asked[[k]], has[[k]])) {
+    stop2("The study.yml in '", path, "' has ", k, " = ", has[[k]], ". For a trial with ", k, " = ", asked[[k]], " give a new folder.")
   }
   options <- template_options(
     design = own,
     product = study$product_type %||% "drug",
     pk = pk %||% (own == "dose_escalation"),
-    multicentre = multicentre %||% (own %in% c("parallel", "single_arm")),
-    report = report %||% "tables"
+    multicentre = multicentre %||% (own %in% c("parallel", "single_arm") && !has$cluster),
+    report = report %||% "tables",
+    endpoint = has$endpoint, comparison = has$comparison, cluster = has$cluster
   )
   if (example) {
     check_example(options)

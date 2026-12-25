@@ -590,8 +590,9 @@ fig_individual <- function(data = NULL, value = "AVAL", time = "ATPTN", arm = "T
 #'   (sex, age) of each subgroup. With one value in the column there are no headings.
 #' @param ratio Are the estimates ratios? The axis is then logarithmic with the
 #'   reference line at 1 instead of 0.
-#' @param margin Position of a second reference line, for example a
-#'   non-inferiority margin.
+#' @param margin Position of a second reference line, for example a margin of
+#'   non-inferiority. A shell has an invented scale, so it shows on which side the margin
+#'   lies. With `NA`, for a margin that is still open, only a shell has the line.
 #' @param xlab Axis title.
 #' @param favours Two texts for the left and the right of the reference line, printed
 #'   under the axis, for example `c("Favours Product X", "Favours vehicle")`. The figure
@@ -626,6 +627,11 @@ fig_forest <- function(data = NULL, label = "label", estimate = "estimate",
     d <- data.frame(label = shell_labels,
                     estimate = (if (increase) -1 else 1) * rep_len(c(-1, -0.95, -1.1, -0.8, -1.2), k),
                     half = rep_len(c(0.5, 0.52, 0.58, 0.8, 0.85), k))
+    # Non-inferiority: no difference, and intervals that exclude the margin
+    if (!is.null(margin)) {
+      side <- if (is.na(margin)) (if (ratio) 1 else -1) else sign(margin - if (ratio) 1 else 0)
+      d$estimate <- rep_len(c(0, -0.08, 0.06, 0.12, -0.15), k)
+    }
     d$lower <- d$estimate - d$half
     d$upper <- d$estimate + d$half
     if (ratio) d[c("estimate", "lower", "upper")] <- exp(d[c("estimate", "lower", "upper")])
@@ -652,6 +658,11 @@ fig_forest <- function(data = NULL, label = "label", estimate = "estimate",
   groups <- if (is.null(group)) "" else unique(as.character(d$group))
   panels <- length(groups)
   ref <- if (ratio) 1 else 0
+  note <- if (!is.null(margin) && (shell || !is.na(margin))) {
+    paste0("Dashed line: ", if (is.na(margin)) "margin of non-inferiority" else minus(format(margin)), ".")
+  }
+  if (shell && !is.null(margin)) margin <- if (ratio) exp(1.3 * side) else 1.3 * side
+  if (is.null(note)) margin <- NULL
   span <- range(c(d$lower, d$upper, ref, margin), na.rm = TRUE)
 
   # Many rows: smaller text rather than rows that run into each other
@@ -717,7 +728,6 @@ fig_forest <- function(data = NULL, label = "label", estimate = "estimate",
     under <- 4 + line * max(lines_of(sides))
     p <- p + ggplot2::theme(axis.title.x = ggplot2::element_text(margin = ggplot2::margin(t = 4 + under)))
   }
-  note <- if (!is.null(margin)) paste0("Dashed line: ", minus(format(margin)), ".")
   finish(p, note, shell, (nrow(d) + 0.2 * panels) * pitch / 72,
          other = under + panels * strip + if (is.null(heads)) 0 else 13)
 }

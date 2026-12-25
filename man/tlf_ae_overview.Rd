@@ -12,7 +12,7 @@ tlf_ae_overview(
   arm = "TRTA",
   id = "USUBJID",
   device = identical(study$product_type, "device"),
-  total = is_single(study),
+  total = has_total(study),
   study = current_study()
 )
 
@@ -37,7 +37,7 @@ event without an arm is an error in the data.}
 \item{device}{Use the terms for a medical device (ISO 14155)?}
 
 \item{total}{Has the shell a column for all participants? By default only in a
-single-arm trial. With data the columns are those of \code{N}.}
+single-arm trial with several cohorts. With data the columns are those of \code{N}.}
 
 \item{study}{The study to use.}
 

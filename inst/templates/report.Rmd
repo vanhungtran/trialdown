@@ -528,7 +528,7 @@ tlf_baseline(eff, vars = c("Primary endpoint" = "STATUS"), arm = "TRTP", total =
              levels = list(STATUS = value_status), notes = "Number of participants (% of N).")
 ```
 
-```{r fig-residuals, fig.cap="Checks of the primary model", fig.height=2.9}
+```{r fig-residuals, fig.cap="Checks of the primary model"}
 fig_residuals(fit)
 ```
 <!-- end -->
@@ -538,8 +538,8 @@ fig_residuals(fit)
 tlf_visits(d$adeff)
 ```
 
-```{r fig-profile, fig.cap="Primary endpoint: mean change from baseline", fig.height=3.4}
-fig_profile(subset(d$adeff, AVISIT != "Baseline"), ylab = "Mean change from baseline")
+```{r fig-profile, fig.cap="Primary endpoint: mean change from baseline"}
+fig_profile(subset(d$adeff, AVISIT != "Baseline"), ylab = "Mean change from baseline", n = TRUE)
 ```
 <!-- end -->
 <!-- if: design == "crossover" -->
@@ -548,9 +548,9 @@ fig_profile(subset(d$adeff, AVISIT != "Baseline"), ylab = "Mean change from base
 tlf_visits(d$adeff, visit = "ATPT", digits = 2)
 ```
 
-```{r fig-profile, fig.cap="Primary endpoint: mean change from the baseline of the period", fig.height=3.4}
+```{r fig-profile, fig.cap="Primary endpoint: mean change from the baseline of the period"}
 fig_profile(subset(d$adeff, ATPTN > 0), time = "ATPTN", xlab = "Hours after the dose",
-            ylab = "Mean change from baseline")
+            ylab = "Mean change from baseline", n = TRUE)
 ```
 
 ```{r sequence, tab.id="tbl-sequence", tab.cap="Mean change by sequence and period"}
@@ -778,7 +778,7 @@ tlf_pk(transform(d$adpc, HOURS = factor(paste(ATPTN, "h"), paste(sort(unique(ATP
        param = "HOURS", blq = "BLQFL")
 ```
 
-```{r fig-concentrations, fig.cap="Individual concentration profiles, logarithmic axis", fig.height=3.8}
+```{r fig-concentrations, fig.cap="Individual concentration profiles, logarithmic axis"}
 # Planned times, because the thick line is a mean. With actual times: centre = "none"
 fig_individual(d$adpc, arm = "TRTA", xlab = "Hours after the dose", ylab = "Concentration (ng/mL)",
                log = TRUE, centre = "geomean")
@@ -790,8 +790,8 @@ fig_individual(d$adpc, arm = "TRTA", xlab = "Hours after the dose", ylab = "Conc
 tlf_pk(d$adpp)
 ```
 
-```{r fig-parameters, fig.cap="Cmax and AUC0-inf", fig.height=3.2}
-fig_box(droplevels(subset(d$adpp, grepl("^Cmax|^AUC0-inf", PARAM))), arm = "TRTA", panel = "PARAM", log = TRUE)
+```{r fig-parameters, fig.cap="Cmax and AUC0-inf"}
+fig_box(droplevels(subset(d$adpp, grepl("^Cmax|^AUC0-inf", PARAM))), arm = "TRTA", panel = "PARAM", ylab = NULL, log = TRUE)
 ```
 <!-- end -->
 <!-- if: pk && design == "dose_escalation" -->

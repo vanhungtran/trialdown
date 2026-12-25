@@ -61,6 +61,7 @@ HDL,High-density lipoprotein
 HIV,Human immunodeficiency virus
 HR,Hazard ratio
 IB,Investigator's brochure
+ICC,Intracluster correlation coefficient
 ICF,Informed consent form
 ICH,International Council for Harmonisation of Technical Requirements for Pharmaceuticals for Human Use
 IDE,Investigational device exemption
@@ -119,6 +120,7 @@ QTc,QT interval corrected for heart rate
 QTcF,QT interval corrected for heart rate by Fridericia's formula
 RECIST,Response Evaluation Criteria in Solid Tumours
 REML,Restricted maximum likelihood
+RMST,Restricted mean survival time
 RR,Relative risk
 RSI,Reference safety information
 SAD,Single ascending dose

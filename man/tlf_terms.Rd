@@ -19,7 +19,7 @@ tlf_terms(
   severity = NULL,
   severity_levels = c("Mild", "Moderate", "Severe"),
   shell_labels = term_labels(class),
-  total = is_single(study),
+  total = has_total(study),
   study = current_study()
 )
 
@@ -72,7 +72,7 @@ labels and for the rows of the shell. The default follows from the name of the
 class column: ATC class and substance for \code{CMCLAS}, for example.}
 
 \item{total}{Has the shell a column for all participants? By default only in a
-single-arm trial. With data the columns are those of \code{N}.}
+single-arm trial with several cohorts. With data the columns are those of \code{N}.}
 
 \item{study}{The study to use.}
 

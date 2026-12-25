@@ -22,7 +22,7 @@
 #'   sequences. Rows without an arm, such as those of participants who were not
 #'   randomised, are left out. The tables of events stop instead, because an
 #'   event without an arm is an error in the data.
-#' @param total Add a column for all participants?
+#' @param total Add a column for all participants? By default if there are several arms.
 #' @param digits Named numeric vector with the decimal places of the raw values,
 #'   for columns where they cannot be read from the data. The shell knows that
 #'   `WEIGHTBL` and `BMIBL` have one and takes the others to be whole numbers.
@@ -42,8 +42,8 @@ tlf_baseline <- function(data = NULL,
                                   "Body mass index (kg/m\u00b2)" = "BMIBL"),
                          levels = list(SEX = c("Female", "Male"),
                                        RACE = c("White", "Black", "Asian", "Other")),
-                         arm = "TRT01P", total = TRUE, digits = NULL, notes = NULL,
-                         study = current_study()) {
+                         arm = "TRT01P", total = length(column_labels(arm, study)) > 1, digits = NULL,
+                         notes = NULL, study = current_study()) {
   shell <- is.null(data)
   arms <- column_labels(arm, study)
   if (is.null(names(vars))) names(vars) <- vars
@@ -138,17 +138,19 @@ tlf_baseline <- function(data = NULL,
 #' tlf_sets(d$adsl)
 tlf_disposition <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag,
                             treated = "SAFFL", failure = "SFREAS",
-                            discontinued = "DCSREAS", stopped = if (is_single(study)) "DCTREAS",
+                            discontinued = "DCSREAS", stopped = if (is_tumour(study)) "DCTREAS",
                             study = current_study()) {
   shell <- is.null(adsl)
   words <- entry(study)
   note <- paste0("Number of participants (% of participants ", words$text, ").")
   arms <- column_labels(arm, study)
-  columns <- c(arms, "Total")
+  # One arm needs no column for all participants
+  one <- length(arms) == 1
+  columns <- c(arms, if (!one) "Total")
   if (shell) {
     row <- function(label, level = 1, cell = "XX (XX.X)", total_only = FALSE) {
       v <- setNames(rep(cell, length(columns)), columns)
-      if (total_only) v[arms] <- ""
+      if (total_only && !one) v[arms] <- ""
       table_rows(label, level, as.list(v))
     }
     x <- rbind(
@@ -165,7 +167,7 @@ tlf_disposition <- function(adsl = NULL, arm = "TRT01P", randomised = entry(stud
   rand <- adsl[[randomised]] %in% "Y"
   a <- as_arm(adsl[[arm]], study)
   if (anyNA(a[rand])) stop2(sum(is.na(a[rand])), " ", words$text, " participant(s) have no arm in ", arm, ".")
-  groups <- c(split(which(rand), droplevels(a[rand])), list(Total = which(rand)))
+  groups <- c(split(which(rand), droplevels(a[rand])), if (!one) list(Total = which(rand)))
   columns <- names(groups)
   N <- lengths(groups)
   count <- function(label, flag, level = 1, percent = TRUE) {
@@ -209,16 +211,17 @@ tlf_sets <- function(adsl = NULL,
   shell <- is.null(adsl)
   words <- entry(study)
   note <- paste0("Number of participants (% of participants ", words$text, ").")
+  arms <- column_labels(arm, study)
+  one <- length(arms) == 1
   if (shell) {
-    columns <- c(column_labels(arm, study), "Total")
-    cells <- sapply(columns, function(k) c("XX", rep("XX (XX.X)", length(sets))))
+    cells <- sapply(c(arms, if (!one) "Total"), function(k) c("XX", rep("XX (XX.X)", length(sets))))
     return(output_ft(table_rows(c(words$yes, names(sets)), 1, cells), shell = TRUE, notes = note))
   }
   need(adsl, c(arm, randomised, sets))
   rand <- adsl[[randomised]] %in% "Y"
   a <- as_arm(adsl[[arm]], study)
   if (anyNA(a[rand])) stop2(sum(is.na(a[rand])), " ", words$text, " participant(s) have no arm in ", arm, ".")
-  groups <- c(split(which(rand), droplevels(a[rand])), list(Total = which(rand)))
+  groups <- c(split(which(rand), droplevels(a[rand])), if (!one) list(Total = which(rand)))
   N <- lengths(groups)
   cells <- sapply(groups, function(g) {
     c(as.character(length(g)),
@@ -245,7 +248,7 @@ tlf_sets <- function(adsl = NULL,
 #' @param N Number of participants per arm, from [arm_n()]. If it holds a `Total`,
 #'   the table has a column for all participants.
 #' @param total Has the shell a column for all participants? By default only in a
-#'   single-arm trial. With data the columns are those of `N`.
+#'   single-arm trial with several cohorts. With data the columns are those of `N`.
 #' @param any Label of the first row.
 #' @param events Print the number of records after the percentage?
 #' @param sort Order of the rows: by `"frequency"` over all arms, or
@@ -273,7 +276,7 @@ tlf_terms <- function(data = NULL, N = NULL, class = "CMCLAS", term = "CMDECOD",
                       arm = "TRTA", id = "USUBJID", any = "Any record",
                       events = FALSE, sort = c("frequency", "alphabet"), at_least = 0,
                       severity = NULL, severity_levels = c("Mild", "Moderate", "Severe"),
-                      shell_labels = term_labels(class), total = is_single(study),
+                      shell_labels = term_labels(class), total = has_total(study),
                       study = current_study()) {
   sort <- match.arg(sort)
   shell <- is.null(data)
@@ -410,7 +413,7 @@ tlf_ae_terms <- function(data = NULL, N = NULL, class = "AEBODSYS", term = "AEDE
 tlf_ae_overview <- function(data = NULL, N = NULL, kinds = ae_kinds(device),
                             arm = "TRTA", id = "USUBJID",
                             device = identical(study$product_type, "device"),
-                            total = is_single(study), study = current_study()) {
+                            total = has_total(study), study = current_study()) {
   shell <- is.null(data)
   note <- "n (%): number of participants (% of N); E: number of events. A participant counts once per row."
   if (shell) {
@@ -601,7 +604,8 @@ finish_header <- function(ft) {
 #'   differences in percentage points.
 #' @param margin Non-inferiority margin in the units of `contrasts`, or `NULL` for none.
 #'   With `NA` the row holds a placeholder.
-#' @param label Label of the first rows.
+#' @param label Label of the first rows. `NULL` gives a shell of the comparisons only, for
+#'   a hazard ratio for example.
 #' @param level Confidence level, for the row labels.
 #' @param test Print the p-value? By default not if there is a margin: the confidence
 #'   interval is then compared with it.
@@ -627,14 +631,15 @@ tlf_effect <- function(means = NULL, contrasts = NULL, digits = if (percent) 1 e
   control <- control_arm(study)
   ci <- paste0(format(100 * level), "% confidence interval")
   what <- paste0(if (ratio) "Ratio to " else "Difference from ", control, if (percent) " (percentage points)")
-  labels <- c("n", paste0(label, if (percent) ", %", " (standard error)"), paste0(ci, if (percent) " (%)"))
+  labels <- c("n", if (!is.null(label)) paste0(label, if (percent) ", %", " (standard error)"), paste0(ci, if (percent) " (%)"))
   labels2 <- c("Estimate", ci, if (!is.null(margin)) "Non-inferiority margin", if (test) "p-value")
   scale <- if (percent) 100 else 1
   limit <- if (!is.null(margin)) if (is.na(margin)) "[margin]" else fmt_num(scale * margin, digits)
   if (shell) {
     v <- xx(digits)
     if (!is.null(margin) && is.na(margin)) limit <- v
-    top <- sapply(arms, function(k) c("XX", paste0(v, " (", v, ")"), paste(v, "to", v)))
+    if (is.null(label)) arms <- setdiff(arms, control)
+    top <- if (!is.null(label)) sapply(arms, function(k) c("XX", paste0(v, " (", v, ")"), paste(v, "to", v)))
     low <- sapply(arms, function(k) if (k == control) rep("", length(labels2)) else
       c(v, paste(v, "to", v), limit, if (test) "0.XXX"))
   } else {
@@ -660,7 +665,7 @@ tlf_effect <- function(means = NULL, contrasts = NULL, digits = if (percent) 1 e
       c(fmt_num(r$estimate, digits), range_text(r), limit, if (test) fmt_p(r$p))
     })
   }
-  x <- rbind(if (shell || !is.null(means)) table_rows(labels, 1, top),
+  x <- rbind(if (!is.null(top)) table_rows(labels, 1, top),
              if (shell || !is.null(contrasts)) rbind(heading_row(what, arms), table_rows(labels2, 1, low)))
   output_ft(x, shell = shell, notes = notes)
 }
@@ -680,7 +685,7 @@ tlf_effect <- function(means = NULL, contrasts = NULL, digits = if (percent) 1 e
 #' @param categories Categories in the order wanted. Names, if there are any, are
 #'   printed instead of the values, as in `c("Grade 0" = "0", "Grade 1" = "1")`.
 #' @param total Add a part for all participants? By default only in a single-arm
-#'   trial.
+#'   trial with several cohorts.
 #' @param rows Word in front of the category in each row.
 #' @param columns What the columns show, for the footnote.
 #' @return A flextable.
@@ -692,7 +697,7 @@ tlf_effect <- function(means = NULL, contrasts = NULL, digits = if (percent) 1 e
 #' alt <- d$adlb[d$adlb$PARAMCD == "ALT" & d$adlb$AVISIT == "Week 12", ]
 #' tlf_shift(alt)
 tlf_shift <- function(data = NULL, base = "BNRIND", post = "ANRIND", arm = "TRTA",
-                      categories = c("Low", "Normal", "High"), total = is_single(study),
+                      categories = c("Low", "Normal", "High"), total = has_total(study),
                       rows = "Baseline", columns = "category after baseline", study = current_study()) {
   shell <- is.null(data)
   labels <- names(categories) %||% categories
@@ -1009,7 +1014,7 @@ tlf_table <- function(data, widths = NULL, notes = NULL, orientation = "portrait
 #' @param at The later visit. Default: the last level of the visit column.
 #' @param params Parameters printed in the shell.
 #' @param total Add a column for all participants? By default only in a single-arm
-#'   trial.
+#'   trial with several cohorts.
 #' @param digits Decimal places of the raw values in the shell, one number or one per
 #'   parameter. With data they are read from the values.
 #' @return A flextable.
@@ -1022,7 +1027,7 @@ tlf_table <- function(data, widths = NULL, notes = NULL, orientation = "portrait
 tlf_change <- function(data = NULL, at = NULL, param = "PARAM", value = "AVAL",
                        change = "CHG", visit = "AVISIT", arm = "TRTA",
                        params = c("<Parameter 1 (unit)>", "<Parameter 2 (unit)>"),
-                       total = is_single(study), digits = 0, N = NULL, study = current_study()) {
+                       total = has_total(study), digits = 0, N = NULL, study = current_study()) {
   shell <- is.null(data)
   if (shell) {
     arms <- column_labels(arm, study)

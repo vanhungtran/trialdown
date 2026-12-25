@@ -13,7 +13,7 @@ tlf_change(
   visit = "AVISIT",
   arm = "TRTA",
   params = c("<Parameter 1 (unit)>", "<Parameter 2 (unit)>"),
-  total = is_single(study),
+  total = has_total(study),
   digits = 0,
   N = NULL,
   study = current_study()
@@ -42,7 +42,7 @@ event without an arm is an error in the data.}
 \item{params}{Parameters printed in the shell.}
 
 \item{total}{Add a column for all participants? By default only in a single-arm
-trial.}
+trial with several cohorts.}
 
 \item{digits}{Decimal places of the raw values in the shell, one number or one per
 parameter. With data they are read from the values.}

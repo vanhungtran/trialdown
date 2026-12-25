@@ -160,9 +160,9 @@ finish_docx <- function(file, document, study) {
 #' earlier render. Warnings of the code are not printed in the document;
 #' [render_trial()] lists them.
 #'
-#' Figures are 6.4 inches wide and 3.8 inches high. A figure of this package that grows
-#' with its content, such as the participant flow, gets the height that suits it (see
-#' [fig_height()]), if its chunk has a `fig.cap` and no `fig.height` of its own.
+#' Figures are 6.4 inches wide. A figure of this package gets the height that suits its
+#' content (see [fig_height()]), any other figure is 3.8 inches high. A `fig.height` in the
+#' chunk goes first.
 #'
 #' @param study Path to the study file.
 #' @param document `"protocol"`, `"sap"` or `"report"`; tells the cover page and
@@ -180,7 +180,9 @@ trial_setup <- function(study = "study.yml", document = c("protocol", "sap", "re
   # converge, or that a figure left out values.
   knitr::opts_chunk$set(
     echo = FALSE, message = FALSE, warning = NA, comment = NA,
-    fig.width = 6.4, fig.height = structure(3.8, auto = TRUE), dpi = 220, dev = "png"
+    fig.width = 6.4, fig.height = structure(3.8, auto = TRUE), dpi = 220, dev = "png",
+    # The standard device of Windows draws sloping lines in steps
+    dev.args = if (.Platform$OS.type == "windows" && capabilities("cairo")) list(type = "cairo")
   )
   knitr::opts_hooks$set(fig.cap = fit_height)
   flextable::set_flextable_defaults(

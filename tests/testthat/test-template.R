@@ -9,10 +9,16 @@ test_that("blocks are kept or left out, also inside each other", {
   expect_error(resolve_template(c("<!-- if: 1 -->", "<!-- end -->")), "not TRUE or FALSE")
 })
 
-combinations <- expand.grid(design = c(designs, "single_arm"), product = c("drug", "device"), pk = c(FALSE, TRUE),
-                            multicentre = c(FALSE, TRUE), report = c("tables", "csr"), stringsAsFactors = FALSE)
-# The templates for a single arm are for drugs only
-combinations <- combinations[!(combinations$design == "single_arm" & combinations$product == "device"), ]
+combinations <- expand.grid(design = c(designs, "single_arm"),
+                            endpoint = c("continuous", "binary", "time_to_event", "tumour_response", "none"),
+                            comparison = c("superiority", "noninferiority"), cluster = c(FALSE, TRUE),
+                            product = c("drug", "device"), pk = c(FALSE, TRUE), multicentre = c(FALSE, TRUE),
+                            report = c("tables", "csr"), stringsAsFactors = FALSE)
+# Those that the templates have text for
+possible <- vapply(seq_len(nrow(combinations)), function(i) {
+  !inherits(try(do.call(template_options, combinations[i, ]), silent = TRUE), "try-error")
+}, NA)
+combinations <- combinations[possible, ]
 label_of <- function(i) paste(unlist(combinations[i, ]), collapse = ", ")
 masters <- c("protocol", "sap", "report")
 
@@ -24,16 +30,49 @@ chunks_of <- function(lines) {
 
 # The documents of all combinations; an option that a document does not depend on
 # gives the same text again
-documents <- list()
-for (i in seq_len(nrow(combinations))) {
-  for (f in masters) {
-    options <- do.call(template_options, combinations[i, ])
-    x <- resolve_template(read_lines(pkg_file("templates", master_file(f, options$design))), options)
-    if (options$product == "device") x <- device_wording(x)
-    documents <- c(documents, list(list(lines = x, options = options, where = paste(f, label_of(i)))))
-  }
-}
+documents <- unlist(lapply(seq_len(nrow(combinations)), function(i) {
+  options <- do.call(template_options, combinations[i, ])
+  lapply(masters, function(f) list(lines = document_lines(f, options), master = f, where = paste(f, label_of(i))))
+}), recursive = FALSE)
 documents <- documents[!duplicated(lapply(documents, `[[`, "lines"))]
+
+test_that("the options fit each other, or the message says what does", {
+  # 16 kinds of parallel trial, 4 of a cross-over, 2 of a dose escalation, and of one arm 2 with a
+  # tumour response (drug) and 4 with a success rate; each with or without pk, in both reports
+  n <- table(combinations$design)
+  expect_equal(as.vector(n[c("parallel", "crossover", "dose_escalation", "single_arm")]), c(16 * 8, 4 * 8, 2 * 8, 2 * 4 + 2 * 8))
+  expect_identical(template_options("single_arm")$endpoint, "tumour_response")
+  expect_identical(template_options("single_arm", "device")$endpoint, "binary")
+  expect_true(template_options("single_arm", "device")$goal)
+  expect_error(template_options("crossover", endpoint = "binary"), "have text for endpoint = \"continuous\", not for \"binary\"", fixed = TRUE)
+  expect_error(template_options("dose_escalation", endpoint = "continuous"), "no primary endpoint of efficacy, so leave endpoint out")
+  expect_error(template_options("single_arm", "device", endpoint = "tumour_response"), "For a device use endpoint = \"binary\"", fixed = TRUE)
+  expect_error(template_options("single_arm", comparison = "noninferiority"), "needs a control group")
+  expect_error(template_options("crossover", cluster = TRUE), "written for design = \"parallel\"", fixed = TRUE)
+  expect_error(template_options("parallel", endpoint = "time_to_event", cluster = TRUE), "endpoint = \"continuous\" or \"binary\"", fixed = TRUE)
+  expect_error(template_options("parallel", cluster = TRUE, multicentre = TRUE), "use multicentre = FALSE", fixed = TRUE)
+  # From the arguments of the user
+  dir <- file.path(withr::local_tempdir(), "none")
+  expect_error(create_trial(dir, endpoint = "survival"), "should be one of")
+  expect_error(use_sap(dir, design = "crossover", endpoint = "binary"), "not for \"binary\"", fixed = TRUE)
+  expect_error(create_trial(dir, endpoint = "binary", example = TRUE), "has endpoint = continuous; use example = FALSE")
+  expect_error(use_sap(dir, comparison = "noninferiority", example = TRUE), "has comparison = superiority")
+  expect_error(use_sap(dir, cluster = TRUE, example = TRUE), "has cluster = FALSE")
+  expect_false(dir.exists(dir))
+})
+
+test_that("another document of the trial gets the endpoint, the comparison and the clusters of the folder", {
+  dir <- withr::local_tempdir()
+  suppressMessages(use_sap(dir, endpoint = "binary", comparison = "noninferiority", cluster = TRUE))
+  suppressMessages(use_report(dir))
+  options <- template_options(endpoint = "binary", comparison = "noninferiority", cluster = TRUE)
+  expect_identical(read_lines(file.path(dir, "report.Rmd")), document_lines("report", options))
+  expect_error(use_protocol(dir, endpoint = "continuous"), "has endpoint = binary. For a trial with endpoint = continuous give a new folder")
+  expect_error(use_protocol(dir, comparison = "superiority"), "has comparison = noninferiority")
+  expect_error(use_protocol(dir, cluster = FALSE), "has cluster = TRUE")
+  suppressMessages(use_protocol(dir))
+  expect_identical(read_lines(file.path(dir, "protocol.Rmd")), document_lines("protocol", options))
+})
 
 test_that("every combination of the options gives a sound document", {
   for (doc in documents) {
@@ -72,16 +111,29 @@ test_that("every combination gives a study file without errors", {
     s <- current_study()
     expect_identical(s$design, combinations$design[i])
     expect_identical(s$product_type, combinations$product[i])
+    # The study file says what the text was made for
+    expect_identical(primary_type(s), combinations$endpoint[i])
+    expect_identical(is_noninferiority(s), combinations$comparison[i] == "noninferiority")
+    expect_identical(is_cluster(s), combinations$cluster[i])
   }
 })
 
 test_that("every abbreviation in the text is explained", {
   yml <- withr::local_tempfile(fileext = ".yml")
   rmd <- withr::local_tempfile(fileext = ".Rmd")
-  for (doc in documents) {
-    write_lines(resolve_template(read_lines(pkg_file("templates", "study.yml")), doc$options), yml)
-    write_lines(doc$lines, rmd)
-    expect_identical(check_abbreviations(rmd, read_study(yml)), character(), info = doc$where)
+  write_lines(resolve_template(read_lines(pkg_file("templates", "study.yml"))), yml)
+  study <- read_study(yml)
+  expect_null(study$abbreviations)
+  known <- c(known_abbreviations(study)$term, ignored_terms(study))
+  # Many combinations share a line, so each line is read once
+  for (f in masters) {
+    text <- lapply(Filter(function(doc) doc$master == f, documents), function(doc) {
+      write_lines(doc$lines, rmd)
+      document_text(rmd, study)
+    })
+    terms <- terms_in(unique(unlist(text)), study)
+    expect_true("SAP" %in% terms, info = f)
+    expect_identical(setdiff(terms, known), character(), info = f)
   }
 })
 
@@ -132,16 +184,13 @@ test_that("create_trial() writes the files and never overwrites one", {
   expect_match(read_lines(file.path(dir, "report.Rmd")), "lme(CHG", fixed = TRUE, all = FALSE)
   expect_error(use_report(dir), "Not overwriting")
   # The design is that of the folder
-  expect_error(use_protocol(dir, design = "parallel"), "has the design crossover.*give a new folder")
+  expect_error(use_protocol(dir, design = "parallel"), "has design = crossover.*give a new folder")
   suppressMessages(use_protocol(dir, design = "crossover"))
   expect_true(file.exists(file.path(dir, "protocol.Rmd")))
   # A project file that is there is kept
   write_lines("Version: 1.0", file.path(dir, "trial.Rproj"))
   file.rename(file.path(dir, "trial.Rproj"), file.path(dir, "mine.Rproj"))
   expect_null(add_project_file(dir))
-  dir <- file.path(withr::local_tempdir(), "none")
-  expect_error(create_trial(dir, "single_arm", "device"), "not for a device")
-  expect_false(dir.exists(dir))
 })
 
 test_that("one call gives a folder with everything that the document needs", {
