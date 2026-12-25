@@ -188,6 +188,15 @@ sample_size <- function(study = current_study()) {
 # What the study file says about the comparison. Files from before version 0.2 have no
 # such entries and are superiority trials that randomise participants.
 is_noninferiority <- function(study) identical(tolower(study$comparison %||% ""), "noninferiority")
+
+# Is a high value good? The sign of the margin says so. An open margin is taken as one
+# below zero, or above 1 for a hazard ratio.
+high_is_good <- function(study) {
+  ratio <- primary_type(study) == "time_to_event"
+  v <- study$sample_size$margin
+  x <- if (is_blank(v) || is_placeholder(v)) NA else suppressWarnings(as.numeric(sub("%$", "", as.character(v))))
+  if (is.na(x)) !ratio else x < if (ratio) 1 else 0
+}
 is_cluster <- function(study) !is_blank(study$cluster)
 
 check_assumptions <- function(a, type, inferiority, cluster) {
@@ -427,9 +436,7 @@ margin_label <- function(study) {
 noninferiority_text <- function(study = current_study()) {
   type <- primary_type(study)
   ratio <- type == "time_to_event"
-  v <- study$sample_size$margin
-  x <- if (is_blank(v) || is_placeholder(v)) NA else suppressWarnings(as.numeric(sub("%$", "", as.character(v))))
-  low <- if (is.na(x)) !ratio else x < if (ratio) 1 else 0
+  low <- high_is_good(study)
   effect <- switch(type, continuous = "\\mu_T - \\mu_C", binary = "\\pi_T - \\pi_C", time_to_event = "\\mathrm{HR}")
   sides <- if (low) c("\\leq", ">") else c("\\geq", "<")
   level <- suppressWarnings(100 * (1 - 2 * as.numeric(study$sample_size$alpha %||% 0.025)))

@@ -507,6 +507,10 @@ test_that("the names of the arms under a profile have room at the left", {
     g <- ggplot2::ggplotGrob(p)
     inches(sum(g$widths[seq_len(min(g$layout$l[startsWith(g$layout$name, "panel")]) - 1)]))
   })
+  needed <- function(label) {
+    lines <- strsplit(wrap(label, 1.7, look$text), "\n", fixed = TRUE)[[1]]
+    on_device(max(vapply(c("Participants", lines), text_size, c(wide = 0, high = 0), look$text)["wide", ])) + 5 / 72
+  }
   # The axis ends below 100, so its numbers are narrower than those of pretty()
   ends <- c(24, 43, 44)
   d <- data.frame(USUBJID = rep(1:60, 3), AVISIT = rep(paste("Week", c(4, 8, 12)), each = 60),
@@ -516,10 +520,26 @@ test_that("the names of the arms under a profile have room at the left", {
     s$arms[[1]]$label <- label
     d$TRTP <- label
     p <- fig_profile(d, value = "AVAL", percent = TRUE, n = TRUE, study = s)
-    lines <- strsplit(wrap(label, 1.7, look$text), "\n", fixed = TRUE)[[1]]
-    wide <- on_device(max(vapply(c("Participants", lines), text_size, c(wide = 0, high = 0), look$text)["wide", ]))
-    expect_gte(room(p), wide + 5 / 72)
+    expect_gte(room(p), needed(label))
     draws(p)
+  }
+  # Whatever steps the axis takes: from -0.05 to 0.29 it counts in tenths, pretty() in twentieths
+  s$arms[[1]]$label <- "[Test product]"
+  for (top in c(0.2, 0.29, 0.35, 0.5, 0.9, 1.3, 2.9, 7, 12, 29, 44, 130, 1300)) {
+    d <- data.frame(ATPTN = rep(c(0.5, 1, 2, 4, 6), each = 2), TRTP = "[Test product]",
+                    CHG = top * rep(c(-0.18, 0.2, 0.4, 1, 0.7), each = 2))
+    p <- fig_profile(d, time = "ATPTN", error = "none", xlab = "Hours", n = TRUE, study = s)
+    expect_gte(room(p), needed("[Test product]"))
+  }
+})
+
+test_that("the empty profile of a non-inferiority trial agrees with the hypotheses", {
+  # Both follow the sign of the margin
+  for (margin in list("[margin]", -2, 2)) {
+    s <- study_with(comparison = "noninferiority", sample_size = list(type = "continuous", margin = margin))
+    rises <- grepl("lower limit", noninferiority_text(s), fixed = TRUE)
+    expect_identical(rises, !identical(margin, 2))
+    expect_identical(all(fig_profile(study = s)$data$mean >= 0), rises)
   }
 })
 

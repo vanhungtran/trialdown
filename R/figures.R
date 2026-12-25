@@ -413,7 +413,8 @@ shell_mark <- function() {
 #' @param zero Draw a line at zero? Useful for change from baseline.
 #' @param visits Time points drawn in the shell.
 #' @param increase Should the shell show an increase, for an endpoint that rises
-#'   when the treatment works?
+#'   when the treatment works? By default it does for percentages, and in a non-inferiority
+#'   trial whose margin says that a high value is good.
 #' @param higher_better Should the shell show the treated arms above the control?
 #'   It follows `increase` unless stated. With `increase = TRUE` and
 #'   `higher_better = FALSE` the values rise in all arms and most in the control,
@@ -430,7 +431,8 @@ shell_mark <- function() {
 fig_profile <- function(data = NULL, value = "CHG", time = "AVISIT", arm = "TRTP",
                         error = c("ci", "se", "sd", "none"), xlab = "Visit", ylab = "Mean",
                         zero = TRUE, visits = c("Baseline", "Visit 2", "Visit 3", "Visit 4", "Visit 5"),
-                        increase = percent, higher_better = increase, n = FALSE, percent = FALSE,
+                        increase = percent || (is_noninferiority(study) && high_is_good(study)),
+                        higher_better = increase, n = FALSE, percent = FALSE,
                         study = current_study()) {
   error <- match.arg(error)
   shell <- is.null(data)
@@ -498,10 +500,9 @@ fig_profile <- function(data = NULL, value = "CHG", time = "AVISIT", arm = "TRTP
   if (n) {
     k <- data.frame(at = s$time, arm = s$arm, text = s$n)
     if (numeric_time) k <- k[k$at %in% ticks, ]
-    # The numbers that the axis will show: pretty() goes beyond the values, the axis does not
-    span <- range(s$low, s$high, if (zero) 0)
-    seen <- Filter(function(b) b >= span[1] && b <= span[2], pretty(span))
-    below <- rows_below(k, "Participants", xlab, ylab, axis_numbers(shell)(if (length(seen)) seen else span), labels)
+    # The names of the arms stand beside the numbers of the vertical axis, so ask the plot for them
+    numbers <- ggplot2::ggplot_build(p)$layout$panel_params[[1]]$y$get_labels()
+    below <- rows_below(k, "Participants", xlab, ylab, c("", numbers), labels)
     p <- p + below$layers + ggplot2::coord_cartesian(clip = "off")
   }
   finish(p, bars, shell, 2.35, legend = rows, labels = labels, xlab = length(xlab), other = below$depth %||% 0)

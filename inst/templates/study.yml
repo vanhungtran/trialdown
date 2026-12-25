@@ -430,7 +430,12 @@ sample_size:
 # end
   # Those without a value count as having no response, so the two proportions include them
   p_test: "[proportion under the test product, for example 0.50]"
+# if: !noninferiority
   p_control: "[proportion under the control, for example 0.30]"
+# end
+# if: noninferiority
+  p_control: "[proportion under the control, for example 0.50]"
+# end
 # end
 # if: endpoint == "time_to_event"
   type: time_to_event

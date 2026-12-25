@@ -14,7 +14,7 @@ fig_profile(
   ylab = "Mean",
   zero = TRUE,
   visits = c("Baseline", "Visit 2", "Visit 3", "Visit 4", "Visit 5"),
-  increase = percent,
+  increase = percent || (is_noninferiority(study) && high_is_good(study)),
   higher_better = increase,
   n = FALSE,
   percent = FALSE,
@@ -40,7 +40,8 @@ the clusters is too small.}
 \item{visits}{Time points drawn in the shell.}
 
 \item{increase}{Should the shell show an increase, for an endpoint that rises
-when the treatment works?}
+when the treatment works? By default it does for percentages, and in a non-inferiority
+trial whose margin says that a high value is good.}
 
 \item{higher_better}{Should the shell show the treated arms above the control?
 It follows \code{increase} unless stated. With \code{increase = TRUE} and
