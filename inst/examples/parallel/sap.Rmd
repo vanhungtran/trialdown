@@ -2,10 +2,14 @@
 output:
   trialdown::trial_docx:
     document: sap
-    study: study.yml
 bibliography: references.bib
 link-citations: true
 ---
+
+<!--
+Statistical analysis plan of the invented trial DEMO-01. Facts that the documents share stand
+in study.yml and are printed from there. render_trial() writes the Word file.
+-->
 
 ```{r setup, include=FALSE}
 library(trialdown)
@@ -52,8 +56,6 @@ version_history()
 
 <!---BLOCK_TOC{seq_id: 'fig'}--->
 
-\newpage
-
 # Abbreviations {.unnumbered}
 
 ```{r abbreviations}
@@ -76,13 +78,15 @@ The plan covers the analyses of all objectives of the protocol. No analysis is r
 
 ## Objectives and endpoints
 
+Table \@ref(tab:tbl-objectives) gives the objectives with their endpoints.
+
 ```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
 objectives_table()
 ```
 
 ## Estimands
 
-Table \@ref(tab:tbl-estimand) states what the primary analysis estimates. Tables \@ref(tab:tbl-estimand-easi75) and \@ref(tab:tbl-estimand-itch) do so for the two secondary endpoints.
+Table \@ref(tab:tbl-estimand) states what the primary analysis estimates. Tables \@ref(tab:tbl-estimand-easi75) and \@ref(tab:tbl-estimand-itch) do so for the two secondary endpoints. In this plan "rescue medication" means the `r study$facts$rescue` that the protocol provides for this purpose, and any other treatment for atopic dermatitis that the protocol does not allow.
 
 ```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
 estimand_table()
@@ -102,7 +106,7 @@ estimand_table(3)
 
 `r study$design_text`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatments. The trial is designed to show that Product X is superior to vehicle. The allocation ratio is 1:1.
 
-```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+```{r fig-schema, fig.cap="Study design"}
 fig_schema()
 ```
 
@@ -122,15 +126,13 @@ Participants are randomised in the ratio 1:1 to the arms in blocks of random siz
 The block sizes are not stated here, so that the allocation cannot be predicted.
 Codes are disclosed for the analysis after the database lock.
 
-<!---BLOCK_LANDSCAPE_START--->
-
 ## Study variables
 
-```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
-schedule_table("schedule.csv")
-```
+Table \@ref(tab:tbl-schedule) shows when the variables are recorded.
 
-<!---BLOCK_LANDSCAPE_STOP--->
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+schedule_table("schedule.csv", orientation = "portrait")
+```
 
 # Determination of sample size
 
@@ -144,6 +146,8 @@ The final analysis is done once, after the last participant has completed the tr
 
 ## Analysis sets {#sets}
 
+Table \@ref(tab:tbl-sets) defines the analysis sets.
+
 ```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
 analysis_sets_table()
 ```
@@ -156,9 +160,9 @@ A deviation is important if it can affect the rights, safety or well-being of a 
 
 The following deviations exclude a participant from the per-protocol set:
 
-- an EASI below 7 or above 21 at baseline, or systemic treatment for atopic dermatitis within 4 weeks before baseline;
+- an EASI of 7 or less or above 21 at baseline, or systemic treatment for atopic dermatitis within 4 weeks before baseline;
 - systemic treatment for atopic dermatitis between day 1 and week 12;
-- compliance below 80%;
+- compliance below `r study$facts$compliance`%;
 - use of a cream other than the one allocated;
 - no EASI at week 12 within the window of Table \@ref(tab:tbl-windows).
 
@@ -168,7 +172,7 @@ Use of rescue medication is not a reason for exclusion, because the estimand dea
 
 Baseline is the last value before the first application. Change from baseline is the value after the first application minus baseline.
 
-The day of the first application is study day 1; the day before it is day -1, and there is no day 0. For a date on or after the first application, study day = date - date of the first application + 1; for an earlier date, study day = date - date of the first application.
+The day of the first application is study day 1; the day before it is day -1, and there is no day 0. For a date on or after the first application, study day = date - date of the first application + 1; for an earlier date, study day = date - date of the first application. For a participant who was randomised and never applied the study cream, the day of randomisation takes the place of the day of the first application.
 
 Values are assigned to the visits by the windows of Table \@ref(tab:tbl-windows). If there are several values in a window, the one closest to the planned day is used; of two equally close values, the later one.
 
@@ -189,24 +193,26 @@ The peak itch score is recorded every day in the diary. Baseline is the mean of 
 The primary model contains the covariates named in section \@ref(primary). They were chosen because they are expected to be related to the outcome or were used to stratify the randomisation. Baseline differences between the arms are not tested, and no covariate is added because of a difference seen in the data.
 
 The subgroups are sex (women, men) and age (below 40 years, 40 years and older). They show whether the treatment difference is similar in the main demographic groups (ICH E3 11.4.2.8).
-In each subgroup the treatment difference is estimated with its confidence interval by the primary model without centre, because a centre may have few participants of a subgroup.
-The interaction between treatment and subgroup is examined in the primary model. Subgroup results are exploratory.
+In each subgroup the treatment difference is estimated with its confidence interval from the imputed data sets, by the primary model without centre, because a centre may have few participants of a subgroup.
+The interaction between treatment and subgroup is examined with an F-test in the analysis of covariance of the values recorded at week 12, without imputation. Subgroup results are exploratory.
 
 ## Centres
 
-Centre is a factor of the primary model. Centres with fewer than 8 randomised participants are pooled before the data are unblinded: the smallest one is joined with the next smallest of the same country until every group has at least 8. The treatment difference per centre is shown in a figure, and the interaction between treatment and centre is examined in an additional model, not in the primary one.
+Centre is a factor of the primary model. Centres with fewer than 8 randomised participants are pooled before the data are unblinded: the smallest one is joined with the next smallest of the same country until every group has at least 8. The treatment difference per centre is shown in a figure, and the interaction between treatment and centre is examined with an F-test in the analysis of covariance of the values recorded at week 12, not in the primary analysis.
 
 ## Intercurrent events and missing data {#missing}
 
-Intercurrent events are handled as stated in the estimand (Table \@ref(tab:tbl-estimand)). Values after an event with the treatment policy strategy are collected and used. Values after an event with the hypothetical strategy are set to missing for the primary analysis.
+Intercurrent events are handled as stated in the estimand (Table \@ref(tab:tbl-estimand)). Values after an event with the treatment policy strategy are collected and used. Values after an event with the hypothetical strategy are set to missing for the primary analysis and imputed.
 
-Missing values are a separate matter: the value was wanted for the estimand and is not there. The numbers of values that are used, set to missing and missing are given by treatment (Table \@ref(tab:tbl-shell-values)); the reasons for discontinuation are part of the disposition. The primary analysis assumes that values are missing at random given the variables in the model. This assumption cannot be tested with the data, and section \@ref(sensitivity) examines what follows if it is wrong. Missing values are not replaced by the last observation.
+Missing values are a separate matter: the value was wanted for the estimand and is not there. The numbers of values that are used, set to missing and missing are given by treatment (Table \@ref(tab:tbl-shell-values)); the reasons for discontinuation are part of the disposition.
+
+The primary analysis assumes that values are missing at random given treatment, centre, baseline EASI and the recorded values of the participant at the other visits. The other visits matter: participants use rescue medication because their eczema is bad, and the EASI at weeks 4 and 8 shows this. The assumption cannot be tested with the data, and section \@ref(sensitivity) examines what follows if it is wrong. Missing values are not replaced by the last observation.
 
 The EASI is calculated only if all four body regions were assessed [@hanifin2001]. The weekly mean of the peak itch score is calculated from at least 4 of the 7 daily values; with fewer values it is missing.
 
 ## Interim analyses and data monitoring
 
-No interim analysis is planned. The medical monitor of the sponsor reviews blinded safety data during the trial. There is no data monitoring committee.
+No interim analysis is planned. The medical monitor of the sponsor reviews blinded safety data once a month during the trial. There is no data monitoring committee.
 
 ## Multiplicity and significance level {#multiplicity}
 
@@ -235,7 +241,7 @@ Data are summarised by treatment with the statistics of section \@ref(reporting)
 
 ## Disposition
 
-The numbers of participants screened, not randomised, randomised, treated, completed and discontinued are given with the reasons (Table \@ref(tab:tbl-shell-disposition)). A flow diagram follows CONSORT 2025.
+The numbers of participants screened, not randomised, randomised, treated, completed and discontinued are given with the reasons (Table \@ref(tab:tbl-shell-disposition)). The numbers of participants who completed the treatment or stopped the study cream early, with the reasons, are given in a table of their own, because a participant can stop the cream and stay in the trial. A flow diagram follows CONSORT 2025.
 
 ## Protocol deviations {#deviations}
 
@@ -243,7 +249,7 @@ Important deviations are summarised by category and treatment and are listed.
 
 ## Demographic and baseline characteristics
 
-Age, sex, race, height, weight, body mass index, duration of atopic dermatitis, EASI at baseline and the weekly mean of the peak itch score at baseline are summarised for the full analysis set (Table \@ref(tab:tbl-shell-baseline)). No tests are done.
+Age, sex, race, height, weight, body mass index, duration of atopic dermatitis, affected body surface area, EASI and the weekly mean of the peak itch score at baseline are summarised for the full analysis set (Table \@ref(tab:tbl-shell-baseline)). No tests are done.
 
 ## Medical history and medication
 
@@ -251,7 +257,7 @@ Medical history is coded with the Medical Dictionary for Regulatory Activities (
 
 ## Treatment compliance
 
-Compliance is the number of applications recorded in the diary divided by the number planned up to the end of treatment (two a day), in percent. It is summarised by treatment, also in the categories below 80% and 80% or more.
+Compliance is the number of applications recorded in the diary divided by the number planned up to the end of treatment (two a day), in percent. It is summarised by treatment, also in the categories below `r study$facts$compliance`% and `r study$facts$compliance`% or more.
 
 # Efficacy analyses
 
@@ -265,23 +271,29 @@ The mean changes under Product X and vehicle are written $\mu_T$ and $\mu_C$. Th
 
 ### Primary analysis {#primary-analysis}
 
-The change from baseline to week 12 in the EASI is compared between treatments by analysis of covariance (ANCOVA) with treatment, centre and the baseline EASI as covariates. Participants without an EASI at week 12, and those whose value was set to missing after rescue medication, do not enter the model. The result is the difference between the model means of Product X and vehicle, with its 95% confidence interval (CI) and the two-sided p-value. The null hypothesis is rejected if p < 0.05.
+The change from baseline to week 12 in the EASI is compared between treatments by analysis of covariance (ANCOVA) with treatment, centre and the baseline EASI as covariates. All participants of the full analysis set are in the analysis. It has three steps:
+
+1. Imputation. The changes at weeks 4, 8 and 12 are described together by a normal model. Its mean depends at each visit on treatment, centre and baseline EASI, and its covariance matrix has no prescribed pattern (unstructured). Values that were not recorded, and those set to missing after rescue medication, are drawn from this model `r study$facts$imputations` times by data augmentation [@schafer1997], with 200 steps before the first data set, 10 steps between two data sets and the seed `r format(study$facts$seed)`. An imputed value thus follows from the treatment, the baseline and the recorded values of the participant. Imputed values are not rounded and not cut at the ends of the scale.
+2. Analysis. The ANCOVA is fitted to each of the `r study$facts$imputations` data sets.
+3. Combination. The results are combined by Rubin's rules [@rubin1987] with the degrees of freedom of Barnard and Rubin [@barnard1999].
+
+The result is the difference between the model means of Product X and vehicle, with its 95% confidence interval (CI) and the two-sided p-value. The model means are those at the mean baseline EASI, with equal weight for each centre. The null hypothesis is rejected if p < 0.05.
 
 ### Checks of the model
 
-Residuals are plotted against fitted values and against normal quantiles. If the residuals show strong skewness or unequal variances, the analysis is repeated with the logarithm of the EASI plus 1 at week 12 as outcome and at baseline as covariate, which gives a ratio of geometric means. The primary analysis stays the one stated above; the repeated analysis is reported next to it.
+The ANCOVA is fitted to the values recorded at week 12, and its residuals are plotted against fitted values and against normal quantiles. If they show strong skewness (a coefficient above 1 or below -1) or unequal variances (more than 3 times as large in one arm as in the other), the whole analysis, including the imputation, is repeated with the logarithm of the EASI plus 1 as outcome and as baseline, which gives a ratio of geometric means. The primary analysis stays the one stated above; the repeated analysis is reported next to it.
 
 ### Sensitivity analyses {#sensitivity}
 
 Sensitivity analyses address the same estimand under other assumptions about missing values.
 
-1. Tipping point. Missing values are imputed under missing at random with 50 imputations from the primary model, and the results are combined by Rubin's rules [@rubin1987] with the degrees of freedom of Barnard and Rubin [@barnard1999]. The imputed values of Product X are then made worse in steps of 1 EASI point. The step at which the confidence interval first includes zero is reported and judged for plausibility.
-2. Reference-based imputation. Values that are missing after discontinuation of Product X are imputed as if the participant had been in the vehicle arm from the start (copy reference) [@carpenter2013]. All other missing values, also those after rescue medication, are imputed under missing at random. The imputation model contains the EASI at weeks 4, 8 and 12, the baseline EASI and centre. The number of imputations and the way to combine them are those of the tipping point analysis.
-3. Mixed model for repeated measures (MMRM). The changes at weeks 4, 8 and 12 are analysed with treatment, visit, centre, baseline EASI, treatment by visit and baseline by visit as fixed effects, an unstructured covariance matrix and Kenward-Roger degrees of freedom [@kenward1997]. In this model the earlier values of a participant count for the value that is missing at week 12. If it does not converge, a heterogeneous Toeplitz matrix is used and, if that fails too, a heterogeneous autoregressive one.
+1. Tipping point. The imputed values of Product X at week 12 are made worse in steps of 2 EASI points, up to 16 points, and each step is analysed like the primary analysis. The step at which the confidence interval first includes zero is reported and judged for plausibility. With a shift of 16 points, participants with a missing value would on average have moved from moderate to severe eczema.
+2. Copy reference. Values that are missing after a participant stopped Product X are imputed as if the participant had been in the vehicle arm from the start [@carpenter2013]. All other missing values, also those of participants who used rescue medication, are imputed as in the primary analysis.
+3. Mixed model for repeated measures (MMRM). The changes at weeks 4, 8 and 12 are analysed without imputation, with treatment, visit, centre, baseline EASI, treatment by visit and baseline by visit as fixed effects and an unstructured covariance matrix, fitted by restricted maximum likelihood. It makes the same assumption about missing values as the primary analysis and shows whether the result depends on the imputation. The degrees of freedom are the number of participants with a value at week 12 that is used, minus the number of coefficients of the ANCOVA. If the model does not converge, a first-order autoregressive correlation with a variance for each visit takes the place of the unstructured matrix.
 
 ### Supplementary analyses
 
-The primary analysis is repeated in the per-protocol set. It is also repeated with the treatment policy strategy for both intercurrent events, that is, with all recorded values at week 12, including those after rescue medication.
+The primary analysis is repeated in the per-protocol set, with the imputed data sets of the primary analysis. It is also repeated with the treatment policy strategy for both intercurrent events: all recorded values are used, including those after rescue medication, and only values that were not recorded are imputed.
 
 ## Secondary endpoints {#secondary}
 
@@ -289,13 +301,13 @@ Both tests are confirmatory, in the order given in section \@ref(multiplicity).
 
 ### EASI-75 at week 12
 
-EASI-75 is reached if the EASI at week 12 is at least 75% lower than at baseline. A participant who used rescue medication before week 12 counts as not having reached it, as stated in Table \@ref(tab:tbl-estimand-easi75), and so does a participant without an EASI at week 12.
+EASI-75 is reached if the EASI at week 12 is at least 75% lower than at baseline. A participant who used rescue medication before week 12 counts as not having reached it, as stated in Table \@ref(tab:tbl-estimand-easi75), and so does a participant without an EASI at week 12. The second rule is an assumption about missing values and not part of the estimand. It is examined in a sensitivity analysis: EASI-75 is derived from the imputed EASI in each of the `r study$facts$imputations` data sets of the primary analysis, rescue medication still counts as not having reached it, and the differences are combined by Rubin's rules.
 
-The endpoint is analysed by logistic regression with treatment, centre and the baseline EASI as covariates. The result is the difference between the proportions, standardised to the covariates of all participants of the full analysis set as the FDA describes in its guidance on covariates of May 2023. The 95% confidence interval and the p-value follow from the delta method [@ge2011]. The odds ratio of the model is given as well. If the model does not converge, or if all participants of a centre have the same outcome, the model is fitted without centre.
+The endpoint is analysed by logistic regression with treatment, centre and the baseline EASI as covariates. The result is the difference between the proportions, standardised to the covariates of all participants of the full analysis set as the FDA describes in its guidance on covariates of May 2023. The 95% confidence interval and the p-value follow from the delta method [@ge2011]. The variance is the sum of the squared influence values of the participants, so that it also holds if the model does not fit exactly and counts the covariates as a sample [@ye2023]. The odds ratio of the model is given as well. If the model does not converge, or if all participants of a centre have the same outcome, the model is fitted without centre.
 
 ### Peak itch score
 
-The change from baseline to week 12 in the weekly mean of the peak itch score is analysed like the primary endpoint, with the baseline itch score in place of the baseline EASI. Values after rescue medication are set to missing.
+The change from baseline to week 12 in the weekly mean of the peak itch score is analysed like the primary endpoint, including the imputation, with the itch scores at weeks 4, 8 and 12 and the baseline itch score in place of the EASI. Daily scores from the day of the first use of rescue medication are set to missing before the weekly means are calculated.
 
 ## Exploratory endpoints
 
@@ -330,9 +342,9 @@ Deaths, SAEs and events that led to discontinuation are listed with onset, durat
 ## Clinical laboratory
 
 Laboratory values are summarised by treatment at baseline and at week 12, with the change (Table \@ref(tab:tbl-shell-change)).
-The category of each value against the reference range (low, normal, high) at week 12 is compared with that at baseline (Table \@ref(tab:tbl-shell-shift)). Values that the investigator judged clinically significant are listed.
+The category of each value against the reference range (low, normal, high) at week 12 is compared with that at baseline (Table \@ref(tab:tbl-shell-shift)). Values of any visit that the investigator judged clinically significant are listed.
 
-Participants with an alanine aminotransferase (ALT) or aspartate aminotransferase (AST) of at least 3 times the upper limit of normal (ULN) are listed. Those who also have a total bilirubin above 2 times the ULN without a raised alkaline phosphatase are marked, because this pattern can point to severe liver injury caused by the drug (guidance of the Food and Drug Administration (FDA) on drug-induced liver injury, July 2009).
+Participants with an alanine aminotransferase (ALT) or aspartate aminotransferase (AST) of at least 3 times the upper limit of normal (ULN) at any visit are listed. Those who also have a total bilirubin above 2 times the ULN without a raised alkaline phosphatase are marked, because this pattern can point to severe liver injury caused by the drug (guidance of the Food and Drug Administration (FDA) on drug-induced liver injury, July 2009).
 
 ## Vital signs and physical examination
 
@@ -352,11 +364,11 @@ None.
 - Rounding is the last step. A final 5 is rounded away from zero, as SAS does.
 - Estimates and confidence limits have two decimals.
 - Treatments appear in the order Product X, vehicle, under the labels of Table \@ref(tab:tbl-arms).
-- Each output states its analysis set, its source data and the program that made it.
+- The title of each output states its analysis set. One program, the source file of the report, makes all outputs.
 
 # Computing environment
 
-The analyses are done with R, version 4.6.1, and the packages emmeans 2.0.5 (model means), mmrm 0.3.19 (mixed model for repeated measures), beeca 0.2.0 (difference in proportions), rbmi 1.7.1 (reference-based imputation) and trialdown 0.1.0 (tables, figures and tipping point analysis). No other program is used. The versions in use are recorded with the results.
+The analyses are done with R, version 4.6.1, its package nlme (mixed model for repeated measures) and trialdown 0.1.0 (model means, tables and figures). Multiple imputation, Rubin's rules and the standardised difference in proportions are programmed for this trial in base R; the programs are part of the report. No other program is used. The versions in use are recorded with the results.
 
 # Quality assurance of statistical programming
 
@@ -364,7 +376,7 @@ Analysis data sets, the primary analysis and the overview of adverse events are 
 
 # Changes to the protocol or to this plan {#changes}
 
-The primary analysis is that of the protocol. This plan adds the estimands and the order of the tests for the secondary endpoints, because the protocol states an estimand for the primary objective only, and the sensitivity, supplementary and subgroup analyses, which the protocol leaves to this plan. Changes after the first signed version are listed in the version history. Changes made after the data were unblinded are marked as such in the report.
+Estimands, endpoints, analyses and the order of the tests are those of the protocol. This plan adds the details that the protocol leaves open: the steps of the imputation, the analysis windows, the rules for the per-protocol set, the checks of the model and the layout of the results. Changes after the first signed version are listed in the version history. Changes made after the data were unblinded are marked as such in the report.
 
 # References {.unnumbered}
 
@@ -373,31 +385,39 @@ The primary analysis is that of the protocol. This plan adds the estimands and t
 
 # Planned tables, listings and figures {.appendix}
 
+Table \@ref(tab:tbl-planned) numbers the outputs by the sections of ICH E3. The report shows them in this order, each in the section to which it belongs.
+
 ```{r planned, tab.id="tbl-planned", tab.cap="Planned tables, listings and figures"}
 text_table(widths = c(1.2, 3.9, 1.4), "
 Number | Title | Analysis set
 Table 14.1.1 | Disposition | Screened set
-Table 14.1.2 | Analysis sets | Randomised
-Table 14.1.3 | Important protocol deviations | FAS
-Table 14.1.4 | Demographic and baseline characteristics | FAS
-Table 14.1.5 | Medical history | Safety set
-Table 14.1.6 | Concomitant medication | Safety set
-Table 14.1.7 | Exposure and compliance | Safety set
+Table 14.1.2 | Discontinuation of the study cream | FAS
+Table 14.1.3 | Analysis sets | FAS
+Table 14.1.4 | Important protocol deviations | FAS
+Table 14.1.5 | Demographic and baseline characteristics | FAS
+Table 14.1.6 | Medical history | Safety set
+Table 14.1.7 | Concomitant medication | Safety set
+Table 14.1.8 | Compliance | Safety set
+Table 14.1.9 | Extent of exposure | Safety set
 Table 14.2.1 | Primary endpoint: primary analysis | FAS
 Table 14.2.2 | Primary endpoint: values by visit | FAS
-Table 14.2.3 | Primary endpoint: values used in the primary analysis | FAS
+Table 14.2.3 | Primary endpoint: values recorded, set to missing and imputed | FAS
 Table 14.2.4 | Primary endpoint: sensitivity and supplementary analyses | FAS, PPS
-Table 14.2.5 | Primary endpoint: interaction of treatment with subgroups and centre | FAS
-Table 14.2.6 | EASI-75 at week 12 | FAS
-Table 14.2.7 | Peak itch score: analysis at week 12, and values by visit | FAS
+Table 14.2.5 | Primary endpoint: tipping point analysis | FAS
+Table 14.2.6 | Primary endpoint: interaction of treatment with subgroups and centre | FAS
+Table 14.2.7 | EASI-75 at week 12: main and sensitivity analysis | FAS
+Table 14.2.8 | Peak itch score: analysis at week 12 | FAS
+Table 14.2.9 | Peak itch score: values by visit | FAS
 Table 14.3.1.1 | Overview of adverse events | Safety set
 Table 14.3.1.2 | Adverse events by SOC and PT | Safety set
 Table 14.3.1.3 | Adverse events by SOC, PT and severity | Safety set
 Table 14.3.1.4 | Related adverse events by SOC and PT | Safety set
 Table 14.3.1.5 | Application site reactions by PT and severity | Safety set
 Table 14.3.2 | Deaths, other serious adverse events, and events that led to discontinuation | Safety set
-Table 14.3.4 | Laboratory values: change from baseline, and shifts | Safety set
-Table 14.3.5 | Vital signs | Safety set
+Table 14.3.4.1 | Laboratory values: change from baseline to week 12 | Safety set
+Table 14.3.4.2 | Laboratory values against the reference range | Safety set
+Table 14.3.4.3 | Raised liver values and clinically significant laboratory values | Safety set
+Table 14.3.5 | Vital signs: change from baseline to week 12 | Safety set
 Figure 14.1.1 | Participant flow | Screened set
 Figure 14.2.1 | Primary endpoint over time | FAS
 Figure 14.2.2 | Treatment difference: all analyses and subgroups | FAS, PPS
@@ -417,6 +437,8 @@ Listing 16.2.9 | Vital signs and physical examination: abnormal findings | Safet
 
 # Table shells {.appendix}
 
+The following tables show the layout of the results. XX stands for a number.
+
 ```{r shell-disposition, tab.id="tbl-shell-disposition", tab.cap="Shell: disposition"}
 tlf_disposition()
 ```
@@ -434,7 +456,8 @@ tlf_terms(any = "Any important deviation", events = TRUE,
 tlf_baseline(vars = c(
   "Age (years)" = "AGE", "Sex" = "SEX", "Race" = "RACE", "Height (cm)" = "HEIGHTBL",
   "Weight (kg)" = "WEIGHTBL", "Body mass index (kg/m²)" = "BMIBL",
-  "Duration of atopic dermatitis (years)" = "DURDIS", "EASI at baseline" = "EASIBL",
+  "Duration of atopic dermatitis (years)" = "DURDIS", "Affected body surface area (%)" = "BSABL",
+  "EASI at baseline" = "EASIBL",
   "Peak itch score at baseline, weekly mean" = "ITCHBL"
 ))
 ```
@@ -444,12 +467,13 @@ tlf_terms(any = "Any concomitant medication", shell_labels = c("ATC class", "Sub
 ```
 
 ```{r shell-primary, tab.id="tbl-shell-primary", tab.cap="Shell: primary analysis of the primary endpoint"}
-tlf_effect(notes = "Analysis of covariance with treatment, centre and baseline EASI.")
+tlf_effect(notes = "Analysis of covariance with treatment, centre and baseline EASI after multiple imputation.")
 ```
 
 ```{r shell-values, tab.id="tbl-shell-values", tab.cap="Shell: values of the primary endpoint used in the primary analysis"}
 tlf_baseline(vars = c("Primary endpoint" = "STATUS"), arm = "TRTP", total = FALSE,
-             levels = list(STATUS = c("Used in the primary analysis", "Set to missing after rescue medication", "No value")),
+             levels = list(STATUS = c("Recorded and used", "Set to missing after rescue medication, imputed",
+                                      "Not recorded, imputed")),
              notes = "Number of participants (% of N).")
 ```
 
@@ -462,9 +486,11 @@ tlf_table(data.frame(
   check.names = FALSE,
   " " = c("n", "EASI-75 reached, n (%)", "Not reached: EASI recorded, n (%)", "Not reached: rescue medication, n (%)",
           "Not reached: no EASI at week 12, n (%)", "Standardised proportion (%)", "Difference from vehicle (percentage points)",
-          "95% confidence interval", "p-value", "Odds ratio (95% confidence interval)"),
-  "Product X" = c("XX", rep("XX (XX.X)", 4), "XX.X", "XX.X", "XX.X to XX.X", "0.XXX", "X.XX (X.XX to X.XX)"),
-  "Vehicle" = c("XX", rep("XX (XX.X)", 4), "XX.X", "", "", "", "")
+          "95% confidence interval", "p-value", "Odds ratio (95% confidence interval)",
+          "Sensitivity analysis with imputed values: difference (95% confidence interval)"),
+  "Product X" = c("XX", rep("XX (XX.X)", 4), "XX.X", "XX.X", "XX.X to XX.X", "0.XXX", "X.XX (X.XX to X.XX)",
+                  "XX.X (XX.X to XX.X)"),
+  "Vehicle" = c("XX", rep("XX (XX.X)", 4), "XX.X", "", "", "", "", "")
 ), widths = c(3.3, 1.7, 1.5), notes = c("Logistic regression with treatment, centre and baseline EASI; proportions standardised to the full analysis set.",
                                         "Shell: XX stands for a number."))
 ```
@@ -486,7 +512,10 @@ tlf_change(at = "Week 12", params = c("ALT (U/L)", "Systolic blood pressure (mmH
 ```
 
 ```{r shell-shift, tab.id="tbl-shell-shift", tab.cap="Shell: laboratory values against the reference range"}
-tlf_shift()
+shift <- expand.grid(Baseline = c("Low", "Normal", "High"), Parameter = c("Haemoglobin (g/L)", "ALT (U/L)"))[2:1]
+shift[c("Product X: low", "Product X: normal", "Product X: high", "Vehicle: low", "Vehicle: normal", "Vehicle: high")] <- "XX"
+shift$Parameter <- ifelse(shift$Baseline == "Low", as.character(shift$Parameter), "")
+tlf_table(shift, widths = c(1.5, 0.8, rep(0.7, 6)), notes = "Number of participants by the category at baseline (rows) and at week 12 (columns).")
 ```
 
 <!---BLOCK_LANDSCAPE_START--->
@@ -520,7 +549,7 @@ tlf_listing(NULL, c(
 
 # Figure shells {.appendix}
 
-```{r fig-shell-flow, fig.cap="Shell: participant flow", fig.height=fig_height(fig_flow(sets = sets))}
+```{r fig-shell-flow, fig.cap="Shell: participant flow"}
 fig_flow(sets = sets)
 ```
 
@@ -529,10 +558,10 @@ fig_profile(visits = c("Baseline", "Week 4", "Week 8", "Week 12"), ylab = "Mean 
 ```
 
 ```{r shell-analyses, include=FALSE}
-analyses <- c("Primary analysis", "Reference-based imputation", "Mixed model for repeated measures", "Per-protocol set",
+analyses <- c("Primary analysis", "Copy reference", "Mixed model for repeated measures", "Per-protocol set",
               "Treatment policy for all events", "Women", "Men", "Below 40 years", "40 years and older")
 ```
 
-```{r fig-shell-forest, fig.cap="Shell: treatment difference in the planned analyses", fig.height=fig_height(fig_forest(shell_labels = analyses))}
+```{r fig-shell-forest, fig.cap="Shell: treatment difference in the planned analyses"}
 fig_forest(shell_labels = analyses, xlab = "Difference in the mean change of the EASI (95% CI)")
 ```

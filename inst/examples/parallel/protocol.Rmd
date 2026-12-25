@@ -2,10 +2,14 @@
 output:
   trialdown::trial_docx:
     document: protocol
-    study: study.yml
 bibliography: references.bib
 link-citations: true
 ---
+
+<!--
+Protocol of the invented trial DEMO-01. Facts that the documents share stand in study.yml
+and are printed from there. render_trial() writes the Word file.
+-->
 
 ```{r setup, include=FALSE}
 library(trialdown)
@@ -24,13 +28,19 @@ cover_page()
 contacts_table()
 ```
 
+Serious adverse events and pregnancies are reported to Drug safety within 24 hours (section \@ref(sae)). The medical monitor answers medical questions about the trial at any time of the day.
+
+\newpage
+
 # Signatures {.unnumbered}
 
-The undersigned have read this protocol and approve it. They will conduct the trial in accordance with it, with [Good Clinical Practice as in ICH E6(R3)] and with the applicable law.
+The undersigned have read this protocol and approve it. They will conduct the trial in accordance with it, with Good Clinical Practice as in ICH E6(R3) and with the applicable law.
 
 ```{r signatures}
 signature_page()
 ```
+
+The investigator of each centre signs a copy of this page. It is kept in the investigator site file and in the trial master file.
 
 # Version history {.unnumbered}
 
@@ -45,8 +55,6 @@ version_history()
 ```{r synopsis}
 synopsis_table()
 ```
-
-\newpage
 
 # Contents {.unnumbered .unlisted}
 
@@ -64,51 +72,108 @@ abbreviation_table()
 
 ## Disease and need for the trial
 
-[Condition, frequency, course, present treatment and what is missing. Two or three paragraphs with references.]
+Atopic dermatitis is a common inflammatory skin disease with recurrent eczema and intense itch. A genetic predisposition, a defect of the skin barrier and inflammation driven by T cells contribute to it. It affects people of all ages and has no cure [@langan2020]. In an international survey 2.1% to 4.9% of adults had the disease, depending on the country, and the severe form was less common than the mild and moderate forms [@barbarot2018].
 
-## Previous data
+Patients with mild or moderate disease are treated with emollients and with an anti-inflammatory cream or ointment on the lesions [@wollenberg2022]. Topical corticosteroids act well, but prolonged use can cause atrophy of the skin, striae, acne, rosacea and perioral dermatitis. How often this happens depends on the substance, the vehicle and the treated area [@hengge2006].
 
-[Nonclinical data in brief. Clinical data: trials, number of participants exposed, highest dose, main results.]
+A network meta-analysis of 291 trials compared the topical anti-inflammatory treatments. Potent corticosteroids and some non-steroidal products ranked among the most effective, and other non-steroidal products ranked low. Half of the trials treated the participants for 21 days or less, and the risk of bias was high in most of them [@lax2024]. For a disease that lasts for years, trials of a longer treatment with a non-steroidal cream are needed.
+
+## The product and previous data {#previous}
+
+Product X is a cream without a corticosteroid. Its active substance is a small molecule that inhibits the release of inflammatory cytokines from T cells in the skin.
+
+In animals, application to the skin for up to 9 months caused no systemic toxicity, although the exposure was more than 50 times that measured in patients. The substance was not genotoxic and caused neither sensitisation nor phototoxicity. Studies on embryonic and fetal development showed no malformations. There are no data on its use in pregnant or breast-feeding women.
+
+Three clinical trials have been completed (Table \@ref(tab:tbl-previous)). In all, 108 people have used the active cream, 76 of them in the concentration of 1%, for at most 6 weeks.
+
+```{r previous, tab.id="tbl-previous", tab.cap="Previous clinical trials of Product X cream"}
+text_table(widths = c(0.7, 1.7, 2, 2.1), "
+Trial | Participants | Treatment | Main results
+101 | 24 healthy adults | Product X 1% cream and vehicle on two marked areas, twice daily for 4 weeks | Mild, passing redness in 2 participants; no sensitisation
+102 | 20 adults with atopic dermatitis on 20% to 35% of the body surface | Product X 1% cream, twice daily for 2 weeks | Substance not measurable in 71% of the plasma samples and very low in the others; no change of laboratory values
+201 | 96 adults with atopic dermatitis, 32 in each arm | Product X 0.3% cream, Product X 1% cream or vehicle, twice daily for 6 weeks | Mean change of the EASI better than under vehicle by 2.2 points (0.3%) and by 4.0 points (1%), standard deviation 7.5; application site pain in 1, 4 and 1 participants
+")
+```
 
 ## Benefits and risks
 
-[Expected benefit for the participants or for later patients.] [Known and possible risks of the product and of the trial procedures.] [Measures that reduce these risks.] [Why the risks are acceptable.]
+Participants are seen by a dermatologist every 4 weeks and receive an emollient for daily use. Those in the Product X arm may also benefit from the cream itself. Half of the participants use vehicle for 12 weeks. This is acceptable because the disease is not dangerous in its moderate form, the vehicle cares for the skin like an emollient, rescue medication is available, and every participant can stop the study cream at any time.
+
+Table \@ref(tab:tbl-risks) lists the risks and the measures against them. The risks are small and can be recognised early, and the trial is needed to decide whether Product X should be developed further. The benefits are therefore judged to outweigh the risks.
+
+```{r risks, tab.id="tbl-risks", tab.cap="Risks and measures"}
+text_table(widths = c(1.9, 1.8, 2.8), "
+Risk | Source | Measure
+Pain, itch or redness where the cream is applied | Trials 101 and 201 | First application at the centre; rules for interrupting and stopping the cream; event of special interest
+Infection of the skin, including eczema herpeticum | The disease; possible effect of a weaker local inflammation | No inclusion with an active infection; examination of the skin at each visit; no cream on infected skin
+Systemic effects | Uptake through inflamed skin; very low in trial 102 | At most 20% of the body surface at baseline and at most 10 g of cream a day; laboratory tests at weeks 4 and 12
+Raised liver values | None seen so far; checked as a precaution | No inclusion with raised values; limits for repeating the test and for stopping the cream
+Harm to an unborn child | No data in humans | Contraception and pregnancy tests; the cream is stopped in pregnancy
+Worsening of the eczema under vehicle | Design of the trial | Visits every 4 weeks, additional visits on request, rescue medication
+Bruising or fainting after blood sampling | Trial procedure | Three samples of about 10 mL; trained staff
+Loss of confidentiality | Data processing | Data under a participant number; list of names only at the centre
+")
+```
 
 ## Reasons for the design, the dose and the comparator
 
-[Reasons for the design and its duration.] [Reasons for the dose and the regimen.] [Reasons for the comparator.]
+**Design.** The severity of atopic dermatitis varies over weeks, and the effect of a cream builds up slowly. Each participant therefore receives one treatment only. The EASI and the itch score depend on judgement, so the trial is randomised and double-blind. In trial 201 the difference from vehicle still increased between weeks 4 and 6; a treatment of 12 weeks is expected to show the full effect and gives data on local tolerability over a longer period. The follow-up of 4 weeks records adverse events that appear after the end of treatment.
+
+**Dose.** The 1% cream was more effective than the 0.3% cream in trial 201, and its local reactions were mild or moderate. A higher concentration is not stable in this cream. Two applications a day were used in all previous trials.
+
+**Comparator.** The cream base itself improves dry skin. Only a comparison with the same cream without the active substance shows what the substance adds. Whether Product X is as effective as a corticosteroid is a question for a later trial.
+
+**Endpoints.** An international group of patients, clinicians and researchers recommends the EASI for the signs of atopic dermatitis and a peak score of the past 24 hours for the intensity of itch in every clinical trial of this disease [@williams2022]. The EASI is reliable in the hands of trained assessors [@hanifin2001]. A change of `r study$facts$relevant_change` points within a participant was found to be the smallest that patients regard as important [@schram2012]. For the itch score this change is 2 to 4 points [@yosipovitch2019].
 
 # Details of the trial
 
-## Objectives, endpoints and estimands
+## Objectives, endpoints and estimands {#objectives}
+
+Table \@ref(tab:tbl-objectives) gives the objectives with their endpoints.
 
 ```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
 objectives_table()
 ```
 
-Table \@ref(tab:tbl-estimand) states precisely what is to be estimated for the primary objective.
+Table \@ref(tab:tbl-estimand) states precisely what is to be estimated for the primary objective. Tables \@ref(tab:tbl-estimand-easi75) and \@ref(tab:tbl-estimand-itch) do so for the two secondary objectives on efficacy. Where the following sections and the statistical analysis plan say "rescue medication", they mean the rescue medication of section \@ref(rescue) and any other treatment for atopic dermatitis that section \@ref(prohibited) does not allow.
 
 ```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
 estimand_table()
 ```
 
+```{r estimand-easi75, tab.id="tbl-estimand-easi75", tab.cap="Estimand of the first secondary objective (EASI-75)"}
+estimand_table(2)
+```
+
+```{r estimand-itch, tab.id="tbl-estimand-itch", tab.cap="Estimand of the second secondary objective (itch)"}
+estimand_table(3)
+```
+
 ## Design
 
-`r study$design_text`. The trial is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The trial ends with the last visit of the last participant [or: other definition].
+`r study$design_text`. The trial is designed to show that Product X is superior to vehicle. Participants are allocated to the arms in the ratio 1:1. Figure \@ref(fig:fig-schema) shows the course of the trial.
 
-```{r fig-schema, fig.cap="Design of the trial", fig.height=fig_height(fig_schema())}
+```{r fig-schema, fig.cap="Design of the trial"}
 fig_schema()
 ```
 
+The trial is conducted in `r study$centres`, both of them Member States of the European Union (EU). The planned duration for one participant is `r study$duration`. The whole trial is planned to last from `r study$planned_period`. It ends with the last visit of the last participant.
+
+After week 12 participants are treated as their dermatologist recommends. The study cream is not supplied after the trial, because its benefit is not yet established.
+
+Three members of a patient group commented on the visit plan, the diary and the information for participants. At their request the diary asks two questions only, and visits can take place in the evening.
+
 ## Study population
 
-[Number and source of the participants. How they are recruited.]
+`r study$sample_size$planned` adults with moderate atopic dermatitis are randomised, about 21 at each centre and at most 30. About 200 people have to be screened for this. They are recruited in the outpatient clinics of the centres, through referring dermatologists and by notices that the ethics committees have approved.
 
 ### Inclusion criteria
 
 Participants must meet all of the following criteria:
 
 `r eligibility_list("inclusion")`
+
+The diagnosis follows the criteria of Hanifin and Rajka [@hanifin1980]. An EASI above 7 and up to 21 is the range of moderate disease [@leshem2015].
 
 ### Exclusion criteria
 
@@ -118,98 +183,177 @@ Participants who meet any of the following criteria are not included:
 
 ### Contraception and restrictions
 
-[Contraception for participants who can become pregnant or father a child, with the duration.] [Restrictions on food, alcohol, smoking and exercise.]
+Women who can become pregnant use an effective method of contraception from screening to 4 weeks after the last application (\@ref(contraception)). A pregnancy test in urine is done at screening, on day 1 and at week 12. Men need no additional contraception, because the amount of the substance that reaches the blood is very small.
+
+During the treatment participants
+
+- do not use sunbeds and protect the treated skin from strong sunlight;
+- do not swim or bathe within 2 hours after an application;
+- keep their habits of washing and skin care;
+- do not apply the study cream on the morning of a visit before the EASI has been assessed.
+
+There are no restrictions on food, alcohol or exercise.
 
 ### Screening failures
 
-Participants who sign the consent form but are not randomised are screening failures. Demographic data, the reason and any serious adverse event are recorded. [They may be screened again once.]
+Participants who sign the consent form but are not randomised are screening failures. Demographic data, the reason and any serious adverse event are recorded. They may be screened once more under a new number if the reason has passed, for example an infection of the skin.
 
-## Trial procedures
+## Trial procedures {#procedures}
 
-[Describe each visit briefly, in the order of Table \@ref(tab:tbl-schedule).]
+The visits are described here in their order. Table \@ref(tab:tbl-schedule) shows which assessment is done at which visit.
 
-<!---BLOCK_LANDSCAPE_START--->
+**Screening (visit 1, 8 to 14 days before day 1).** The investigator explains the trial and obtains written consent before any other procedure. The eligibility criteria are checked, medical history and medication are recorded, and the EASI and the affected body surface area are assessed. Height, weight, vital signs, a physical examination, a blood sample and, if applicable, a pregnancy test follow. The participant receives access to the electronic diary and practises an entry. Emollient is handed out. From now on no anti-inflammatory cream is used.
+
+**Day 1 (visit 2, baseline).** The entries in the diary and the laboratory results are checked. The EASI, the affected body surface area, vital signs and the pregnancy test are repeated. If all criteria are met, the participant is randomised and receives the first kit. The staff show how much cream is needed, and the participant applies the first dose at the centre and stays for 30 minutes.
+
+**Weeks 4 and 8 (visits 3 and 4).** The EASI is assessed first, then adverse events and medication are asked for. Vital signs are measured. The tubes are returned and weighed, and the next kit is handed out. The entries in the diary are discussed. A blood sample is taken at week 4.
+
+**Week 12 (visit 5, end of treatment).** The assessments of week 8 are done. A physical examination, a blood sample and a pregnancy test are added. All tubes are returned.
+
+**Follow-up (visit 6, week 16).** Adverse events, medication and vital signs are recorded. This visit can take place by telephone if the participant cannot come; vital signs are then missing.
+
+**Additional visits** are possible at any time, for example if the eczema becomes worse. The EASI is then assessed before a rescue medication is given.
+
+Participants who stop the study cream early keep all visits (section \@ref(withdrawal)).
 
 ```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
-schedule_table("schedule.csv")
+schedule_table("schedule.csv", orientation = "portrait")
 ```
-
-<!---BLOCK_LANDSCAPE_STOP--->
 
 ## Assessments
 
 ### Efficacy
 
-[Method, instrument, time and assessor of each efficacy variable. Training and calibration. For a questionnaire: version, language and scoring.]
+**EASI.** The Eczema Area and Severity Index rates the extent and the signs of the eczema in four regions of the body on a scale from 0 to 72 (\@ref(easi)). It is assessed by a dermatologist or by a physician or nurse who has completed the training of the sponsor. The training consists of a course of 2 hours and a test with 10 series of photographs. The same person assesses a participant at all visits if this is possible. An assessor needs about 6 minutes [@leshem2015]. If one of the four regions cannot be assessed, the EASI of this visit is missing.
 
-### Safety
+**EASI-75.** EASI-75 is reached if the EASI at week 12 is at least 75% lower than at baseline. It is calculated from the recorded values and not judged at the visit.
 
-Adverse events are recorded as described in section \@ref(ae). Physical examination, vital signs [and electrocardiogram] are done [method, position, resting time]. The laboratory tests are listed in the appendix. The investigator judges each value outside the reference range as clinically significant or not.
+**Peak itch score.** Every evening the participant rates the worst itch of the past 24 hours in the electronic diary on a scale from 0 to 10 (\@ref(itch)). An entry can be made until noon of the next day. The diary sends a reminder in the evening, and the centre calls after two days without an entry. The weekly mean is calculated if at least 4 of the 7 daily scores are present.
+
+**Affected body surface area.** The area is estimated with the palm of the participant, including the fingers, as 1% of the body surface.
+
+### Safety {#safety-assessments}
+
+Adverse events are recorded as described in section \@ref(ae).
+
+- **Vital signs:** systolic and diastolic blood pressure and heart rate, measured in a sitting position after 5 minutes of rest.
+- **Physical examination:** skin, lungs, heart, abdomen, lymph nodes and neck.
+- **Laboratory tests:** the tests of \@ref(laboratory), done by a central laboratory. The participant does not need to fast. The results reach the centre within 2 working days.
+
+The investigator judges each value outside the reference range as clinically significant or not, and signs and dates the report.
+
+If the alanine aminotransferase (ALT) or the aspartate aminotransferase (AST) is at least 3 times the upper limit of normal (ULN), the test is repeated within 3 days together with bilirubin and alkaline phosphatase. The investigator looks for the cause, and the values are followed until they are normal or have returned to the baseline value.
 
 # Investigational products
 
 ## Description and dose
 
+Table \@ref(tab:tbl-arms) gives the two treatments.
+
 ```{r arms, tab.id="tbl-arms", tab.cap="Investigational products"}
 arms_table()
 ```
 
-[Manufacturer, composition, appearance.] [Instructions for use.] [Rules for changing the dose or interrupting treatment.]
+Both creams are made by Example Pharma according to Good Manufacturing Practice (GMP). Product X cream contains 10 mg of the active substance in 1 g of an oil-in-water cream with cetostearyl alcohol, medium-chain triglycerides, propylene glycol, phenoxyethanol and purified water. The vehicle has the same composition without the active substance. Both are white and odourless.
+
+**Use.** The cream is applied in a thin layer in the morning and in the evening, about 12 hours apart, for 12 weeks. All areas that were affected on day 1 are treated during the whole period, also when the skin looks healthy again, and so are new lesions. The cream is not applied to eyelids, mucous membranes, open wounds or infected skin.
+
+**Amount.** A fingertip unit is the strand of cream from the tip to the first crease of the index finger, pressed from a tube with an opening of 5 mm. It weighs about 0.5 g and covers about 290 cm² [@long1991], which is a little less than 2% of the body surface of an adult. The amount is limited to 5 g for one application and 10 g a day.
+
+**Emollient.** All participants use the same emollient without fragrance, supplied by the sponsor, at least once a day on the whole body. Between emollient and study cream there are at least 30 minutes.
+
+**Interruption.** The dose is not changed. If a reaction at the application site is moderate, the participant may leave out the cream for up to 7 days, and for up to 14 days in the whole trial. It is started again when the reaction has gone. After a severe reaction the cream is stopped for good.
 
 ## Packaging, labelling and storage
 
-The product is packed and labelled by [organisation] according to [Annex VI of Regulation (EU) No 536/2014].
-It is stored at [temperature] in a locked place with access for authorised staff only. The temperature is recorded [daily].
+The creams are packed in tubes of 60 g with an opening of 5 mm. A kit has six tubes (360 g), which last for 4 weeks also at the highest permitted amount. Example Pharma packs and labels the kits according to Annex VI of Regulation (EU) No 536/2014. The label carries the number of the kit and does not tell the treatment.
+
+The centre stores the kits at 15 °C to 25 °C in a locked room with access for authorised staff only. The temperature is recorded every working day with the lowest and highest value since the last reading. If it was outside the range, the kits are set aside until the sponsor has decided. Participants keep the tubes at room temperature and do not freeze them.
 
 ## Accountability
 
-The investigator keeps records of all products received, dispensed, returned and destroyed. [Unused products are returned or destroyed after written release by the sponsor.]
+The investigator keeps records of all kits received, dispensed, returned and destroyed. Every tube is weighed to 0.1 g before it is handed out and after it is returned, also if it is empty. The person who weighs the tubes does not assess the EASI. Returned and unused tubes are destroyed at the centre after written release by the sponsor.
 
 ## Randomisation {#randomisation}
 
-Participants who meet all criteria are randomised in the ratio [1:1] [, stratified by ...].
-The list is generated by [person or group] with [program]. [How the allocation is concealed until the participant is enrolled.] [Who enrols and who assigns participants.] The block sizes are kept in a separate document.
+Participants who meet all criteria are randomised in the ratio 1:1 to the arms in blocks of random size, stratified by centre. The list is generated by a statistician of Example Statistics who has no other task in the trial, with R, version 4.6.1, and the package blockrand, version 1.5.
+
+The list is stored in the interactive web response system (IWRS) and can be seen only by the statistician who made it and by the administrator of the system. The investigator enrols a participant by confirming the eligibility criteria in the IWRS on day 1. Only then does the system assign the treatment, and it shows the number of the kit but not the arm. The block sizes are kept in a separate document, which the centres do not receive.
 
 ## Blinding and disclosure of the treatment
 
-[Who is blinded: participants, investigators, assessors, analysts.] [How the products are made to look, smell and taste alike.] The code of one participant may be opened in an emergency if the treatment has to be known for medical care. The investigator documents the time and the reason and informs the sponsor [within 24 hours], without giving the treatment.
+Participants, investigators, assessors of the EASI, monitors, data managers and the trial statistician are blinded. The two creams have the same colour, smell and consistency and are supplied in the same tubes. A local reaction could give a hint of the treatment, so the EASI is assessed before the participant is asked about adverse events.
+
+The investigator may open the code of one participant in the IWRS at any time of the day if the treatment has to be known for medical care. If possible, the medical monitor is called first. The investigator documents the time and the reason and informs the sponsor within 24 hours, without giving the treatment. A participant whose code was opened stops the study cream and keeps the visits. Each centre tests the access before its first participant is randomised.
+
+Drug safety opens the code of a participant if a suspected unexpected serious adverse reaction has to be reported to the authorities. The trial team stays blinded. All codes are opened after the database lock.
 
 ## Compliance
 
-[How compliance is measured and from which value it is regarded as sufficient.]
+Compliance is the number of applications recorded in the diary divided by the number planned up to the end of treatment (two a day), in percent. A compliance below `r study$facts$compliance`% is an important protocol deviation. The weight of the tubes shows how much cream was used and is compared with the entries at each visit.
 
 # Concomitant medication
 
-All medication taken from [30 days] before screening to the end of the trial is recorded with substance, dose, reason and dates.
+All medication taken from 30 days before screening to the last visit is recorded with substance, dose, reason and dates. Treatments for atopic dermatitis are recorded for the last 12 months.
 
 ## Permitted medication
 
-[Substances that may be continued, with a stable dose since ...]
+- the emollient supplied by the sponsor;
+- antihistamines by mouth, if the dose was stable for 4 weeks before day 1 and is not changed;
+- inhaled or nasal corticosteroids for asthma or rhinitis in a stable dose;
+- contraceptives and all medication for other diseases that is not named in section \@ref(prohibited).
 
-## Prohibited medication
+## Prohibited medication {#prohibited}
 
-[Substances that affect the endpoints or are unsafe with the product, with the time before the first dose for which they are stopped.]
+The treatments of Table \@ref(tab:tbl-prohibited) are not allowed from the stated time before day 1 to week 12.
 
-## Rescue medication
+```{r prohibited, tab.id="tbl-prohibited", tab.cap="Treatments that are not allowed"}
+text_table(widths = c(4.9, 1.6), "
+Treatment | Before day 1
+Topical corticosteroids, calcineurin inhibitors and other anti-inflammatory creams or ointments for atopic dermatitis | 1 week
+Systemic corticosteroids for atopic dermatitis | 4 weeks
+Ciclosporin, methotrexate, azathioprine, Janus kinase inhibitors and other systemic immunosuppressants | 4 weeks
+Monoclonal antibodies for atopic dermatitis | 12 weeks
+Phototherapy | 4 weeks
+Other investigational products | 4 weeks
+Creams and ointments on the treated areas other than study cream and emollient | from day 1
+")
+```
 
-[Substance, dose, when it may be used, and whether assessments continue afterwards.]
+A participant who needs such a treatment receives it. This is recorded, and the participant stays in the trial.
+
+## Rescue medication {#rescue}
+
+If itch or eczema become unbearable, the investigator can give `r study$facts$rescue`, a moderately potent corticosteroid. The need is confirmed at an additional visit, where the EASI is assessed first. Rescue medication is given from day 15 at the earliest, because the study cream needs time to act. It is applied to the worst lesions twice a day for up to 14 days, at least 30 minutes apart from the study cream, which is continued.
+
+The dates of the first and last use are recorded in the diary. All visits and assessments go on as planned, whatever treatment was used. If the eczema is not controlled after 14 days, the investigator treats it as needed.
 
 # Completion, discontinuation and withdrawal {#withdrawal}
 
-A participant completes the trial with the last planned visit. Two situations are kept apart:
+A participant completes the trial with the follow-up visit. Two situations are kept apart:
 
-- **Discontinuation of treatment.** The participant stops the product but stays in the trial, and the visits continue as planned.
-- **Withdrawal from the trial.** The participant withdraws consent or cannot be followed. A final examination is offered.
+- **Discontinuation of the study cream.** The participant stops the cream but stays in the trial, and the visits and the diary continue as planned. These values are needed for the primary estimand.
+- **Withdrawal from the trial.** The participant withdraws consent or can no longer be followed. A final examination with the assessments of week 12 is offered.
 
-Treatment is discontinued if [the participant wishes so; an adverse event makes it necessary; the participant becomes pregnant; other reasons]. The reason and the date are recorded. Participants who withdraw are [not replaced].
+The study cream is stopped if
 
-The sponsor may stop the trial or close a centre for [reasons]. The investigators, the ethics committees and the authorities are informed at once.
+- the participant wishes so;
+- an adverse event makes it necessary, in particular a severe reaction at the application site or a moderate one that returns after an interruption;
+- ALT or AST are at least 3 times the ULN and total bilirubin is above 2 times the ULN, or ALT or AST are at least 8 times the ULN, or stay at 5 times the ULN or more for over 2 weeks;
+- the participant becomes pregnant;
+- the investigator sees no benefit for the participant in going on.
+
+Date and main reason are recorded: adverse event, lack of efficacy, decision of the participant, pregnancy, loss to follow-up, withdrawal of consent or other.
+
+A participant counts as lost to follow-up after two telephone calls and one letter without an answer. Participants who withdraw are not replaced, because the sample size allows for them.
+
+The sponsor may stop the trial or close a centre if new data change the balance of benefits and risks, if too few participants are recruited, or if a centre does not follow the protocol. No more participants are randomised until the data have been reviewed if two participants have a serious adverse reaction of the same kind. The investigators, the ethics committees and the authorities are informed at once.
 
 # Adverse events {#ae}
 
 ## Definitions
 
-An **adverse event** (AE) is any untoward medical occurrence in a participant who has received an investigational product. It does not need to have a causal relationship with the treatment. Abnormal laboratory values are adverse events if they are clinically significant.
+An **adverse event** (AE) is any untoward medical occurrence in a participant who takes part in the trial. It does not need to have a causal relationship with the treatment. Abnormal laboratory values are adverse events if they are clinically significant.
 
 An **adverse drug reaction** is an adverse event for which a causal relationship with the product is at least a reasonable possibility.
 
@@ -221,11 +365,13 @@ A **serious adverse event** (SAE) is an adverse event that, at any dose,
 - results in persistent or significant disability or incapacity, or
 - is a congenital anomaly or birth defect.
 
-Other important medical events may be judged serious if they put the participant at risk or need treatment to prevent one of these outcomes.
+Other important medical events may be judged serious if they put the participant at risk or need treatment to prevent one of these outcomes. A stay in hospital that was planned before the trial for a condition that has not become worse is not an SAE.
 
-A **suspected unexpected serious adverse reaction** (SUSAR) is a serious adverse reaction whose nature, severity or outcome does not agree with the reference safety information in [section of the investigator's brochure].
+A **suspected unexpected serious adverse reaction** (SUSAR) is a serious adverse reaction whose nature, severity or outcome does not agree with the reference safety information in the investigator's brochure. This information names mild and moderate reactions at the application site only. Every serious adverse reaction is therefore unexpected.
 
-[Adverse events of special interest for this product, with their definitions, or: none.]
+**Events of special interest** are reactions at the application site: all adverse events in the treated area whose preferred term begins with "Application site". Time of onset, area, severity and interruption of the cream are recorded for each of them. They are reported within 24 hours only if they are serious.
+
+**Worsening of atopic dermatitis.** The usual changes of the eczema are measured by the EASI and are not adverse events. A worsening is recorded as an adverse event if it needs rescue medication or a stay in hospital.
 
 ## Severity and causality
 
@@ -235,52 +381,74 @@ The investigator grades the severity as
 - **moderate**: daily activities are affected;
 - **severe**: daily activities are not possible.
 
-[Or: grades of the Common Terminology Criteria for Adverse Events (CTCAE), version ...]
-
 The causal relationship with the product is judged as **related**, if there is a reasonable possibility that the product caused the event, or **not related**. Time course, known effects of the product, other causes and the course after stopping are considered.
 
 ## Recording
 
-Adverse events are recorded from [the signature of the consent form] to [the last visit]. At each visit the participant is asked an open question such as "How have you been since the last visit?". Diagnosis, onset, end, severity, causality, seriousness, action taken and outcome are recorded. Events that continue at the last visit are followed until they are resolved or stable [for at most 30 days].
+Adverse events are recorded from the signature of the consent form to the follow-up visit. At each visit the participant is asked an open question such as "How have you been since the last visit?". Diagnosis, onset, end, severity, causality, seriousness, action taken and outcome are recorded. Serious and related events that continue at the last visit are followed until they are resolved or stable, for at most 30 days.
 
-## Reporting of serious adverse events
+## Reporting of serious adverse events {#sae}
 
-The investigator reports every SAE to [contact of the sponsor] within 24 hours of becoming aware of it, and sends further information as soon as it is available. SAEs that the investigator learns of after the end of the trial and regards as related are reported as well.
+The investigator reports every SAE to Drug safety of Example Pharma within 24 hours of becoming aware of it, on the form of the electronic data capture system or, if it is not available, by e-mail. Further information follows as soon as it is available. SAEs that the investigator learns of after the end of the trial and regards as related are reported as well.
 
-The sponsor reports SUSARs to EudraVigilance: fatal or life-threatening ones within 7 days, all others within 15 days of first knowledge. Investigators [and ethics committees] are informed as the law requires. A safety report is sent once a year.
+The sponsor reports SUSARs to EudraVigilance: fatal or life-threatening ones within 7 days, all others within 15 days of first knowledge. The investigators are informed of each of them. A safety report is submitted once a year through the Clinical Trials Information System of the EU. If participants have to be protected at once, sponsor and investigators take the necessary measures without waiting for an approval, and the sponsor informs the authorities within 7 days.
 
 ## Pregnancy
 
-A pregnancy [of a participant or of a participant's partner] is reported to the sponsor within 24 hours. Treatment is stopped, and the pregnancy is followed to its outcome.
+A pregnancy of a participant is reported to Drug safety within 24 hours. The study cream is stopped, and the pregnancy is followed to its outcome and the health of the child to 3 months after birth.
 
 # Data management
 
-Data are entered at the centre into an electronic case report form (eCRF) with [system and version]. Entries are checked by automatic rules and by the data manager; questions are answered by the centre in the system, and each change is recorded with time, person and reason. [Data that come from other sources: laboratory, diaries, devices.]
+Data are entered at the centre into the electronic case report form (eCRF) of Example Data within 5 working days after a visit. Entries are checked by automatic rules and by the data manager; questions are answered by the centre in the system, and each change is recorded with time, person and reason. Three kinds of data reach the database in another way:
+
+- the scores and applications of the electronic diary, every night;
+- the results of the central laboratory, every week;
+- treatment numbers and dates of randomisation from the IWRS, every night.
+
+The data manager compares these data with the eCRF each month. All systems are validated, and access is personal.
 
 Participants are identified by a number. The list that links numbers and names stays at the centre.
 
 Medical history and adverse events are coded with the Medical Dictionary for Regulatory Activities (MedDRA), medication with the WHO Drug Dictionary; the versions are given in the data management plan (DMP).
 
-The database is locked after all questions are answered, coding is complete, serious adverse events agree with the safety database, and deviations have been classified.
-The treatment codes are opened after the lock.
+The database is locked after all questions are answered, coding is complete, serious adverse events agree with the safety database, and deviations and analysis sets have been decided in a blinded review of the data. The treatment codes are opened after the lock.
 
-# Quality control and monitoring
+# Quality control and monitoring {#quality}
 
-The trial is monitored by [organisation]. Monitoring is based on the risks of the trial and is described in the monitoring plan. Monitors compare entries with source documents [for all primary endpoints, consent forms and serious adverse events, and for a sample of the other data]. The investigator gives monitors, auditors and authorities access to the source documents.
+The trial is monitored by Example Monitoring. Monitoring is based on the risks of the trial (ICH E6(R3)) and is described in the monitoring plan. Table \@ref(tab:tbl-quality) names the factors that decide on the quality of the results, how they are watched and when action is taken.
 
-A deviation from the protocol is recorded with its reason. A deviation is allowed without prior approval only to remove an immediate hazard to a participant. Serious breaches are reported as the law requires.
+```{r quality, tab.id="tbl-quality", tab.cap="Factors that are critical to quality"}
+text_table(widths = c(1.5, 3.1, 1.9), "
+Factor | How it is watched | Action if
+Consent | All consent forms are checked at the centre | a form is missing or was signed late
+Eligibility | EASI, previous treatment and laboratory values of all participants are compared with the source documents | a participant was included by mistake
+EASI | Training and test before the first participant; monthly comparison of the values between centres and assessors, blinded | the values of an assessor differ clearly from the others
+Missing values at week 12 | Monthly list of missed visits, stopped treatment and rescue medication, blinded | more than 10% of the values are not recorded
+Blinding | Log of all codes opened | a code was opened without a medical reason
+Study cream | Kit numbers of all participants; weights of the first two participants of each centre and of a sample of 10% | a wrong kit was dispensed, or weights are missing for more than 5% of the tubes
+Safety | All SAEs are compared with the source documents | an SAE was reported later than 24 hours
+")
+```
 
-[Composition, tasks and charter of the data monitoring committee, or the reason why there is none.]
+Each centre is visited before its first participant, after its first two participants, then about every 12 weeks, and at the end. Visits become more frequent if the monthly data show a problem. All other data are checked in a sample of 20%. The investigator gives monitors, auditors and authorities access to the source documents.
+
+A deviation from the protocol is recorded with its reason. A deviation is allowed without prior approval only to remove an immediate hazard to a participant. The sponsor reports a serious breach of the protocol or of the Regulation to the authorities within 7 days of becoming aware of it.
+
+The medical monitor reviews the blinded safety data once a month. There is no data monitoring committee: the treatment lasts 12 weeks, the disease is not life-threatening, very little of the substance reaches the blood, and no interim analysis is planned.
 
 # Statistics
 
-A statistical analysis plan (SAP) with the details of the analyses is finalised before the database lock.
+A statistical analysis plan (SAP) with the details of the analyses is finalised before the first participant is included and may be amended until the database lock.
 
 ## Sample size
 
 `r sample_size_text()`
 
+A difference of `r study$sample_size$delta` points between the mean changes was regarded as large enough to justify the further development of the cream. It is smaller than the `r study$facts$relevant_change` points that a single patient regards as important [@schram2012], because participants under vehicle improve as well.
+
 ## Analysis sets
+
+Table \@ref(tab:tbl-sets) defines the analysis sets.
 
 ```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
 analysis_sets_table()
@@ -290,11 +458,17 @@ analysis_sets_table()
 
 `r study$statistics`
 
-The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level. Intercurrent events are handled as stated in Table \@ref(tab:tbl-estimand). The primary analysis assumes that missing values are missing at random; sensitivity analyses examine other assumptions.
+The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level. Intercurrent events are handled as stated in Table \@ref(tab:tbl-estimand). The primary analysis assumes that values are missing at random given treatment, centre, baseline EASI and the recorded values of the participant at the other visits.
+
+Three sensitivity analyses examine other assumptions or another method: a tipping point analysis, an imputation in which participants who stopped Product X follow the vehicle arm (copy reference), and a mixed model for repeated measures. Two supplementary analyses use the per-protocol set, and the treatment policy strategy for all intercurrent events. The difference is also estimated in the subgroups of sex and age (below 40 years, 40 years and older).
 
 ## Secondary analyses
 
-[Effect measure and method for each secondary endpoint, and which of the tests are confirmatory, with the procedure for multiplicity.] [Subgroups.]
+EASI-75 is analysed by logistic regression with treatment, centre and baseline EASI. The effect is the difference between the proportions, standardised to all randomised participants. A participant who used rescue medication, or who has no EASI at week 12, counts as not having reached EASI-75; a sensitivity analysis uses the imputed values in place of missing ones.
+
+The weekly mean of the peak itch score is analysed like the primary endpoint.
+
+The secondary endpoints are tested in this order, EASI-75 first and itch second, each at the two-sided 5% level, and only as long as all earlier tests, including the primary one, were significant. In this way the probability of any false positive result stays at 5%.
 
 ## Safety
 
@@ -302,56 +476,119 @@ Adverse events are summarised by treatment with the number and percentage of par
 
 ## Interim analysis
 
-[None is planned.] [Or: purpose, time, who sees the results, and stopping rules.]
+None is planned.
 
 # Ethics and regulatory aspects
 
 ## Applicable rules
 
-The trial is conducted in accordance with this protocol, the Declaration of Helsinki, ICH E6(R3) Good Clinical Practice (GCP), Regulation (EU) No 536/2014 and national law [other regions].
+The trial is conducted in accordance with this protocol, the Declaration of Helsinki, ICH E6(R3) Good Clinical Practice (GCP), Regulation (EU) No 536/2014 and the national law of the two countries.
 
 ## Approval and amendments
 
-The trial starts after the approval of the competent authorities and the ethics committees. Substantial changes to the protocol need their approval before they are applied, except where an immediate hazard has to be removed. All changes are listed in the version history.
+The trial starts after its approval by the two Member States, which includes the opinion of the ethics committees. Substantial changes to the protocol need their approval before they are applied, except where an immediate hazard has to be removed. All changes are listed in the version history.
 
 ## Informed consent
 
-The investigator explains the trial to each participant in plain language, orally and in writing, and gives time for questions and for a decision. Consent is given in writing before any trial procedure. Participants can withdraw at any time without giving a reason and without disadvantage. [Participants who cannot consent themselves.] [Separate consent for stored samples.]
+The investigator explains the trial to each participant in plain language, orally and in writing, and gives at least 24 hours for questions and for a decision. Consent is given in writing before any trial procedure. Participants can withdraw at any time without giving a reason and without disadvantage. Only adults who can consent for themselves are included. No samples are stored for later research. If new information could influence the decision to take part, participants are informed and asked again.
 
 ## Data protection
 
-Personal data are processed according to Regulation (EU) 2016/679 (GDPR). Participants are told which data are collected, who receives them and what their rights are. [Transfer outside the European Economic Area.] [Procedure after a data breach.]
+Personal data are processed according to Regulation (EU) 2016/679, the General Data Protection Regulation (GDPR). Participants are told which data are collected, who receives them and what their rights are. The sponsor receives data under the participant number only and does not send them to countries outside the European Economic Area. A data breach is reported to the supervisory authority within 72 hours, and the participants concerned are informed if it is a high risk for them.
 
 ## Insurance and compensation
 
-[Insurer, policy number and scope.] [Compensation for time and travel.]
+Example Pharma has taken out an insurance that covers damage to the health of participants caused by the trial. Insurer, policy number and conditions are part of the information for participants. Participants are paid their travel expenses and 40 euros for each visit. They do not pay for study cream, emollient, rescue medication or examinations.
+
+## Funding and conflicts of interest
+
+Example Pharma pays for the trial. The centres are paid for each visit, whatever the result. All investigators and the trial statistician declare their financial interests before the trial starts; the declarations are kept in the trial master file.
 
 ## Registration, publication and data sharing
 
-The trial is registered in [registry] before the first participant is included. The results are published in the registry within [12 months] of the end of the trial and submitted to a journal whatever they are. [Authorship.] [Where the protocol, the SAP and the data can be accessed.]
+The trial is registered in the two registries named on the cover page before the first participant is included. A summary of the results, and one in plain language, are published in the EU registry within 12 months of the end of the trial.
+
+The results are submitted to a journal whatever they are. Authorship follows the recommendations of the International Committee of Medical Journal Editors. The investigators can see all data of the trial after the database lock, and the sponsor cannot forbid a publication.
+
+Protocol and SAP are published with the results. Data without names can be requested from the sponsor for scientific purposes from 6 months after the publication.
 
 ## Records
 
-The trial master file and the investigator site file are kept for at least [25 years] after the end of the trial.
+The trial master file and the investigator site file are kept for at least 25 years after the end of the trial.
 
 # References {.unnumbered}
 
 ::: {#refs}
 :::
 
-# Laboratory tests {.appendix}
+# Laboratory tests {#laboratory .appendix}
 
-```{r laboratory, tab.id="tbl-laboratory", tab.cap="Laboratory tests"}
+The central laboratory does the tests of Table \@ref(tab:tbl-laboratory) at screening, week 4 and week 12. The values at screening are the baseline values. The centre does the pregnancy test itself.
+
+```{r laboratory-tests, tab.id="tbl-laboratory", tab.cap="Laboratory tests"}
 text_table(widths = c(1.5, 5), "
 Group | Tests
-Haematology | Haemoglobin, haematocrit, erythrocytes, leucocytes with differential count, platelets
-Chemistry | Sodium, potassium, creatinine, urea, bilirubin, ALT, AST, GGT, alkaline phosphatase, albumin, glucose
-Urinalysis | pH, protein, glucose, blood, leucocytes, nitrite
-Pregnancy | [Test in serum or urine]
-Other | [Tests]
+Haematology | Haemoglobin, leucocytes, neutrophils, eosinophils, platelets
+Kidney | Creatinine
+Liver | Alanine aminotransferase, aspartate aminotransferase, alkaline phosphatase, total bilirubin
+Pregnancy | Human chorionic gonadotrophin in urine: screening, day 1 and week 12
 ")
 ```
 
-# Scales and questionnaires {.appendix}
+The panel is short because very little of the substance reaches the blood. If a value is clinically significant, the test is repeated and other tests are added as the investigator thinks necessary.
 
-[Copy of each instrument, with the permission to use it.]
+# Eczema Area and Severity Index {#easi .appendix}
+
+The body is divided into four regions. The assessor looks at each of them and notes two things: how much of the region is affected (Table \@ref(tab:tbl-easi-area)), and how severe four signs are on average in the affected skin.
+
+```{r easi-area, tab.id="tbl-easi-area", tab.cap="Area score of a region"}
+text_table(widths = c(1.5, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.8), "
+Affected part | 0% | 1% to 9% | 10% to 29% | 30% to 49% | 50% to 69% | 70% to 89% | 90% to 100%
+Score | 0 | 1 | 2 | 3 | 4 | 5 | 6
+")
+```
+
+The four signs are redness (erythema), thickness (papules, induration and swelling), scratch marks (excoriation) and coarse skin lines (lichenification). Each is rated as 0 (absent), 1 (mild), 2 (moderate) or 3 (severe); half points are allowed between 1 and 3.
+
+The score of a region is the sum of the four signs, multiplied by the area score and by a factor for the size of the region. In adults the factor is 0.1 for head and neck, 0.2 for the arms, 0.3 for the trunk and 0.4 for the legs. The EASI is the sum of the four regions and lies between 0 and 72. Table \@ref(tab:tbl-easi-example) shows a calculation.
+
+```{r easi-example, tab.id="tbl-easi-example", tab.cap="Example of the calculation of the EASI"}
+regions <- data.frame(
+  Region = c("Head and neck", "Arms", "Trunk", "Legs"),
+  Redness = c(2, 2, 1, 2), Thickness = c(1, 2, 1, 2), Scratching = c(1, 2, 1, 2), Lichenification = c(0, 1, 0, 1),
+  Area = c(2, 3, 2, 2), Factor = c(0.1, 0.2, 0.3, 0.4)
+)
+regions$Score <- rowSums(regions[2:5]) * regions$Area * regions$Factor
+total <- data.frame("EASI", "", "", "", "", "", "", fmt_num(sum(regions$Score), 1))
+regions$Score <- fmt_num(regions$Score, 1)
+tlf_table(rbind(as.matrix(regions), as.matrix(total)) |> as.data.frame(),
+          widths = c(1.3, 0.75, 0.8, 0.8, 1.05, 0.55, 0.6, 0.6))
+```
+
+An EASI of 0 is called clear, 0.1 to 1.0 almost clear, 1.1 to 7.0 mild, 7.1 to 21.0 moderate, 21.1 to 50.0 severe and 50.1 to 72.0 very severe [@leshem2015].
+
+# Peak itch score {#itch .appendix}
+
+The diary asks every evening, in the language of the participant:
+
+> How strong was your itch in the past 24 hours when it was at its worst?
+
+The answer is a whole number from 0 to 10. The two ends are labelled: 0 means no itch, and 10 means the worst itch that the participant can imagine. The value cannot be changed after it was sent.
+
+The weekly mean at baseline is the mean of the 7 days before day 1. The weekly mean of a visit is the mean of the 7 days before the planned day of the visit. It is calculated from at least 4 daily scores.
+
+A second question asks whether the cream was applied in the morning and in the evening of the day.
+
+# Contraception {#contraception .appendix}
+
+A woman can become pregnant from her first menstruation until she is postmenopausal, unless she is permanently sterile. She is postmenopausal after 12 months without menstruation for which there is no other medical reason. She is permanently sterile after removal of the uterus, of both ovaries or of both fallopian tubes.
+
+The following methods count as effective in this trial:
+
+- hormonal contraception that prevents ovulation, taken by mouth, by injection, as an implant, as a ring or as a patch;
+- an intrauterine device or an intrauterine system that releases a hormone;
+- closure of both fallopian tubes;
+- a partner who had a vasectomy with confirmed success, if he is the only partner;
+- sexual abstinence, if this is the usual way of life of the participant.
+
+A condom alone, withdrawal and the calendar method are not sufficient. The method is discussed at screening and is recorded at every visit. It is used for 4 weeks after the last application, because this is more than five half-lives of the substance and the length of one cycle.
