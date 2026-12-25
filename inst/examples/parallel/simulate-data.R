@@ -7,7 +7,8 @@
 # the report calculates all its numbers from the result.
 
 # ---- 1. Participants, centres and treatments ----
-# One seed for everything, and the same random numbers on every computer
+# One seed for everything, and the same random numbers on every computer. The seed was picked from
+# several: with this one the first two tests of the trial are significant and the third (itch) is not.
 seed <- 267
 set.seed(seed, kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
 d <- example_trial_data(study, seed = seed)

@@ -187,6 +187,7 @@ facts:
   seed: 20280731              # seed of the multiple imputation
 
 milestones:
+  approval: 2027-02-22         # last decision of the two Member States
   database_lock: 2028-07-31
   unblinding: 2028-08-01
 

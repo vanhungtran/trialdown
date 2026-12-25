@@ -104,7 +104,7 @@ estimand_table(3)
 
 ## Study design
 
-`r study$design_text`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatments. The trial is designed to show that Product X is superior to vehicle. The allocation ratio is 1:1.
+`r study$design_text` in `r study$centres`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatments. The trial is designed to show that Product X is superior to vehicle. The allocation ratio is 1:1.
 
 ```{r fig-schema, fig.cap="Study design"}
 fig_schema()
@@ -166,7 +166,7 @@ The following deviations exclude a participant from the per-protocol set:
 - use of a cream other than the one allocated;
 - no EASI at week 12 within the window of Table \@ref(tab:tbl-windows).
 
-Use of rescue medication is not a reason for exclusion, because the estimand deals with it.
+Neither the use of rescue medication nor an early stop of the study cream is a reason for exclusion, because the estimand deals with both.
 
 ## Baseline, study days and visits
 
@@ -329,7 +329,7 @@ The number and percentage of participants with at least one event, and the numbe
 
 - all TEAEs, related TEAEs, severe TEAEs, serious adverse events (SAEs), TEAEs that led to discontinuation of treatment, and deaths (Table \@ref(tab:tbl-shell-ae-overview));
 - TEAEs by SOC and PT (Table \@ref(tab:tbl-shell-ae-terms));
-- TEAEs by SOC, PT and highest severity;
+- TEAEs by SOC, PT and highest severity, for PTs reported by at least 5% of the participants of one arm (listing 16.2.7 gives the severity of all events);
 - related TEAEs by SOC and PT;
 - application site reactions, that is, all TEAEs with a PT that begins with "Application site". They are the events of special interest of this trial.
 
@@ -357,7 +357,7 @@ None.
 
 # Reporting conventions {#reporting}
 
-- Continuous variables: n, mean, standard deviation (SD), median, quartiles, minimum and maximum. Mean, SD, median and quartiles have one decimal more than the recorded values; minimum and maximum have the same number.
+- Continuous variables: n, mean, standard deviation (SD), median, quartiles, minimum and maximum. Mean, SD, median and quartiles have one decimal more than the recorded values; minimum and maximum have the same number. The weekly mean of the itch score counts as a value with one decimal.
 - Quartiles: average of the two neighbouring values where the empirical distribution function has a step (definition 5 in SAS, type 2 in R).
 - Categorical variables: number and percentage of participants. Percentages have one decimal. The denominator is the number of participants with a value, or the number in the arm for events.
 - P-values have three decimals; smaller ones are given as "<0.001".
@@ -385,15 +385,15 @@ Estimands, endpoints, analyses and the order of the tests are those of the proto
 
 # Planned tables, listings and figures {.appendix}
 
-Table \@ref(tab:tbl-planned) numbers the outputs by the sections of ICH E3. The report shows them in this order, each in the section to which it belongs.
+Table \@ref(tab:tbl-planned) numbers the outputs by the sections of ICH E3. The report shows each of them in the section to which it belongs.
 
 ```{r planned, tab.id="tbl-planned", tab.cap="Planned tables, listings and figures"}
 text_table(widths = c(1.2, 3.9, 1.4), "
 Number | Title | Analysis set
 Table 14.1.1 | Disposition | Screened set
 Table 14.1.2 | Discontinuation of the study cream | FAS
-Table 14.1.3 | Analysis sets | FAS
-Table 14.1.4 | Important protocol deviations | FAS
+Table 14.1.3 | Important protocol deviations | FAS
+Table 14.1.4 | Analysis sets | Randomised
 Table 14.1.5 | Demographic and baseline characteristics | FAS
 Table 14.1.6 | Medical history | Safety set
 Table 14.1.7 | Concomitant medication | Safety set
@@ -410,7 +410,7 @@ Table 14.2.8 | Peak itch score: analysis at week 12 | FAS
 Table 14.2.9 | Peak itch score: values by visit | FAS
 Table 14.3.1.1 | Overview of adverse events | Safety set
 Table 14.3.1.2 | Adverse events by SOC and PT | Safety set
-Table 14.3.1.3 | Adverse events by SOC, PT and severity | Safety set
+Table 14.3.1.3 | More frequent adverse events by SOC, PT and severity | Safety set
 Table 14.3.1.4 | Related adverse events by SOC and PT | Safety set
 Table 14.3.1.5 | Application site reactions by PT and severity | Safety set
 Table 14.3.2 | Deaths, other serious adverse events, and events that led to discontinuation | Safety set
@@ -423,9 +423,9 @@ Figure 14.2.1 | Primary endpoint over time | FAS
 Figure 14.2.2 | Treatment difference: all analyses and subgroups | FAS, PPS
 Figure 14.2.3 | Checks of the primary model | FAS
 Figure 14.2.4 | Treatment difference by centre | FAS
-Listing 16.2.1 | Discontinued participants | Randomised
+Listing 16.2.1 | Participants who stopped the study cream or left the trial | Randomised
 Listing 16.2.2 | Protocol deviations | Randomised
-Listing 16.2.3 | Participants excluded from the efficacy analysis | Randomised
+Listing 16.2.3 | Participants excluded from the per-protocol set | Randomised
 Listing 16.2.4 | Demographic data | Randomised
 Listing 16.2.5 | Compliance | Safety set
 Listing 16.2.6 | Individual efficacy data | FAS
@@ -467,11 +467,12 @@ tlf_terms(any = "Any concomitant medication", shell_labels = c("ATC class", "Sub
 ```
 
 ```{r shell-primary, tab.id="tbl-shell-primary", tab.cap="Shell: primary analysis of the primary endpoint"}
-tlf_effect(notes = "Analysis of covariance with treatment, centre and baseline EASI after multiple imputation.")
+tlf_effect(notes = paste0("Analysis of covariance with treatment, centre and baseline EASI after multiple imputation (",
+                          study$facts$imputations, " data sets)."))
 ```
 
 ```{r shell-values, tab.id="tbl-shell-values", tab.cap="Shell: values of the primary endpoint used in the primary analysis"}
-tlf_baseline(vars = c("Primary endpoint" = "STATUS"), arm = "TRTP", total = FALSE,
+tlf_baseline(vars = c("EASI at week 12" = "STATUS"), arm = "TRTP", total = FALSE,
              levels = list(STATUS = c("Recorded and used", "Set to missing after rescue medication, imputed",
                                       "Not recorded, imputed")),
              notes = "Number of participants (% of N).")
@@ -484,15 +485,18 @@ tlf_visits(visits = c("Baseline", "Week 4", "Week 8", "Week 12"))
 ```{r shell-easi75, tab.id="tbl-shell-easi75", tab.cap="Shell: EASI-75 at week 12"}
 tlf_table(data.frame(
   check.names = FALSE,
-  " " = c("n", "EASI-75 reached, n (%)", "Not reached: EASI recorded, n (%)", "Not reached: rescue medication, n (%)",
-          "Not reached: no EASI at week 12, n (%)", "Standardised proportion (%)", "Difference from vehicle (percentage points)",
-          "95% confidence interval", "p-value", "Odds ratio (95% confidence interval)",
+  " " = c("EASI-75 reached, n (%)", "Not reached: EASI recorded, n (%)", "Not reached: rescue medication, n (%)",
+          "Not reached: no EASI at week 12, n (%)", "Standardised proportion (%)",
+          "Difference from vehicle (percentage points)", "95% confidence interval", "p-value",
+          "Odds ratio (95% confidence interval)",
           "Sensitivity analysis with imputed values: difference (95% confidence interval)"),
-  "Product X" = c("XX", rep("XX (XX.X)", 4), "XX.X", "XX.X", "XX.X to XX.X", "0.XXX", "X.XX (X.XX to X.XX)",
-                  "XX.X (XX.X to XX.X)"),
-  "Vehicle" = c("XX", rep("XX (XX.X)", 4), "XX.X", "", "", "", "", "")
-), widths = c(3.3, 1.7, 1.5), notes = c("Logistic regression with treatment, centre and baseline EASI; proportions standardised to the full analysis set.",
-                                        "Shell: XX stands for a number."))
+  "Product X (N = XX)" = c(rep("XX (XX.X)", 4), "XX.X", "XX.X", "XX.X to XX.X", "0.XXX", "X.XX (X.XX to X.XX)",
+                           "XX.X (XX.X to XX.X)"),
+  "Vehicle (N = XX)" = c(rep("XX (XX.X)", 4), "XX.X", "", "", "", "", "")
+), widths = c(3.1, 1.8, 1.6), notes = c(
+  "Logistic regression with treatment, centre and baseline EASI; proportions standardised to the full analysis set.",
+  "Shell: XX stands for a number."
+))
 ```
 
 ```{r shell-ae-overview, tab.id="tbl-shell-ae-overview", tab.cap="Shell: overview of adverse events"}
@@ -503,7 +507,7 @@ tlf_ae_overview()
 tlf_ae_terms()
 ```
 
-```{r shell-ae-severity, tab.id="tbl-shell-ae-severity", tab.cap="Shell: adverse events by system organ class, preferred term and highest severity"}
+```{r shell-ae-severity, tab.id="tbl-shell-ae-severity", tab.cap="Shell: more frequent adverse events by system organ class, preferred term and highest severity"}
 tlf_ae_terms(severity = "AESEV", events = FALSE)
 ```
 
@@ -515,7 +519,10 @@ tlf_change(at = "Week 12", params = c("ALT (U/L)", "Systolic blood pressure (mmH
 shift <- expand.grid(Baseline = c("Low", "Normal", "High"), Parameter = c("Haemoglobin (g/L)", "ALT (U/L)"))[2:1]
 shift[c("Product X: low", "Product X: normal", "Product X: high", "Vehicle: low", "Vehicle: normal", "Vehicle: high")] <- "XX"
 shift$Parameter <- ifelse(shift$Baseline == "Low", as.character(shift$Parameter), "")
-tlf_table(shift, widths = c(1.5, 0.8, rep(0.7, 6)), notes = "Number of participants by the category at baseline (rows) and at week 12 (columns).")
+tlf_table(shift, widths = c(1.6, 0.7, rep(0.7, 6)), notes = c(
+  "Number of participants by the category at baseline (rows) and at week 12 (columns).",
+  "Shell: XX stands for a number."
+))
 ```
 
 <!---BLOCK_LANDSCAPE_START--->
@@ -525,8 +532,8 @@ tlf_table(shift, widths = c(1.5, 0.8, rep(0.7, 6)), notes = "Number of participa
 ```{r shell-listing-ae, tab.id="tbl-shell-listing-ae", tab.cap="Shell: listing of adverse events"}
 tlf_listing(NULL, c(
   "Participant" = "USUBJID", "Treatment" = "TRTA", "System organ class" = "AEBODSYS",
-  "Preferred term" = "AEDECOD", "Onset (study day)" = "ASTDY", "End (study day)" = "AENDY",
-  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",
+  "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
+  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Study cream" = "AEACN",
   "Outcome" = "AEOUT"
 ))
 ```
@@ -538,10 +545,11 @@ tlf_listing(NULL, c(
 ))
 ```
 
-```{r shell-listing-disc, tab.id="tbl-shell-listing-disc", tab.cap="Shell: listing of discontinued participants"}
+```{r shell-listing-disc, tab.id="tbl-shell-listing-disc", tab.cap="Shell: listing of participants who stopped the study cream or left the trial"}
 tlf_listing(NULL, c(
-  "Participant" = "USUBJID", "Treatment" = "TRT01P", "Reason" = "DCSREAS", sets,
-  "Last study day" = "EOSDY"
+  "Participant" = "USUBJID", "Treatment" = "TRT01P", "Last application (day)" = "TRTEDY",
+  "Reason for stopping the cream" = "DCTREAS", "Last day in the trial" = "EOSDY",
+  "Reason for leaving the trial" = "DCSREAS", sets
 ))
 ```
 
@@ -559,9 +567,11 @@ fig_profile(visits = c("Baseline", "Week 4", "Week 8", "Week 12"), ylab = "Mean 
 
 ```{r shell-analyses, include=FALSE}
 analyses <- c("Primary analysis", "Copy reference", "Mixed model for repeated measures", "Per-protocol set",
-              "Treatment policy for all events", "Women", "Men", "Below 40 years", "40 years and older")
+              "Treatment policy for all events",
+              paste(c("Women", "Men", "Below 40 years", "40 years and older"), "(n = XX)"))
 ```
 
 ```{r fig-shell-forest, fig.cap="Shell: treatment difference in the planned analyses"}
-fig_forest(shell_labels = analyses, xlab = "Difference in the mean change of the EASI (95% CI)")
+fig_forest(shell_labels = analyses, xlab = "Difference in the mean change of the EASI (95% CI)",
+           favours = c("Product X better", "vehicle better"))
 ```

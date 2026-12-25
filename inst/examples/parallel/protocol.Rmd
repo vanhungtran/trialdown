@@ -66,8 +66,6 @@ synopsis_table()
 abbreviation_table()
 ```
 
-\newpage
-
 # Background
 
 ## Disease and need for the trial
@@ -123,7 +121,7 @@ Loss of confidentiality | Data processing | Data under a participant number; lis
 
 **Comparator.** The cream base itself improves dry skin. Only a comparison with the same cream without the active substance shows what the substance adds. Whether Product X is as effective as a corticosteroid is a question for a later trial.
 
-**Endpoints.** An international group of patients, clinicians and researchers recommends the EASI for the signs of atopic dermatitis and a peak score of the past 24 hours for the intensity of itch in every clinical trial of this disease [@williams2022]. The EASI is reliable in the hands of trained assessors [@hanifin2001]. A change of `r study$facts$relevant_change` points within a participant was found to be the smallest that patients regard as important [@schram2012]. For the itch score this change is 2 to 4 points [@yosipovitch2019].
+**Endpoints.** An international group of patients, clinicians and researchers recommends the EASI for the signs of atopic dermatitis and a peak score of the past 24 hours for the intensity of itch in every clinical trial of this disease [@williams2022]. The EASI is reliable in the hands of trained assessors [@hanifin2001]. The smallest important change in a single patient was estimated as `r study$facts$relevant_change` points for the EASI [@schram2012]; for the itch score a change of 2 to 4 points counts as a response [@yosipovitch2019].
 
 # Details of the trial
 
@@ -262,7 +260,7 @@ Both creams are made by Example Pharma according to Good Manufacturing Practice 
 
 **Emollient.** All participants use the same emollient without fragrance, supplied by the sponsor, at least once a day on the whole body. Between emollient and study cream there are at least 30 minutes.
 
-**Interruption.** The dose is not changed. If a reaction at the application site is moderate, the participant may leave out the cream for up to 7 days, and for up to 14 days in the whole trial. It is started again when the reaction has gone. After a severe reaction the cream is stopped for good.
+**Interruption.** The dose is not changed. If a reaction at the application site is moderate, or if another adverse event makes it advisable, the participant may leave out the cream for up to 7 days, and for up to 14 days in the whole trial. It is started again when the reaction has gone or the investigator agrees. After a severe reaction the cream is stopped for good.
 
 ## Packaging, labelling and storage
 
@@ -297,6 +295,8 @@ Compliance is the number of applications recorded in the diary divided by the nu
 All medication taken from 30 days before screening to the last visit is recorded with substance, dose, reason and dates. Treatments for atopic dermatitis are recorded for the last 12 months.
 
 ## Permitted medication
+
+Participants can use
 
 - the emollient supplied by the sponsor;
 - antihistamines by mouth, if the dose was stable for 4 weeks before day 1 and is not changed;
@@ -444,7 +444,7 @@ A statistical analysis plan (SAP) with the details of the analyses is finalised 
 
 `r sample_size_text()`
 
-A difference of `r study$sample_size$delta` points between the mean changes was regarded as large enough to justify the further development of the cream. It is smaller than the `r study$facts$relevant_change` points that a single patient regards as important [@schram2012], because participants under vehicle improve as well.
+A difference of `r study$sample_size$delta` points between the mean changes was regarded as large enough to justify the further development of the cream. It is smaller than the `r study$facts$relevant_change` points estimated as the smallest important change in a single patient [@schram2012], because participants under vehicle improve as well.
 
 ## Analysis sets
 
