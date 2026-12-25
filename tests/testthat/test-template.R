@@ -144,6 +144,30 @@ test_that("create_trial() writes the files and never overwrites one", {
   expect_false(dir.exists(dir))
 })
 
+test_that("one call gives a folder with everything that the document needs", {
+  withr::local_dir(withr::local_tempdir())
+  common <- c("study.yml", "schedule.csv", "references.bib")
+  said <- capture_messages({
+    use_sap("my_study", design = "parallel")
+    use_sap("example_study", design = "parallel", example = TRUE)
+    use_protocol("my_protocol")
+    use_report("my_report", report = "csr")
+    create_trial("my_trial", design = "parallel")
+  })
+  expect_setequal(list.files("my_study"), c(common, "sap.Rmd", "my_study.Rproj"))
+  expect_setequal(list.files("example_study"), c(common, "sap.Rmd", "example_study.Rproj"))
+  expect_setequal(list.files("my_protocol"), c(common, "protocol.Rmd", "my_protocol.Rproj"))
+  expect_setequal(list.files("my_report"), c(common, "report.Rmd", "my_report.Rproj"))
+  expect_setequal(list.files("my_trial"), c(common, "protocol.Rmd", "sap.Rmd", "report.Rmd", "my_trial.Rproj"))
+  expect_match(read_lines("my_report/report.Rmd"), "^# Ethics", all = FALSE)
+  # Each message says what comes next and names every file with its purpose
+  expect_length(said, 5)
+  expect_true(all(grepl("render_trial\\(\"", said)))
+  expect_match(said[1], "sap.Rmd +text and table shells of the analysis plan")
+  expect_gt(nrow(check_placeholders("my_study")), 50)
+  expect_identical(nrow(check_placeholders("example_study")), 0L)
+})
+
 test_that("the finished example is a trial of its own", {
   for (design in c(designs, "single_arm")) {
     dir <- file.path(withr::local_tempdir(), "example")
