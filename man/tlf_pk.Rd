@@ -14,6 +14,7 @@ tlf_pk(
   times = "^(Tmax|Tlag|Tlast)",
   digits = 3,
   blq = NULL,
+  N = NULL,
   study = current_study()
 )
 }
@@ -33,12 +34,14 @@ event without an arm is an error in the data.}
 
 \item{times}{Regular expression for parameters that are times.}
 
-\item{digits}{Named numeric vector with the decimal places of the raw values,
-for columns where they cannot be read from the data.}
+\item{digits}{Significant digits of the values.}
 
 \item{blq}{Name of a column that is \code{"Y"} for values below the limit of
 quantification, or \code{NULL}. Where more than half of the values are flagged,
 the means are not shown.}
+
+\item{N}{Number of participants per arm for the header, from \code{\link[=arm_n]{arm_n()}}. By default
+the participants with a record in the data are counted by their \code{USUBJID}.}
 
 \item{study}{The study to use.}
 }

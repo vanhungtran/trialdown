@@ -17,7 +17,7 @@ tlf_survival(
   level = 0.95,
   notes = NULL,
   shell_events = c("Progression", "Death"),
-  shell_censored = c("Reason 1", "Reason 2"),
+  shell_censored = c("<Reason 1>", "<Reason 2>"),
   study = current_study()
 )
 }

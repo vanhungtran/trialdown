@@ -18,7 +18,7 @@ tlf_terms(
   at_least = 0,
   severity = NULL,
   severity_levels = c("Mild", "Moderate", "Severe"),
-  shell_labels = c("Class", "Term"),
+  shell_labels = term_labels(class),
   total = is_single(study),
   study = current_study()
 )
@@ -67,7 +67,9 @@ severity, or \code{NULL}.}
 \item{severity_levels}{Severities from lowest to highest. Names, if there are
 any, are printed instead of the values, as in \code{c("Grade 1" = "1")}.}
 
-\item{shell_labels}{Labels for the class and the term in the shell.}
+\item{shell_labels}{What the classes and the terms are, for the header of the row
+labels and for the rows of the shell. The default follows from the name of the
+class column: ATC class and substance for \code{CMCLAS}, for example.}
 
 \item{total}{Has the shell a column for all participants? By default only in a
 single-arm trial. With data the columns are those of \code{N}.}

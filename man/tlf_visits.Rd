@@ -13,6 +13,7 @@ tlf_visits(
   visits = c("Baseline", "Visit 2", "Visit 3"),
   baseline = "Baseline",
   digits = NULL,
+  N = NULL,
   study = current_study()
 )
 }
@@ -36,8 +37,11 @@ event without an arm is an error in the data.}
 
 \item{baseline}{Name of the baseline visit, which has no change.}
 
-\item{digits}{Named numeric vector with the decimal places of the raw values,
-for columns where they cannot be read from the data.}
+\item{digits}{Decimal places of the raw values. By default they are read from the
+data, and the shell takes whole numbers.}
+
+\item{N}{Number of participants per arm for the header, from \code{\link[=arm_n]{arm_n()}}. By default
+the participants with a record in the data are counted by their \code{USUBJID}.}
 
 \item{study}{The study to use.}
 }
@@ -47,7 +51,8 @@ A flextable.
 \description{
 Descriptive statistics of a measurement per visit or time point and arm. Up
 to three arms are set side by side with value and change in neighbouring
-columns; with more arms the change follows below the value.
+columns; with more arms the change follows below the value. In a table with five
+or more columns of values, the quartiles stand in a row below the median.
 }
 \examples{
 study <- read_study(example_study())

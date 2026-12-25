@@ -12,8 +12,10 @@ tlf_change(
   change = "CHG",
   visit = "AVISIT",
   arm = "TRTA",
-  params = c("Parameter 1 (unit)", "Parameter 2 (unit)"),
+  params = c("<Parameter 1 (unit)>", "<Parameter 2 (unit)>"),
   total = is_single(study),
+  digits = 0,
+  N = NULL,
   study = current_study()
 )
 }
@@ -41,6 +43,12 @@ event without an arm is an error in the data.}
 
 \item{total}{Add a column for all participants? By default only in a single-arm
 trial.}
+
+\item{digits}{Decimal places of the raw values in the shell, one number or one per
+parameter. With data they are read from the values.}
+
+\item{N}{Number of participants per arm for the header, from \code{\link[=arm_n]{arm_n()}}. By default
+the participants with a record in the data are counted by their \code{USUBJID}.}
 
 \item{study}{The study to use.}
 }

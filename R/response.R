@@ -76,7 +76,7 @@ tlf_response <- function(data = NULL, value = "AVALC", arm = "TRT01A", id = "USU
     if (known) paste0("Criterion (", stages$r + 1, " or more of ", stages$n, ")") else "Criterion"
   ))
   note <- c(
-    "All participants of the analysis set are in the denominator, also those without a tumour assessment.",
+    "n (%): number of participants (% of N). Participants without a tumour assessment are in N.",
     if (staged) paste("The confidence interval, the unbiased estimate and the p-value take the two stages into account;",
                       "after stage 1 only, the interval is that of Clopper and Pearson.")
   )
@@ -177,7 +177,8 @@ tlf_rates <- function(data = NULL, analyses, arm = "TRT01A", id = "USUBJID", lev
   if (is.null(names(analyses))) names(analyses) <- analyses
   shell <- is.null(data)
   labels <- c("Participants", "With a response, n (%)", paste0(format(100 * level), "% confidence interval (%)"))
-  note <- c("Intervals of Clopper and Pearson.", notes)
+  note <- c("n (%): number of participants (% of the participants in the analysis). Intervals of Clopper and Pearson.",
+            notes)
   block <- function(z, columns, cells) rbind(heading_row(z, columns), table_rows(labels, 1, cells))
   if (shell) {
     arms <- arm_labels(study)
@@ -280,7 +281,7 @@ tlf_survival <- function(data = NULL, time = "AVAL", censor = "CNSR", arm = "TRT
                          reason = "EVNTDESC", times = c(6, 12), unit = "months", least = 1,
                          followup = TRUE, level = 0.95, notes = NULL,
                          shell_events = c("Progression", "Death"),
-                         shell_censored = c("Reason 1", "Reason 2"), study = current_study()) {
+                         shell_censored = c("<Reason 1>", "<Reason 2>"), study = current_study()) {
   shell <- is.null(data)
   ci <- paste0(" (", format(100 * level), "% CI)")
   quarts <- paste0(c("First quartile", "Median", "Third quartile"), ci)
@@ -294,7 +295,8 @@ tlf_survival <- function(data = NULL, time = "AVAL", censor = "CNSR", arm = "TRT
                           table_rows("Median, reverse Kaplan-Meier", 1, follow))
     )
   }
-  note <- c("Kaplan-Meier estimates. NR: not reached.",
+  note <- c("n (%): number of participants (% of N). CI: confidence interval; NR: not reached.",
+            "Times and percentages without an event are Kaplan-Meier estimates.",
             if (least > 1) paste0("Estimates are given for ", least, " or more participants."))
   if (shell) {
     arms <- arm_labels(study)

@@ -10,7 +10,8 @@ tlf_listing(
   sort_by = NULL,
   widths = NULL,
   orientation = "landscape",
-  empty = "No record."
+  empty = "No record.",
+  sentence_case = TRUE
 )
 }
 \arguments{
@@ -26,6 +27,9 @@ names.}
 \item{orientation}{\code{"portrait"} or \code{"landscape"}.}
 
 \item{empty}{Text printed if there is no record.}
+
+\item{sentence_case}{\code{TRUE} for terms in capitals in sentence case, \code{FALSE} for the
+values as in the data, or the names of the columns to change.}
 }
 \value{
 A flextable.
@@ -33,6 +37,16 @@ A flextable.
 \description{
 Prints selected columns of the data as a listing, one row per record.
 }
+\details{
+CDISC writes controlled terms in capitals, as \code{"NOT RELATED"}. The listing prints them
+in sentence case, "Not related", in the columns that hold such terms: severity,
+relationship, action taken and outcome of adverse events, status and reasons of the
+disposition, sex, race and ethnic group, and others with a standard name. Free text,
+abbreviations, identifiers and words with a digit such as \code{"COVID-19"} stay as they
+are in the data.
+}
 \examples{
 tlf_listing(NULL, c("Participant" = "USUBJID", "Event" = "AEDECOD"))
+ae <- data.frame(USUBJID = "01-001", AEDECOD = "Headache", AEREL = "NOT RELATED")
+tlf_listing(ae, c("Participant" = "USUBJID", "Event" = "AEDECOD", "Relationship" = "AEREL"))
 }

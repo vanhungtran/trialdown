@@ -4,7 +4,14 @@
 \alias{tlf_table}
 \title{Any data frame as a result table}
 \usage{
-tlf_table(data, widths = NULL, notes = NULL, orientation = "portrait")
+tlf_table(
+  data,
+  widths = NULL,
+  notes = NULL,
+  orientation = "portrait",
+  group = NULL,
+  level = NULL
+)
 }
 \arguments{
 \item{data}{Data frame. Its column names become the headings.}
@@ -14,17 +21,42 @@ tlf_table(data, widths = NULL, notes = NULL, orientation = "portrait")
 \item{notes}{Footnotes.}
 
 \item{orientation}{\code{"portrait"} or \code{"landscape"}.}
+
+\item{group}{Name of a column with the group of each row, or \code{NULL}. The column is not
+printed: its value becomes a heading above the rows of the group.}
+
+\item{level}{Level of each row, as numbers or as the name of a column with them, or
+\code{NULL}: 0 for a heading, 1 for a row below it, 2 for a row that belongs to that one.}
 }
 \value{
-A flextable. The first column is aligned to the left, the others are
-centred.
+A flextable. The first column is aligned to the left.
 }
 \description{
 For results that no other function covers. The table gets the look of the
 other result tables and, with data from \code{\link[=example_trial_data]{example_trial_data()}}, the note that
 they are simulated.
 }
+\details{
+The first column holds the labels of the rows. In the other columns the numbers of a
+cell, as in \code{"12 (24.0)"}, stand below those of the cells above. Rows can be set under
+headings, as in a table of adverse events: with \code{group} or with \code{level}. A table of up
+to 14 rows stays on one page, and a longer one breaks between its groups.
+
+All \code{tlf_} functions return a flextable, so every table can be changed with the
+functions of that package; see the examples. The columns are called \code{c1}, \code{c2} and so
+on in \code{tlf_table()} and \code{\link[=tlf_listing]{tlf_listing()}}, and \code{label}, \code{v1}, \code{v2} and so on in the other
+tables. The rows are those that are printed, from 1, headings included. The numbers are
+placed by the left indentation of the cells: to centre a column yourself, set
+\code{padding.left} to 0 as well.
+}
 \examples{
 tlf_table(data.frame(Factor = c("Sex", "Centre"), `p-value` = c("0.41", "0.73"),
                      check.names = FALSE), widths = c(3, 1))
+
+x <- data.frame(Part = c("Morning", "Morning", "Evening"), Dose = c("5 mg", "10 mg", "5 mg"),
+                Participants = c("9 (15.0)", "51 (85.0)", "60 (100)"))
+ft <- tlf_table(x, group = "Part")
+# Changed with flextable: one cell in bold, the first column wider
+ft <- flextable::bold(ft, i = 3, j = "c2")
+flextable::width(ft, j = "c1", width = 3)
 }

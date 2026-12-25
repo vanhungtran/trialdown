@@ -1,10 +1,13 @@
+# The blanks that put digits below each other, and nothing else, are left out
+plain <- function(x) gsub("[\u2002\u2005\u2007\u2008]", "", x)
+
 # The cells of a table as text, with the row labels as row names
 rows_of <- function(ft) {
   x <- ft$body$dataset
   out <- as.matrix(x[setdiff(names(x), "label")])
   dimnames(out) <- list(x$label, NULL)
   # Numbers are printed with a true minus sign
-  gsub("\u2212", "-", out)
+  gsub("\u2212", "-", plain(out))
 }
 
 # The rows below a heading, up to the next heading (a row without cells)
@@ -52,10 +55,12 @@ quartile <- function(x, p) {
   if (j == floor(j)) mean(x[c(j, j + 1)]) else x[floor(j) + 1]
 }
 
-# The four rows of a numeric variable; d: decimals of the raw values
+# The four rows of a numeric variable; d: decimals of the raw values. Tables with many
+# columns have five: the quartiles stand below the median.
 expect_summary <- function(cells, x, d) {
   x <- x[!is.na(x)]
   cells <- unname(cells)
+  if (length(cells) == 5) cells <- c(cells[1:2], paste(cells[3:4], collapse = " "), cells[5])
   testthat::expect_identical(cells[1], as.character(length(x)))
   expect_near(numbers(cells[2]), c(sum(x) / length(x), sqrt(sum((x - mean(x))^2) / (length(x) - 1))), d + 1)
   expect_near(numbers(cells[3]), c(quartile(x, 0.5), quartile(x, 0.25), quartile(x, 0.75)), d + 1)

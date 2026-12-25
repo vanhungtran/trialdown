@@ -36,10 +36,11 @@ event without an arm is an error in the data.}
 \item{total}{Add a column for all participants?}
 
 \item{digits}{Named numeric vector with the decimal places of the raw values,
-for columns where they cannot be read from the data.}
+for columns where they cannot be read from the data. The shell knows that
+\code{WEIGHTBL} and \code{BMIBL} have one and takes the others to be whole numbers.}
 
-\item{notes}{Footnotes. By default a table with categories says what its
-percentages refer to.}
+\item{notes}{Footnotes. By default the abbreviations are explained, and a table
+with categories says what its percentages refer to.}
 
 \item{study}{The study to use.}
 }
@@ -50,7 +51,8 @@ A flextable.
 Summarises any set of columns by arm: numeric columns with n, mean, standard
 deviation, median, quartiles and range, other columns with counts and
 percentages. Percentages refer to the participants with a value; missing
-values are counted in a row of their own.
+values are counted in a row of their own. In a table with five or more columns of
+values, the quartiles stand in a row below the median.
 }
 \details{
 Without data the function returns the empty shell for the analysis plan. The

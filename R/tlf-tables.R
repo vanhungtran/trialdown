@@ -3,7 +3,8 @@
 #' Summarises any set of columns by arm: numeric columns with n, mean, standard
 #' deviation, median, quartiles and range, other columns with counts and
 #' percentages. Percentages refer to the participants with a value; missing
-#' values are counted in a row of their own.
+#' values are counted in a row of their own. In a table with five or more columns of
+#' values, the quartiles stand in a row below the median.
 #'
 #' Without data the function returns the empty shell for the analysis plan. The
 #' same call with data then fills it in the report. This holds for all `tlf_`
@@ -23,9 +24,10 @@
 #'   event without an arm is an error in the data.
 #' @param total Add a column for all participants?
 #' @param digits Named numeric vector with the decimal places of the raw values,
-#'   for columns where they cannot be read from the data.
-#' @param notes Footnotes. By default a table with categories says what its
-#'   percentages refer to.
+#'   for columns where they cannot be read from the data. The shell knows that
+#'   `WEIGHTBL` and `BMIBL` have one and takes the others to be whole numbers.
+#' @param notes Footnotes. By default the abbreviations are explained, and a table
+#'   with categories says what its percentages refer to.
 #' @inheritParams cover_page
 #' @return A flextable.
 #' @export
@@ -60,19 +62,24 @@ tlf_baseline <- function(data = NULL,
     n <- lengths(groups)
   }
   rows <- list()
-  any_category <- FALSE
+  any_category <- any_number <- FALSE
+  shell_digits <- c(WEIGHTBL = 1, BMIBL = 1)
+  shell_digits[names(digits)] <- unlist(digits)
   for (i in seq_along(vars)) {
     v <- vars[[i]]
     rows <- c(rows, list(heading_row(names(vars)[i], columns)))
     x <- if (shell) NULL else data[[v]]
     categorical <- if (shell) v %in% names(levels) else !is.numeric(x)
     any_category <- any_category || categorical
+    any_number <- any_number || !categorical
     if (!categorical) {
-      cells <- if (shell) sapply(columns, function(k) describe_shell) else {
+      cells <- if (shell) {
+        sapply(columns, function(k) describe_shell(if (v %in% names(shell_digits)) shell_digits[[v]]))
+      } else {
         d <- if (v %in% names(digits)) digits[[v]] else decimals(x)
         sapply(groups, function(g) describe(x[g], d))
       }
-      rows <- c(rows, list(table_rows(describe_labels, 1, cells)))
+      rows <- c(rows, list(describe_rows(cells)))
     } else {
       lev <- levels[[v]]
       if (!shell) {
@@ -95,8 +102,10 @@ tlf_baseline <- function(data = NULL,
       }
     }
   }
-  output_ft(do.call(rbind, rows), n, shell = shell,
-            notes = notes %||% if (any_category) "Categories: number of participants (% of participants with a value).")
+  output_ft(do.call(rbind, rows), n, shell = shell, rule = if (any_number) describe_decimals, notes = notes %||% c(
+    if (any_number) describe_note,
+    if (any_category) "Categories: number of participants (% of participants with a value)."
+  ))
 }
 
 #' Disposition and analysis sets
@@ -133,7 +142,7 @@ tlf_disposition <- function(adsl = NULL, arm = "TRT01P", randomised = entry(stud
                             study = current_study()) {
   shell <- is.null(adsl)
   words <- entry(study)
-  note <- paste0("Percentages refer to the participants ", words$text, ".")
+  note <- paste0("Number of participants (% of participants ", words$text, ").")
   arms <- column_labels(arm, study)
   columns <- c(arms, "Total")
   if (shell) {
@@ -144,10 +153,11 @@ tlf_disposition <- function(adsl = NULL, arm = "TRT01P", randomised = entry(stud
     }
     x <- rbind(
       row("Screened", 0, "XX", TRUE), row(words$no, 1, "XX", TRUE),
-      row("Reason 1", 2, "XX", TRUE), row("Reason 2", 2, "XX", TRUE),
+      row("<Reason 1>", 2, "XX", TRUE), row("<Reason 2>", 2, "XX", TRUE),
       row(words$yes, 0, "XX"), row("Treated"),
-      if (!is.null(stopped)) rbind(row("Treatment ongoing"), row("Treatment ended"), row("Reason 1", 2), row("Reason 2", 2)),
-      row("Completed the trial"), row("Discontinued the trial"), row("Reason 1", 2), row("Reason 2", 2)
+      if (!is.null(stopped)) rbind(row("Treatment ongoing"), row("Treatment ended"),
+                                   row("<Reason 1>", 2), row("<Reason 2>", 2)),
+      row("Completed the trial"), row("Discontinued the trial"), row("<Reason 1>", 2), row("<Reason 2>", 2)
     )
     return(output_ft(x, shell = TRUE, notes = note))
   }
@@ -168,12 +178,12 @@ tlf_disposition <- function(adsl = NULL, arm = "TRT01P", randomised = entry(stud
   }
   reasons <- function(r, among) {
     t <- sort(table(r[among]), decreasing = TRUE)
-    lapply(names(t), function(z) count(z, r %in% z, 2))
+    lapply(names(t), function(z) count(in_sentence_case(z), r %in% z, 2))
   }
   rows <- list(total("Screened", nrow(adsl), 0), total(words$no, sum(!rand)))
   if (failure %in% names(adsl)) {
     t <- sort(table(adsl[[failure]][!rand]), decreasing = TRUE)
-    for (r in names(t)) rows <- c(rows, list(total(r, t[[r]], 2)))
+    for (r in names(t)) rows <- c(rows, list(total(in_sentence_case(r), t[[r]], 2)))
   }
   given <- adsl[[treated]] %in% "Y"
   rows <- c(rows, list(count(words$yes, rand, 0, FALSE), count("Treated", given)))
@@ -198,7 +208,7 @@ tlf_sets <- function(adsl = NULL,
                      arm = "TRT01P", randomised = entry(study)$flag, study = current_study()) {
   shell <- is.null(adsl)
   words <- entry(study)
-  note <- paste0("Percentages refer to the participants ", words$text, ".")
+  note <- paste0("Number of participants (% of participants ", words$text, ").")
   if (shell) {
     columns <- c(column_labels(arm, study), "Total")
     cells <- sapply(columns, function(k) c("XX", rep("XX (XX.X)", length(sets))))
@@ -245,7 +255,9 @@ tlf_sets <- function(adsl = NULL,
 #'   severity, or `NULL`.
 #' @param severity_levels Severities from lowest to highest. Names, if there are
 #'   any, are printed instead of the values, as in `c("Grade 1" = "1")`.
-#' @param shell_labels Labels for the class and the term in the shell.
+#' @param shell_labels What the classes and the terms are, for the header of the row
+#'   labels and for the rows of the shell. The default follows from the name of the
+#'   class column: ATC class and substance for `CMCLAS`, for example.
 #' @param ... Other arguments of `tlf_terms()`.
 #' @return A flextable.
 #' @export
@@ -261,28 +273,37 @@ tlf_terms <- function(data = NULL, N = NULL, class = "CMCLAS", term = "CMDECOD",
                       arm = "TRTA", id = "USUBJID", any = "Any record",
                       events = FALSE, sort = c("frequency", "alphabet"), at_least = 0,
                       severity = NULL, severity_levels = c("Mild", "Moderate", "Severe"),
-                      shell_labels = c("Class", "Term"), total = is_single(study),
+                      shell_labels = term_labels(class), total = is_single(study),
                       study = current_study()) {
   sort <- match.arg(sort)
   shell <- is.null(data)
   severity_names <- names(severity_levels) %||% severity_levels
-  note <- paste0("Number of participants (% of N)", if (events) ", number of events", ". ",
-                 "A participant counts once per row.",
-                 if (!is.null(severity)) " Severity: highest severity of the participant for the term.")
+  graded <- !is.null(severity) && all(grepl("^(Grade )?[0-9]$", severity_names))
+  scale <- if (graded) "Grade" else "Severity"
+  note <- c(
+    paste0("n (%): number of participants (% of N)", if (events) paste0("; E: number of ", record_word(class)),
+           ". A participant counts once per row."),
+    if (!is.null(severity)) paste0(scale, ": highest ", tolower(scale), " of the participant for the term."),
+    if (at_least > 0) paste0("Terms reported by at least ", at_least, "% of participants in one arm.")
+  )
+  head <- c(shell_labels[1], if (!is.null(term)) c(shell_labels[2], if (!is.null(severity)) scale))
+  unit <- if (events) "n (%) E" else "n (%)"
+  rule <- paste("Rows:", if (sort == "frequency") "most frequent first, over all arms." else "in alphabetical order.")
   cell <- if (events) "XX (XX.X) XX" else "XX (XX.X)"
   if (shell) {
     columns <- c(column_labels(arm, study), if (total) "Total")
     row <- function(label, level) table_rows(label, level, as.list(setNames(rep(cell, length(columns)), columns)))
     one <- function(k) {
-      out <- row(paste(shell_labels[1], k), 0)
+      out <- row(paste0("<", shell_labels[1], " ", k, ">"), 0)
       if (is.null(term)) return(out)
       for (t in 1:2) {
-        out <- rbind(out, row(paste0(shell_labels[2], " ", k, ".", t), 1))
+        out <- rbind(out, row(paste0("<", shell_labels[2], " ", k, ".", t, ">"), 1))
         if (!is.null(severity)) for (s in severity_names) out <- rbind(out, row(s, 2))
       }
       out
     }
-    return(output_ft(rbind(row(any, 0), one(1), one(2)), shell_n(columns), shell = TRUE, notes = note))
+    return(output_ft(rbind(row(any, 0), one(1), one(2)), shell_n(columns), head, note, shell = TRUE,
+                     unit = unit, rule = rule))
   }
   need(data, c(class, term, arm, id, severity))
   if (is.null(N)) stop2("Give the number of participants per arm as N, from arm_n().")
@@ -336,9 +357,20 @@ tlf_terms <- function(data = NULL, N = NULL, class = "CMCLAS", term = "CMDECOD",
       }
     }
   }
-  if (at_least > 0) note <- c(note, paste0("Terms reported by at least ", at_least, "% of participants in one arm."))
-  output_ft(do.call(rbind, rows), N, notes = note)
+  output_ft(do.call(rbind, rows), N, head, note, unit = unit)
 }
+
+# What the class and the term are, by the name of the class column
+term_labels <- function(class) {
+  known <- list(
+    AEBODSYS = c("System organ class", "Preferred term"), MHBODSYS = c("System organ class", "Preferred term"),
+    CMCLAS = c("ATC class", "Substance"), DVCAT = c("Category", "Deviation"),
+    LDDTHGR1 = c("Time after the last dose", "Cause"), PARAM = c("Variable", "Limit")
+  )
+  known[[class]] %||% c("Class", "Term")
+}
+
+record_word <- function(class) if (startsWith(class, "AE")) "events" else "records"
 
 #' @rdname tlf_terms
 #' @export
@@ -380,11 +412,13 @@ tlf_ae_overview <- function(data = NULL, N = NULL, kinds = ae_kinds(device),
                             device = identical(study$product_type, "device"),
                             total = is_single(study), study = current_study()) {
   shell <- is.null(data)
-  note <- "Number of participants (% of N), number of events."
+  note <- "n (%): number of participants (% of N); E: number of events. A participant counts once per row."
   if (shell) {
     columns <- c(arm_labels(study), if (total) "Total")
     cells <- sapply(columns, function(k) rep("XX (XX.X) XX", length(kinds)))
-    return(output_ft(table_rows(names(kinds), 1, cells), shell_n(columns), shell = TRUE, notes = note))
+    if (length(kinds) == 1) cells <- matrix(cells, 1, dimnames = list(NULL, columns))
+    return(output_ft(table_rows(names(kinds), 1, cells), shell_n(columns), notes = note, shell = TRUE,
+                     unit = "n (%) E"))
   }
   need(data, c(arm, id))
   if (is.null(N)) stop2("Give the number of participants per arm as N, from arm_n().")
@@ -403,7 +437,7 @@ tlf_ae_overview <- function(data = NULL, N = NULL, kinds = ae_kinds(device),
       if (n == 0) "0" else paste(n_pct(n, N[[z]]), sum(r))
     }, "")
   })
-  output_ft(table_rows(names(kinds), 1, do.call(rbind, cells)), N, notes = note)
+  output_ft(table_rows(names(kinds), 1, do.call(rbind, cells)), N, notes = note, unit = "n (%) E")
 }
 
 #' @rdname tlf_ae_overview
@@ -457,7 +491,8 @@ ae_kinds <- function(device = FALSE, grades = FALSE) {
 #'
 #' Descriptive statistics of a measurement per visit or time point and arm. Up
 #' to three arms are set side by side with value and change in neighbouring
-#' columns; with more arms the change follows below the value.
+#' columns; with more arms the change follows below the value. In a table with five
+#' or more columns of values, the quartiles stand in a row below the median.
 #'
 #' @inheritParams tlf_baseline
 #' @param data Data frame with one row per participant and visit for a single
@@ -468,6 +503,10 @@ ae_kinds <- function(device = FALSE, grades = FALSE) {
 #'   otherwise the order of appearance is used.
 #' @param visits Visits printed in the shell.
 #' @param baseline Name of the baseline visit, which has no change.
+#' @param digits Decimal places of the raw values. By default they are read from the
+#'   data, and the shell takes whole numbers.
+#' @param N Number of participants per arm for the header, from [arm_n()]. By default
+#'   the participants with a record in the data are counted by their `USUBJID`.
 #' @return A flextable.
 #' @export
 #' @examples
@@ -477,11 +516,11 @@ ae_kinds <- function(device = FALSE, grades = FALSE) {
 #' tlf_visits(d$adeff)
 tlf_visits <- function(data = NULL, value = "AVAL", change = "CHG", visit = "AVISIT",
                        arm = "TRTP", visits = c("Baseline", "Visit 2", "Visit 3"),
-                       baseline = "Baseline", digits = NULL, study = current_study()) {
+                       baseline = "Baseline", digits = NULL, N = NULL, study = current_study()) {
   shell <- is.null(data)
   if (shell) {
     arms <- arm_labels(study)
-    n <- shell_n(arms)
+    N <- shell_n(arms)
   } else {
     need(data, c(value, change, visit, arm))
     a <- as_arm(data[[arm]], study)
@@ -492,9 +531,10 @@ tlf_visits <- function(data = NULL, value = "AVAL", change = "CHG", visit = "AVI
     visits <- if (is.factor(v)) levels(droplevels(v)) else unique(as.character(v))
     v <- as.character(v)
     digits <- digits %||% decimals(data[[value]])
+    N <- header_n(N, data, a, arms)
   }
   stat <- function(k, z, column) {
-    if (shell) return(if (column == "change" && z == baseline) rep("", 4) else describe_shell)
+    if (shell) return(if (column == "change" && z == baseline) rep("", 4) else describe_shell(digits))
     x <- data[[if (column == "change") change else value]][a == k & v == z]
     if (column == "change" && z == baseline) return(rep("", 4))
     describe(x, digits)
@@ -512,17 +552,18 @@ tlf_visits <- function(data = NULL, value = "AVAL", change = "CHG", visit = "AVI
       columns <- if (wide) paste0(rep(arms, each = 2), c("", "\u200b")) else arms
       colnames(cells) <- columns
       title <- if (!wide && both) paste0(z, if (part == "change") ", change from baseline" else ", value") else z
-      rows <- c(rows, list(heading_row(title, columns), table_rows(describe_labels, 1, cells)))
+      rows <- c(rows, list(heading_row(title, columns), describe_rows(cells)))
     }
   }
   x <- do.call(rbind, rows)
-  if (!wide) return(output_ft(x, if (shell) n, shell = shell))
+  if (!wide) return(output_ft(x, N, notes = describe_note, shell = shell, rule = describe_decimals))
   names(x)[-(1:2)] <- rep(c("Value", "Change"), length(arms))
   names(x) <- make.unique(names(x), sep = " ")
-  ft <- output_ft(x, shell = shell, label_width = 1.5)
+  ft <- output_ft(x, notes = describe_note, shell = shell, rule = describe_decimals)
   ft <- flextable::set_header_labels(ft, values = setNames(
     as.list(c("", rep(c("Value", "Change from baseline"), length(arms)))), ft$col_keys))
-  ft <- flextable::add_header_row(ft, values = c("", arms), colwidths = c(1, rep(2, length(arms))), top = TRUE)
+  ft <- flextable::add_header_row(ft, values = c("", with_n(arms, N)), colwidths = c(1, rep(2, length(arms))),
+                                  top = TRUE)
   finish_header(ft)
 }
 
@@ -606,7 +647,7 @@ tlf_effect <- function(means = NULL, contrasts = NULL, digits = 2, ratio = FALSE
   }
   x <- rbind(if (shell || !is.null(means)) table_rows(labels, 1, top),
              if (shell || !is.null(contrasts)) rbind(heading_row(what, arms), table_rows(labels2, 1, low)))
-  output_ft(x, shell = shell, notes = notes, label_width = 2.6)
+  output_ft(x, shell = shell, notes = notes)
 }
 
 #' Shift table
@@ -669,7 +710,7 @@ tlf_shift <- function(data = NULL, base = "BNRIND", post = "ANRIND", arm = "TRTA
     }
     parts <- c(parts, list(heading_row(title, heads), table_rows(paste(rows, in_text(labels)), 1, cells)))
   }
-  note <- c(paste0("Columns: ", columns, ". Number of participants (% of participants with both values)."),
+  note <- c("Number of participants (% of participants with both values).", paste0("Columns: ", columns, "."),
             if (missing > 0) paste(missing, "participant(s) without one of the two values are not shown."))
   output_ft(do.call(rbind, parts), shell = shell, notes = note)
 }
@@ -679,12 +720,13 @@ tlf_shift <- function(data = NULL, base = "BNRIND", post = "ANRIND", arm = "TRTA
 #' Arithmetic and geometric statistics per parameter and arm. Times such as Tmax
 #' are given as median and range only.
 #'
-#' @inheritParams tlf_baseline
+#' @inheritParams tlf_visits
 #' @param data Data frame with one row per participant and parameter, or `NULL`
 #'   for the shell.
 #' @param param,value Names of the columns with the parameter and its value.
 #' @param params Parameters printed in the shell.
 #' @param times Regular expression for parameters that are times.
+#' @param digits Significant digits of the values.
 #' @param blq Name of a column that is `"Y"` for values below the limit of
 #'   quantification, or `NULL`. Where more than half of the values are flagged,
 #'   the means are not shown.
@@ -698,17 +740,19 @@ tlf_shift <- function(data = NULL, base = "BNRIND", post = "ANRIND", arm = "TRTA
 tlf_pk <- function(data = NULL, param = "PARAM", value = "AVAL", arm = "TRTA",
                    params = c("Cmax (ng/mL)", "Tmax (h)", "AUC0-t (ng h/mL)", "AUC0-inf (ng h/mL)",
                               "t1/2 (h)", "CL/F (L/h)", "Vz/F (L)"),
-                   times = "^(Tmax|Tlag|Tlast)", digits = 3, blq = NULL, study = current_study()) {
+                   times = "^(Tmax|Tlag|Tlast)", digits = 3, blq = NULL, N = NULL, study = current_study()) {
   shell <- is.null(data)
   arms <- arm_labels(study)
   if (shell) {
     arms <- if (identical(study$design, "dose_escalation")) setdiff(arms, control_arm(study)) else arms
+    N <- shell_n(arms)
   } else {
     need(data, c(param, value, arm, blq))
     a <- as_arm(data[[arm]], study)
     arms <- arms[arms %in% as.character(a)]
     p <- data[[param]]
     params <- if (is.factor(p)) levels(droplevels(p)) else unique(as.character(p))
+    N <- header_n(N, data, a, arms)
   }
   sig <- function(x) {
     last <- digits - 1 - floor(log10(abs(x)))
@@ -750,8 +794,9 @@ tlf_pk <- function(data = NULL, param = "PARAM", value = "AVAL", arm = "TRTA",
     })
     rows <- c(rows, list(heading_row(z, arms), table_rows(labels, 1, cells)))
   }
-  output_ft(do.call(rbind, rows), shell = shell, notes = c(
-    paste0("Values are given with ", digits, " significant digits, CV with one decimal."),
+  output_ft(do.call(rbind, rows), N, shell = shell, counts = FALSE, notes = c(
+    "SD: standard deviation; CV: coefficient of variation.",
+    paste0("Values have ", digits, " significant digits, CV has one decimal."),
     "Geometric CV (%) = 100 \u00d7 square root of (exp(s\u00b2) \u2212 1), with s the standard deviation of the log values.",
     if (hidden) "Means are not shown where more than half of the values are below the limit of quantification."
   ))
@@ -761,6 +806,13 @@ tlf_pk <- function(data = NULL, param = "PARAM", value = "AVAL", arm = "TRTA",
 #'
 #' Prints selected columns of the data as a listing, one row per record.
 #'
+#' CDISC writes controlled terms in capitals, as `"NOT RELATED"`. The listing prints them
+#' in sentence case, "Not related", in the columns that hold such terms: severity,
+#' relationship, action taken and outcome of adverse events, status and reasons of the
+#' disposition, sex, race and ethnic group, and others with a standard name. Free text,
+#' abbreviations, identifiers and words with a digit such as `"COVID-19"` stay as they
+#' are in the data.
+#'
 #' @param data Data frame, or `NULL` for the shell.
 #' @param columns Named character vector: columns to print, with the headings as
 #'   names.
@@ -768,25 +820,32 @@ tlf_pk <- function(data = NULL, param = "PARAM", value = "AVAL", arm = "TRTA",
 #' @param widths Relative column widths. By default they follow the content.
 #' @param orientation `"portrait"` or `"landscape"`.
 #' @param empty Text printed if there is no record.
+#' @param sentence_case `TRUE` for terms in capitals in sentence case, `FALSE` for the
+#'   values as in the data, or the names of the columns to change.
 #' @return A flextable.
 #' @export
 #' @examples
 #' tlf_listing(NULL, c("Participant" = "USUBJID", "Event" = "AEDECOD"))
+#' ae <- data.frame(USUBJID = "01-001", AEDECOD = "Headache", AEREL = "NOT RELATED")
+#' tlf_listing(ae, c("Participant" = "USUBJID", "Event" = "AEDECOD", "Relationship" = "AEREL"))
 tlf_listing <- function(data = NULL, columns, sort_by = NULL, widths = NULL,
-                        orientation = "landscape", empty = "No record.") {
+                        orientation = "landscape", empty = "No record.", sentence_case = TRUE) {
   if (is.null(names(columns))) names(columns) <- columns
   shell <- is.null(data)
-  notes <- NULL
+  none <- FALSE
   if (shell) {
-    x <- as.data.frame(matrix("XX", 3, length(columns)))
+    x <- as.data.frame(matrix(rep(vapply(columns, shell_cell, ""), each = 3), 3))
   } else {
     need(data, c(columns, sort_by))
     if (length(sort_by)) data <- data[do.call(order, unname(as.list(data[sort_by]))), , drop = FALSE]
     x <- data[unname(columns)]
-    x[] <- lapply(x, function(v) {
+    coded <- if (is.character(sentence_case)) sentence_case else if (isTRUE(sentence_case)) coded_columns
+    need(x, intersect(coded, setdiff(coded, coded_columns)))
+    x[] <- Map(function(v, name) {
       v <- if (inherits(v, "Date")) format_date(format(v, "%Y-%m-%d")) else as.character(v)
+      if (name %in% coded) v <- in_sentence_case(v)
       ifelse(is.na(v), "", minus(v))
-    })
+    }, x, columns)
     none <- !nrow(x)
     if (none) x[1, ] <- ""
   }
@@ -797,23 +856,51 @@ tlf_listing <- function(data = NULL, columns, sort_by = NULL, widths = NULL,
   ft <- flextable::flextable(x)
   ft <- flextable::set_header_labels(ft, values = setNames(as.list(names(columns)), keys))
   ft <- trial_ft(ft, "output", widths = widths, orientation = orientation, size = 8)
-  if (!shell && none && length(columns) > 1) {
-    ft <- flextable::merge_h_range(ft, i = 1, j1 = 1, j2 = length(columns))
+  ft <- flextable::valign(ft, valign = "top", part = "body")
+  # Numbers such as an age or a day stand below each other at the left edge
+  inches <- widths / sum(widths) * page_width(orientation)
+  for (j in if (!none) seq_along(x)) {
+    v <- line_up(x[[j]])
+    if (all(v$numeric | !nzchar(x[[j]])) && !any(grepl("[ (]", x[[j]]))) {
+      ft <- place_numbers(ft, j, v, inches[j], 8, left = TRUE)
+    }
   }
-  notes <- data_note_table(shell)
+  if (none && length(columns) > 1) ft <- flextable::merge_h_range(ft, i = 1, j1 = 1, j2 = length(columns))
+  notes <- data_note_table(shell, "Xxxxxx stands for text.")
   if (length(notes)) ft <- add_notes(ft, notes)
   ft
 }
 
-# Each column holds its longest word; what is left of the page goes to the
-# columns whose text does not fit on one line.
+# What a column of a listing holds, by its CDISC name: a date, text, or a number or code
+shell_cell <- function(column) {
+  if (grepl("DTC?$", column)) return("DD Mon YYYY")
+  text <- "(ID|TERM|DECOD|BODSYS|CLAS|CAT|REAS|REL|ACN|OUT|SEV|DESC|TYPE|VISIT)$|^TRT[0-9A-Z]*[AP]$"
+  if (grepl(text, column)) "Xxxxxx" else "XX"
+}
+
+# Columns of CDISC data sets that hold controlled terms
+coded_columns <- c(
+  "AESEV", "ASEV", "AEREL", "AREL", "AEACN", "AEACNOTH", "AEOUT", "AEPATT", "EOSSTT", "EOTSTT", "DCSREAS", "DCTREAS",
+  "DCREASCD", "DSDECOD", "DSCAT", "SFREAS", "EPOCH", "SEX", "RACE", "ETHNIC", "ANRIND", "BNRIND", "LBNRIND",
+  "CMROUTE", "CMDOSFRM", "EXROUTE", "EXDOSFRM", "MHENRF", "DVCAT"
+)
+
+# Each column holds its longest word; what is left of the page goes to the columns whose
+# text does not fit on one line, first to those that need little for it.
 listing_widths <- function(x, header, total, size = 8) {
   gap <- 0.16
-  word <- gap + mapply(function(v, h) longest_word(c(v, h), size), x, header)
-  line <- pmax(word, gap + vapply(x, function(v) max(text_inches(v, size)), 0))
+  word <- gap + mapply(function(v, h) max(longest_word(v, size), longest_word(h, size, bold = TRUE)), x, header)
+  line <- pmax(word, gap + vapply(x, function(v) max(0, text_inches(v, size)), 0))
   if (sum(word) >= total) return(unname(word))
-  share <- if (sum(line) > sum(word)) min(1, (total - sum(word)) / sum(line - word)) else 0
-  unname(word + share * (line - word))
+  short <- line - word
+  left <- total - sum(word)
+  for (k in seq_along(short)) {
+    i <- order(short)[k]
+    more <- min(short[i], left / (length(short) - k + 1))
+    word[i] <- word[i] + more
+    left <- left - more
+  }
+  unname(word)
 }
 
 #' Any data frame as a result table
@@ -822,29 +909,75 @@ listing_widths <- function(x, header, total, size = 8) {
 #' other result tables and, with data from [example_trial_data()], the note that
 #' they are simulated.
 #'
+#' The first column holds the labels of the rows. In the other columns the numbers of a
+#' cell, as in `"12 (24.0)"`, stand below those of the cells above. Rows can be set under
+#' headings, as in a table of adverse events: with `group` or with `level`. A table of up
+#' to 14 rows stays on one page, and a longer one breaks between its groups.
+#'
+#' All `tlf_` functions return a flextable, so every table can be changed with the
+#' functions of that package; see the examples. The columns are called `c1`, `c2` and so
+#' on in `tlf_table()` and [tlf_listing()], and `label`, `v1`, `v2` and so on in the other
+#' tables. The rows are those that are printed, from 1, headings included. The numbers are
+#' placed by the left indentation of the cells: to centre a column yourself, set
+#' `padding.left` to 0 as well.
+#'
 #' @param data Data frame. Its column names become the headings.
 #' @param widths Relative column widths. By default they follow the content.
 #' @param notes Footnotes.
 #' @param orientation `"portrait"` or `"landscape"`.
-#' @return A flextable. The first column is aligned to the left, the others are
-#'   centred.
+#' @param group Name of a column with the group of each row, or `NULL`. The column is not
+#'   printed: its value becomes a heading above the rows of the group.
+#' @param level Level of each row, as numbers or as the name of a column with them, or
+#'   `NULL`: 0 for a heading, 1 for a row below it, 2 for a row that belongs to that one.
+#' @return A flextable. The first column is aligned to the left.
 #' @export
 #' @examples
 #' tlf_table(data.frame(Factor = c("Sex", "Centre"), `p-value` = c("0.41", "0.73"),
 #'                      check.names = FALSE), widths = c(3, 1))
-tlf_table <- function(data, widths = NULL, notes = NULL, orientation = "portrait") {
+#'
+#' x <- data.frame(Part = c("Morning", "Morning", "Evening"), Dose = c("5 mg", "10 mg", "5 mg"),
+#'                 Participants = c("9 (15.0)", "51 (85.0)", "60 (100)"))
+#' ft <- tlf_table(x, group = "Part")
+#' # Changed with flextable: one cell in bold, the first column wider
+#' ft <- flextable::bold(ft, i = 3, j = "c2")
+#' flextable::width(ft, j = "c1", width = 3)
+tlf_table <- function(data, widths = NULL, notes = NULL, orientation = "portrait", group = NULL, level = NULL) {
   x <- as.data.frame(data, check.names = FALSE)
+  if (is.character(level)) {
+    need(x, level)
+    from <- level
+    level <- x[[from]]
+    x[[from]] <- NULL
+  }
+  level <- level %||% rep(if (is.null(group)) 0 else 1, nrow(x))
+  if (!is.numeric(level) || length(level) != nrow(x) || anyNA(level) || any(level < 0)) {
+    stop2("level needs one number per row: 0 for a heading, 1 or more for the rows below it.")
+  }
+  if (!is.null(group)) {
+    need(x, group)
+    g <- as.character(x[[group]])
+    g[is.na(g)] <- ""
+    x[[group]] <- NULL
+  }
   x[] <- lapply(x, function(v) minus(ifelse(is.na(v), "", as.character(v))))
+  if (!is.null(group) && nrow(x)) {
+    run <- cumsum(c(TRUE, g[-1] != g[-length(g)]))
+    rows <- lapply(split(seq_along(g), run), function(i) {
+      head <- x[1, , drop = FALSE]
+      head[1, ] <- c(g[i[1]], rep("", length(x) - 1))
+      rbind(head, x[i, , drop = FALSE])
+    })
+    level <- unlist(lapply(split(level, run), function(l) c(0, pmax(1, l))), use.names = FALSE)
+    x <- do.call(rbind, unname(rows))
+    rownames(x) <- NULL
+  }
   header <- names(x)
   names(x) <- paste0("c", seq_along(x))
+  heading <- level == 0 & any(level > 0)
+  values <- lapply(x[-1], line_up, block = cumsum(heading))
   widths <- widths %||% listing_widths(x, header, page_width(orientation), size = 9)
-  ft <- flextable::flextable(x)
-  ft <- flextable::set_header_labels(ft, values = setNames(as.list(header), names(x)))
-  ft <- trial_ft(ft, "output", widths = widths, orientation = orientation)
-  if (length(x) > 1) ft <- flextable::align(ft, j = seq_along(x)[-1], align = "center", part = "all")
-  notes <- c(notes, data_note_table(FALSE))
-  if (length(notes)) ft <- add_notes(ft, notes)
-  ft
+  if (length(widths) != length(x)) stop2("widths needs ", length(x), " values, not ", length(widths), ".")
+  result_ft(x, header, level, values, widths, notes = c(notes, data_note_table(FALSE)), orientation = orientation)
 }
 
 #' Change from baseline for several parameters
@@ -862,6 +995,8 @@ tlf_table <- function(data, widths = NULL, notes = NULL, orientation = "portrait
 #' @param params Parameters printed in the shell.
 #' @param total Add a column for all participants? By default only in a single-arm
 #'   trial.
+#' @param digits Decimal places of the raw values in the shell, one number or one per
+#'   parameter. With data they are read from the values.
 #' @return A flextable.
 #' @export
 #' @examples
@@ -871,12 +1006,14 @@ tlf_table <- function(data, widths = NULL, notes = NULL, orientation = "portrait
 #' tlf_change(d$advs)
 tlf_change <- function(data = NULL, at = NULL, param = "PARAM", value = "AVAL",
                        change = "CHG", visit = "AVISIT", arm = "TRTA",
-                       params = c("Parameter 1 (unit)", "Parameter 2 (unit)"),
-                       total = is_single(study), study = current_study()) {
+                       params = c("<Parameter 1 (unit)>", "<Parameter 2 (unit)>"),
+                       total = is_single(study), digits = 0, N = NULL, study = current_study()) {
   shell <- is.null(data)
   if (shell) {
     arms <- column_labels(arm, study)
     at <- at %||% "Last visit"
+    digits <- setNames(rep_len(digits, length(params)), params)
+    N <- shell_n(c(arms, "Total"))
   } else {
     need(data, c(param, value, change, visit, arm))
     v <- data[[visit]]
@@ -890,12 +1027,13 @@ tlf_change <- function(data = NULL, at = NULL, param = "PARAM", value = "AVAL",
     params <- if (is.factor(p)) levels(droplevels(p)) else unique(as.character(p))
   }
   if (total) arms <- c(arms, "Total")
+  if (!shell) N <- header_n(N, data, a, arms)
   labels <- c("n", "Baseline, mean (SD)", paste0(at, ", mean (SD)"), "Change, mean (SD)")
   mean_sd <- function(x, d) paste0(fmt_num(mean(x), d), " (", if (length(x) > 1) fmt_num(sd(x), d) else "-", ")")
   rows <- list()
   for (z in params) {
     cells <- sapply(arms, function(k) {
-      if (shell) return(c("XX", rep("XX.X (XX.X)", 3)))
+      if (shell) return(c("XX", rep(describe_shell(digits[[z]])[2], 3)))
       r <- as.character(p) == z & !is.na(a) & in_column(a, k)
       if (!any(r)) return(c("0", "-", "-", "-"))
       y <- data[[value]][r]
@@ -905,6 +1043,6 @@ tlf_change <- function(data = NULL, at = NULL, param = "PARAM", value = "AVAL",
     })
     rows <- c(rows, list(heading_row(z, arms), table_rows(labels, 1, cells)))
   }
-  output_ft(do.call(rbind, rows), shell = shell,
-            notes = "Participants with a value at baseline and at the later visit.")
+  output_ft(do.call(rbind, rows), N, shell = shell, rule = "Mean and SD have one decimal more than the data.",
+            notes = "Participants with a value at baseline and at the later visit. SD: standard deviation.")
 }

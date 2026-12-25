@@ -154,5 +154,5 @@ stages_table <- function(what = c("decisions", "properties", "results"), rates =
   }
   names(x) <- c("Responses", "Observed percentage", "Unbiased estimate (%)", paste0(format(100 * level), "% confidence interval (%)"),
                 "One-sided p-value", "Criterion")
-  tlf_table(x, widths = c(0.9, 1, 1.05, 1.45, 1.2, 0.8))
+  tlf_table(x, widths = c(0.9, 1, 1.05, 1.35, 1.35, 0.8))
 }
