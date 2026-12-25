@@ -2,54 +2,236 @@
 output:
   trialdown::trial_docx:
     document: report
-    study: study.yml
 bibliography: references.bib
 link-citations: true
 ---
 
+<!--
+Clinical study report of the invented trial DEMO-02. Facts that the documents share stand in
+study.yml and are printed from there. The first chunks calculate all results, because the
+synopsis needs them; the text and the tables below print them. render_trial() writes the Word file.
+-->
+
 ```{r setup, include=FALSE}
 library(trialdown)
 study <- trial_setup("study.yml", "report")
+facts <- type.convert(study$facts, as.is = TRUE)     # study.yml holds text; the models need numbers
+source("statistics.R", local = TRUE)                 # imputation, Rubin's rules, tipping point
 ```
 
 ```{r data, include=FALSE}
-# Simulated data, so that the report can be rendered before the real data exist.
-# Put the files of your analysis data sets into the folder data, next to this file,
-# and replace the line below by
-#   d <- read_trial_data("data")
-# vignette("report") lists the data sets, columns and codes. The note "Simulated
-# data" stays under every table as long as example_trial_data() is used.
-d <- example_trial_data(study)
+# Simulated data. The first lines of simulate-data.R say how your own data take their place.
+source("simulate-data.R", local = TRUE)
 check_trial_data(d)
 
+arms <- arm_labels(study)                            # Product Y, placebo
+sequences <- unlist(study$sequences)                 # the first one begins with Product Y
 adsl <- d$adsl
-randomised <- subset(adsl, RANDFL == "Y")
-safety <- subset(adsl, SAFFL == "Y")
+randomised <- subset(adsl, RANDFL == "Y")            # full analysis set and safety set: all had at least one dose
+N_seq <- arm_n(randomised, "TRTSEQP")                # participants per sequence
+doses <- subset(d$adtrt, TRTA != "")                 # one row for each dose
+N <- arm_n(doses, "TRTA")                            # participants per treatment: denominators of the events
 
-# Participants per treatment received: the denominators of the safety tables
-N <- arm_n(subset(d$adtrt, TRTA != ""), "TRTA")
+# Columns of adsl that flag the analysis sets
+sets <- c("Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL", "Safety set" = "SAFFL")
 
-# Treatment-emergent events, with the rules of the analysis plan for a missing
-# judgement. Events before the first dose are listed only.
+# Treatment-emergent events, with the rules of the analysis plan for a missing judgement
 teae <- subset(d$adae, TRTEMFL == "Y")
 teae$AEREL[is.na(teae$AEREL)] <- "RELATED"
 teae$AESEV[is.na(teae$AESEV)] <- "SEVERE"
 
-# Columns of adsl that flag the analysis sets
-sets <- c(
-  "Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL",
-  "Safety set" = "SAFFL"
+# All events with plain words in place of the codes, for the listings
+words <- c(Y = "Yes", N = "No", MILD = "Mild", MODERATE = "Moderate", SEVERE = "Severe",
+           RELATED = "Yes", "NOT RELATED" = "No", "DOSE NOT CHANGED" = "None",
+           "DRUG WITHDRAWN" = "Second dose not given", "NOT APPLICABLE" = "Not applicable", FATAL = "Fatal",
+           "RECOVERED/RESOLVED" = "Recovered", "NOT RECOVERED/NOT RESOLVED" = "Not recovered")
+events <- d$adae
+codes <- c("AESEV", "AEREL", "AESER", "AEACN", "AEOUT")
+events[codes] <- lapply(events[codes], function(x) ifelse(x %in% names(words), words[x], x))
+```
+
+```{r numbers, include=FALSE}
+# Numbers in the text, rounded like those of the tables
+num <- function(x, digits = 2) sub("-", "\u2212", fmt_num(x, digits))
+percent <- function(k, n) paste0(fmt_num(100 * k / n), "%")
+share <- function(k, n) paste0(k, " of ", n, " (", percent(k, n), ")")
+ci <- function(x, digits = 2) paste0("95% CI ", num(x$lower, digits), " to ", num(x$upper, digits))
+p_value <- function(p) if (p < 0.001) "p < 0.001" else paste("p =", fmt_p(p))
+date_text <- function(x) {
+  x <- as.POSIXlt(x)
+  paste(x$mday, month.name[x$mon + 1], x$year + 1900)
+}
+person <- function(role) Filter(function(x) x$role == role, study$contacts)[[1]]$name
+
+# Small numbers in words, for the start of a sentence
+word <- function(k, start = FALSE) {
+  if (k > 10) return(k)
+  x <- c("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")[k + 1]
+  if (start) paste0(toupper(substr(x, 1, 1)), substring(x, 2)) else x
+}
+
+# One value per treatment: "x after Product Y and y after placebo"
+both <- function(x, link = "after") paste(x, link, c(arms[1], "placebo"), collapse = " and ")
+# One value per sequence: "x with Product Y first and y with placebo first"
+each_sequence <- function(x) paste(x, "with", c(arms[1], "placebo"), "first", collapse = " and ")
+
+# "8 participants after Product Y and 5 after placebo". arm: the treatment of each participant or event;
+# of: participants per treatment, for percentages; noun: what is counted, named once
+in_arms <- function(arm, of = NULL, noun = " participants", link = "after") {
+  k <- table(factor(arm, arms))
+  if (is.null(of) && k[1] == 1) noun <- sub("s$", "", noun)
+  zero <- c(if (is.null(of)) "no" else "none", "none")
+  both(paste0(ifelse(k == 0, zero, k), if (!is.null(of)) paste(" of", of), c(noun, ""),
+              if (!is.null(of)) ifelse(k == 0, "", paste0(" (", percent(k, of), ")"))), link)
+}
+# Each participant once for each treatment, because a participant can have events after both
+once <- function(data, arm = "TRTA") unique(data[c("USUBJID", arm)])[[arm]]
+
+# A mean, or another statistic, per treatment with its unit
+per_arm <- function(x, arm, f = mean, digits = 1, unit = "") {
+  both(paste0(num(tapply(x, factor(arm, arms), f), digits), unit))
+}
+
+# One row of an own table: number of participants (%) per sequence for whom `flag` is TRUE
+count_row <- function(label, flag, arm) {
+  k <- table(factor(arm[flag %in% TRUE], sequences))
+  data.frame(label, t(paste0(k, " (", fmt_num(100 * k / table(factor(arm, sequences))), ")")))
+}
+```
+
+```{r primary-model, include=FALSE}
+# One row per participant, period and time after the dose
+eff <- d$adeff
+eff$TRTP <- factor(eff$TRTP, arms)
+eff$PERIOD <- factor(eff$APERIOD)
+eff$SEQUENCE <- factor(eff$TRTSEQP, sequences)
+# Mean baseline of a participant over the periods; with a single period it is the baseline of that period
+eff$BASEM <- ave(eff$BASE, eff$USUBJID, FUN = function(x) mean(x, na.rm = TRUE))
+
+# Hypothetical strategy: values after a rescue bronchodilator are set to missing
+recorded <- eff
+after_rescue <- eff$RESCFL %in% "Y"
+eff[after_rescue, c("AVAL", "CHG")] <- NA
+
+# Linear mixed model for the change at one time after the dose, with a random effect of the participant
+primary_model <- CHG ~ TRTP + PERIOD + SEQUENCE + BASE + BASEM
+mixed_model <- function(data, formula = primary_model) {
+  nlme::lme(formula, random = ~ 1 | USUBJID, data = data, method = "REML", na.action = na.omit)
+}
+at_time <- function(data, time) data[data$ATPT == time, ]
+two_hours <- at_time(eff, "2 hours")
+fit <- mixed_model(two_hours)
+primary <- arm_means(fit, "TRTP")
+```
+
+```{r sensitivity-models, include=FALSE}
+# 1. Only participants with a value in both periods
+used <- !is.na(two_hours$CHG)
+pairs <- names(which(table(two_hours$USUBJID[used]) == 2))
+both_periods <- arm_means(mixed_model(subset(two_hours, USUBJID %in% pairs)), "TRTP")
+
+# 2. Without the two baselines
+no_baselines <- arm_means(mixed_model(two_hours, CHG ~ TRTP + PERIOD + SEQUENCE), "TRTP")
+
+# 3. Tipping point. One row per participant with the baseline and the change of each period
+people <- randomised[c("USUBJID", "TRTSEQP")]
+people$SEQUENCE <- factor(people$TRTSEQP, rev(sequences))       # second level: Product Y first
+in_period <- function(k, value) {
+  z <- two_hours[two_hours$APERIOD == k, ]
+  z[[value]][match(people$USUBJID, z$USUBJID)]
+}
+values <- cbind(BASE1 = in_period(1, "BASE"), CHG1 = in_period(1, "CHG"),
+                BASE2 = in_period(2, "BASE"), CHG2 = in_period(2, "CHG"))
+# Baselines and changes are normal, with a mean for each sequence and a covariance matrix without a pattern
+m <- facts$imputations
+imputed <- impute_visits(values, model.matrix(~ SEQUENCE, people), imputations = m, seed = facts$seed)
+changes <- c("CHG1", "CHG2")
+test_first <- people$SEQUENCE == sequences[1]
+no_value <- is.na(values[, changes])
+missing <- no_value & cbind(test_first, !test_first)            # missing under Product Y
+shifted <- data.frame(arm = arms[1], tipping_steps(imputed, missing, people$SEQUENCE, seq(0, -1, -0.1)))
+attr(shifted, "missing") <- setNames(c(sum(missing), sum(no_value) - sum(missing)), arms)
+attr(shifted, "imputations") <- m
+
+# Supplementary: per-protocol set, and treatment policy strategy for the rescue bronchodilator
+pps <- adsl$USUBJID[adsl$PPROTFL == "Y"]
+per_protocol <- arm_means(mixed_model(subset(two_hours, USUBJID %in% pps)), "TRTP")
+policy <- arm_means(mixed_model(at_time(recorded, "2 hours")), "TRTP")
+
+# One row per analysis, for the table and the figure
+estimate_row <- function(label, contrasts) {
+  data.frame(label = label, contrasts[c("estimate", "lower", "upper", "p")])
+}
+models <- rbind(
+  estimate_row("Primary analysis", primary$contrasts),
+  estimate_row("Participants with both periods", both_periods$contrasts),
+  estimate_row("Without the baselines", no_baselines$contrasts),
+  estimate_row("Per-protocol set", per_protocol$contrasts),
+  estimate_row("Treatment policy for rescue", policy$contrasts)
 )
 ```
 
+```{r secondary-models, include=FALSE}
+# The primary model at each of the other times
+other_times <- setdiff(levels(eff$ATPT), c("Baseline", "2 hours"))
+by_time <- lapply(setNames(nm = other_times), function(t) arm_means(mixed_model(at_time(eff, t)), "TRTP"))
+```
+
+```{r text-numbers, include=FALSE}
+# Results that the text names, with a short name
+effect <- primary$contrasts
+rise <- both(paste(num(primary$means$mean, 3), "L"))
+litres <- function(x) paste0(num(x$estimate, 3), " L (", ci(x, 3), ")")
+at <- function(time) by_time[[time]]$contrasts
+
+# Difference between the periods in the primary model
+z <- summary(fit)$tTable["PERIOD2", ]
+half <- qt(0.975, z[["DF"]]) * z[["Std.Error"]]
+period_effect <- data.frame(estimate = z[["Value"]], lower = z[["Value"]] - half, upper = z[["Value"]] + half)
+
+# Change at 2 hours of each participant after both treatments, without values after a rescue bronchodilator
+after_y <- ifelse(test_first, values[, "CHG1"], values[, "CHG2"])
+after_placebo <- ifelse(test_first, values[, "CHG2"], values[, "CHG1"])
+own_difference <- (after_y - after_placebo)[!is.na(after_y - after_placebo)]
+
+# Tipping point: the first step whose interval includes zero, and the mean of the imputed changes after Product Y
+tip <- shifted$shift[shifted$lower <= 0][1]
+imputed_mean <- mean(apply(imputed[, changes, ], c(1, 2), mean)[missing])
+lowest <- min(two_hours$CHG[two_hours$TRTP == arms[1]], na.rm = TRUE)
+
+# Participants who left the trial, and the first rescue bronchodilator on a treatment day
+left <- subset(randomised, EOSSTT == "DISCONTINUED")
+left_for <- function(reason) left$USUBJID[left$DCSREAS == reason]
+rescued <- subset(d$adex, !is.na(RESCHR))
+rescued <- rescued[order(rescued$RESCHR), ]
+
+# Days between the two doses
+randomised$GAP <- as.numeric(randomised$TR02SDT - randomised$TR01SDT)
+
+# Adverse events
+serious <- subset(teae, AESER == "Y")
+related <- subset(teae, AEREL == "RELATED")
+# Days from the dose of the period to the onset, and the treatment received last by each participant
+teae$DAYSTO <- teae$ASTDY - ifelse(teae$APERIOD == 1, 1, randomised$GAP[match(teae$USUBJID, randomised$USUBJID)] + 1)
+colds <- subset(teae, AEDECOD == "Nasopharyngitis")
+last_treatment <- with(doses[order(doses$APERIOD), ], tapply(TRTA, USUBJID, tail, 1))
+with_event <- function(term) in_arms(once(teae[teae$AEDECOD == term, ]), N)
+tremor <- subset(teae, AEDECOD == "Tremor")
+
+# Mean change of the vital signs per parameter, time and treatment
+vital_mean <- with(subset(d$advs, AVISIT %in% c("2 hours", "6 hours")),
+                   tapply(CHG, list(PARAMCD, as.character(AVISIT), factor(TRTA, arms)), mean))
+heart_rate <- function(time) both(paste0(num(vital_mean["HR", time, ], 1), c(" beats per minute", "")))
+```
+
 <!-- if: report == "csr" -->
-# Title page
+# Title page {.hidden}
 
 ```{r cover}
 cover_page()
 ```
 
-[Start and end of the trial: first participant in, last participant out.] [Name of the coordinating investigator.] [Person responsible for the report.] The trial was conducted in accordance with Good Clinical Practice, including the archiving of essential documents.
+The first participant gave consent on `r date_text(min(adsl$RFICDT))`, and the last visit took place on `r date_text(max(adsl$EOSDT, na.rm = TRUE))`. The principal investigator was `r person("Principal investigator")`. `r person("Sponsor representative")` of `r study$sponsor$name` is responsible for this report. The trial was conducted in accordance with Good Clinical Practice, including the archiving of essential documents.
 
 \newpage
 
@@ -59,7 +241,13 @@ cover_page()
 synopsis_table()
 ```
 
-[Results: disposition, efficacy, safety, each with numbers.] [Conclusion.]
+**Participants.** In all, `r nrow(adsl)` people were screened and `r nrow(randomised)` were randomised, `r N_seq[[1]]` to each sequence. `r word(nrow(left), TRUE)` participants left the trial after the first period, so that `r N[[1]]` participants received Product Y and `r N[[2]]` received placebo. All randomised participants are in the full analysis set and in the safety set, and `r length(pps)` are in the per-protocol set.
+
+**Efficacy.** Two hours after the dose the FEV1 had changed by `r rise` (model means). The difference was `r num(effect$estimate, 3)` L (`r ci(effect, 3)`; `r p_value(effect$p)`). The sensitivity and supplementary analyses gave differences between `r num(min(models$estimate), 3)` and `r num(max(models$estimate), 3)` L. The difference was `r num(at("0.5 hours")$estimate, 3)` L at 0.5 hours, `r num(at("1 hour")$estimate, 3)` L at 1 hour, `r num(at("4 hours")$estimate, 3)` L at 4 hours and `r num(at("6 hours")$estimate, 3)` L at 6 hours; the confidence intervals at 4 and 6 hours include zero.
+
+**Safety.** Treatment-emergent adverse events were reported for `r in_arms(once(teae), N)`, and related events for `r in_arms(once(related), N)`. Tremor was reported for `r in_arms(once(tremor))`; it was mild and had ended after `r fmt_num(max(tremor$AENHR), 1)` hours at the latest. One participant had a serious adverse event, an exacerbation of asthma `r serious$ASTDY[1] - 1` days after placebo, which was not judged as related. Nobody died. The mean change in the heart rate 2 hours after the dose was `r heart_rate("2 hours")`.
+
+**Conclusion.** In adults with mild asthma, a single dose of 100 micrograms of Product Y raised the FEV1 after 2 hours by about `r num(effect$estimate, 2)` L more than placebo. The effect was small. It was seen from 0.5 to 2 hours after the dose and was not shown at 4 and 6 hours. Tremor was mild and short.
 
 \newpage
 
@@ -67,15 +255,15 @@ synopsis_table()
 
 <!---BLOCK_TOC--->
 
-**Tables**
+## Tables {.unnumbered .unlisted}
 
 <!---BLOCK_TOC{seq_id: 'tab'}--->
 
-**Figures**
+## Figures {.unnumbered .unlisted}
 
 <!---BLOCK_TOC{seq_id: 'fig'}--->
 
-\newpage
+The appendices are listed in Table \@ref(tab:tbl-appendices).
 
 # List of abbreviations and definition of terms
 
@@ -87,29 +275,37 @@ abbreviation_table()
 
 ## Independent ethics committee or institutional review board
 
-The protocol, `r document_version("protocol")`, and its amendments were reviewed by [committee]. The committees are listed in appendix 16.1.3.
+The protocol, `r document_version("protocol")`, the information for participants and the consent form were reviewed by an ethics committee as part of the approval under Regulation (EU) No 536/2014. The Member State of the European Union (EU) in which the trial took place approved it on `r date_text(study$milestones$approval)`. The protocol was not amended. The committee is named in appendix 16.1.3.
 
 ## Ethical conduct of the study
 
-The study was conducted in accordance with the ethical principles of the Declaration of Helsinki.
+The study was conducted in accordance with the protocol, the ethical principles of the Declaration of Helsinki, ICH E6(R3) Good Clinical Practice and the applicable law.
 
 ## Patient information and consent
 
-[When and how consent was obtained.] The consent form is given in appendix 16.1.3.
+The investigators explained the trial to each participant orally and in writing and gave at least 24 hours for questions and for a decision. Written consent was obtained at the screening visit before any trial procedure and before a medicine was withheld for the trial. During the trial nothing became known that could have changed the decision of a participant to take part. The information for participants and the consent form belong to appendix 16.1.3.
 
 # Investigators and study administrative structure
+
+The following persons and organisations had the main tasks in the trial.
 
 ```{r contacts}
 contacts_table()
 ```
 
-[Committees, laboratories and other organisations involved.] The investigators and their qualifications are listed in appendix 16.1.4.
+The randomisation list was made by a statistician of Example Statistics who had no other task in the trial. The medical monitor reviewed the blinded safety data once a month. There was no data monitoring committee. The investigators and their qualifications are listed in appendix 16.1.4.
 
 # Introduction
 
-[Place of this trial in the development of the product, reason for the trial, target population, main features. One page.]
+Asthma is a common chronic disease of the airways. Its mark is an obstruction of the airflow that varies over time and causes wheeze and shortness of breath [@porsbjerg2023]. The basis of its treatment is an inhaled corticosteroid; a short-acting bronchodilator alone is no longer recommended for adults [@reddel2022]. Bronchodilators remain necessary to relieve symptoms. Agonists of the beta-2 adrenoceptor relax the smooth muscle of the airways. They can also cause tremor, palpitations and a faster heart rate [@cazzola2013].
+
+Product Y is an inhaled agonist of the beta-2 adrenoceptor that is being developed for the relief of symptoms. Before this trial 48 people had received single doses of up to 400 micrograms: 30 healthy adults in trial 101 and 18 adults with mild asthma in trial 102. In trial 102 the forced expiratory volume in one second (FEV1) was 0.15 L higher 2 hours after 100 micrograms of Product Y than after placebo. After 24 hours there was no difference from placebo.
+
+This trial was done to find out whether a single dose of 100 micrograms of Product Y raises the FEV1 more than placebo, and to describe the course of the effect over 6 hours.
 
 # Study objectives
+
+Table \@ref(tab:tbl-objectives) gives the objectives with their endpoints.
 
 ```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
 objectives_table()
@@ -119,61 +315,117 @@ objectives_table()
 
 ## Overall study design and plan
 
-`r study$design_text`. The protocol is given in appendix 16.1.1.
+This was a `r tolower(study$design_text)` in `r study$centres`. Each participant was to receive Product Y in one period and placebo in the other. The order was allocated at random in the ratio 1:1. Figure \@ref(fig:fig-schema) shows the course of the trial: a screening period of `r study$schema$screening`, two treatment days with a washout of `r study$washout` between them, and a follow-up of `r study$schema$follow_up`. Table \@ref(tab:tbl-schedule) gives the visits with their assessments. The protocol is given in appendix 16.1.1, a sample case report form in appendix 16.1.2.
 
-```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+```{r fig-schema, fig.cap="Study design"}
 fig_schema()
+```
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+schedule_table("schedule.csv", orientation = "portrait")
 ```
 
 ## Discussion of the study design and choice of control
 
-[Reasons for the control, the design, the duration and the washout, if any.]
+**Cross-over.** The FEV1 differs much more between two people than between two days of the same person. When both treatments are compared within each participant, 36 participants are enough. The design needs a stable disease and an effect that ends before the second period (ICH E9 3.1.2). Mild asthma without a recent exacerbation changes little within a few weeks.
+
+**Washout.** The effect of a single dose of Product Y lasts less than `r facts$effect_hours` hours, and at least 7 days lay between the doses. No effect of the first dose was therefore expected in the second period. The washout ended after 14 days at the latest, so that both treatment days fell into the same phase of the disease.
+
+**Control.** The FEV1 changes over the day also without a drug: in a published trial it rose by about 7% within 2 hours, both after a placebo inhaler and without any treatment [@wechsler2011]. Only a comparison with placebo under the same conditions shows what the drug adds. One treatment day with placebo was acceptable, because the asthma was mild, the regular medicine was continued and a rescue bronchodilator was at hand.
+
+**Randomisation and blinding.** Spirometry depends on the effort of the participant and on the instructions of the staff. The trial was therefore randomised and double-blind.
+
+**Time of the primary endpoint.** In trial 102 the FEV1 was highest between 1 and 2 hours after the dose. Later measurements show how long the effect lasts within the treatment day.
+
+**Population.** Participants had an FEV1 of at least 70% of the predicted value, so that bronchodilators could be withheld safely for the measurements. A rise of the FEV1 after a bronchodilator had been documented before, so that an effect could be seen.
 
 ## Selection of study population
 
 ### Inclusion criteria
 
+Participants had to meet all of the following criteria:
+
 `r eligibility_list("inclusion")`
 
 ### Exclusion criteria
+
+Participants who met any of the following criteria were not included:
 
 `r eligibility_list("exclusion")`
 
 ### Removal of patients from therapy or assessment
 
-[Predefined reasons, and the follow-up of participants who stopped.]
+The second dose was not given if
 
-## Treatments
+- the participant wished so;
+- an adverse event made it necessary;
+- the conditions for the dose (section \@ref(treatments)) were not met within 14 days after the first dose, for example because of an exacerbation of asthma or an infection of the airways;
+- the participant became pregnant;
+- the code of the participant was opened.
+
+Participants who did not receive the second dose were asked to come to the follow-up visit. A participant left the trial by withdrawing consent or was counted as lost to follow-up after two telephone calls and one letter without an answer. Participants who left were not replaced.
+
+## Treatments {#treatments}
+
+**Treatments given.** Table \@ref(tab:tbl-arms) shows the treatments. The dose was inhaled between 8 and 10 o'clock in the morning under the eyes of the staff, in both periods at the same time of day. The second puff followed the first after 30 to 60 seconds.
 
 ```{r arms, tab.id="tbl-arms", tab.cap="Treatments"}
 arms_table()
 ```
 
-[Batch numbers and expiry dates.] [Method of assigning participants to treatments.] [Selection and timing of doses.] [Blinding.] [Prior and concomitant therapy.] [Treatment compliance.]
+**Conditions for the dose.** Before each dose the investigator checked that no short-acting bronchodilator had been taken within 6 hours, that no exacerbation or infection of the airways had occurred since the last visit, and that the FEV1 was at least 65% of the predicted value. Before the second dose, the baseline FEV1 was also not to differ from that of the first period by more than `r facts$baseline_limit`% of the larger value. If a condition was not met, the visit was postponed, but not beyond 14 days after the first dose.
 
-<!---BLOCK_LANDSCAPE_START--->
+**Identity of the products.** Example Pharma made both products. Product Y was a pressurised metered-dose inhaler that delivered 50 micrograms of the active substance per puff; placebo was the same inhaler with the propellant and the other excipients only. The batch numbers were 2611 for Product Y and 2661 for placebo; both batches could be used until December 2028. All participants received inhalers of these batches (appendix 16.1.6).
+
+**Assignment to the sequences.** Participants were randomised in blocks of random size. When eligibility was confirmed on the first treatment day, the electronic case report form gave the next randomisation number, and the participant received the two inhalers with this number, one for each period. Appendix 16.1.7 holds the randomisation list with the block sizes.
+
+**Selection of the dose.** In trial 102, 100 micrograms had more effect than 50 micrograms, while 200 micrograms added little to the effect and caused tremor more often. The dose was the same for all participants.
+
+**Blinding.** Participants, investigators, the staff who measured lung function, monitors, data managers and the trial statistician were blinded. The inhalers of Product Y and placebo looked and tasted the same and carried only the numbers of the participant and the period. The person who measured lung function did not ask for adverse events and did not measure the vital signs of the same participant. No code was opened before the database lock.
+
+**Prior and concomitant treatment.** Long-acting bronchodilators were not allowed from 2 weeks before the first treatment day to the 6-hour measurement of the second one, and short-acting ones not within 6 hours before a dose. Inhaled corticosteroids were continued at the same dose; on treatment days they were taken after the last measurement. If symptoms needed treatment on a treatment day, the investigator gave `r facts$rescue` as rescue bronchodilator. The measurements then went on as planned.
+
+**Compliance.** The staff watched each inhalation and recorded the number of puffs.
 
 ## Efficacy and safety variables
 
-```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
-schedule_table("schedule.csv")
-```
+Table \@ref(tab:tbl-schedule) shows when the variables were recorded.
 
-<!---BLOCK_LANDSCAPE_STOP--->
+**FEV1 (primary and secondary variable).** The FEV1 is the volume that a person breathes out in the first second of a forced expiration after a full inspiration. It is the usual measure of the effect of a bronchodilator. It was measured before the dose and 0.5, 1, 2, 4 and 6 hours after it, as described by the American Thoracic Society and the European Respiratory Society [@graham2019]. At each time the participant made at least three acceptable manoeuvres and at most eight, and the largest FEV1 of the acceptable ones was used. All measurements of a participant were made with the same spirometer, which was checked every day with a 3-litre syringe. The predicted value at screening came from the equations of the Global Lung Function Initiative [@quanjer2012].
+
+**Safety variables.** Adverse events were recorded from the signature of the consent form to the follow-up visit, with severity (mild, moderate, severe) and causal relationship (related, not related). Vital signs were measured at screening, before the dose and 2 and 6 hours after it, and at the follow-up visit. Blood samples were taken at screening and at the follow-up visit and analysed by a central laboratory. A physical examination was done at the same two visits.
+
+**Drug concentrations** were not measured; the pharmacokinetics of single doses had been studied in trial 101.
 
 ## Data quality assurance
 
-[Monitoring, training, central laboratory, audits.]
+The staff who measured lung function had passed the training of the sponsor, and a second trained person of the centre checked the curves of every measurement within 3 working days without knowledge of the treatment. Example Monitoring visited the centre before its first participant, after its first two participants, then about every 8 weeks, and at the end. Consent, eligibility, the FEV1 before the dose and at 2 hours, and serious adverse events were compared with the source documents for all participants, all other data in a sample of 20%. The sponsor audited the centre in June 2027; there was no critical finding (appendix 16.1.8).
+
+Data were entered into the electronic case report form of Example Data. The values of the spirometer and the laboratory results were transferred electronically. The database was locked on `r date_text(study$milestones$database_lock)` after all questions had been answered. The treatment codes were opened on `r date_text(study$milestones$unblinding)`. Two people programmed the analysis data sets, the primary analysis and the overview of adverse events independently of each other, and their results agreed.
 
 ## Statistical methods and determination of sample size
 
 ### Statistical and analytical plans
 
-The analyses followed the statistical analysis plan (SAP), `r document_version("sap")`, which is given in appendix 16.1.9.
+The analyses followed the statistical analysis plan (SAP), `r document_version("sap")` (appendix 16.1.9). It was signed before the first participant was included and was not changed. Protocol deviations and analysis sets were decided in a blinded review of the data in November 2027, before the database lock.
+
+**Estimand.** Table \@ref(tab:tbl-estimand) states what the primary analysis estimates. The secondary endpoint has the same attributes, with its time points in place of 2 hours.
 
 ```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
 estimand_table()
 ```
+
+**Primary endpoint.** The change in the FEV1 from the baseline of the period to 2 hours after the dose was compared with a linear mixed model with treatment, period, sequence, the baseline of the period and the participant's mean baseline over the periods as fixed effects and participant as random effect, at the two-sided 5% level. Values after a rescue bronchodilator were set to missing. The model uses all other values, also those of participants with a single period, and assumes that values are missing at random.
+
+**Sensitivity and supplementary analyses.** The primary model was fitted only to the participants with a value in both periods, and without the two baselines. A tipping point analysis with multiple imputation shows how much worse missing values after Product Y would have to be to change the result. The primary analysis was repeated in the per-protocol set and with all recorded values, also those after a rescue bronchodilator.
+
+**Secondary endpoint.** The change in the FEV1 at 0.5, 1, 4 and 6 hours was analysed with the primary model, separately for each time.
+
+**Tests.** The trial had one primary comparison. All other p-values are descriptive.
+
+**Safety.** Safety data are described without tests. An event belongs to the treatment received last before its onset. The percentages of adverse events refer to the participants who received the treatment in question.
+
+**Software.** The analyses were done with R, version `r getRversion()`, its package nlme, version `r packageDescription("nlme")$Version`, and trialdown, version `r packageVersion("trialdown")`. The programs for the imputation, for Rubin's rules and for the tipping point were written for this trial (appendix 16.1.9).
 
 ### Determination of sample size
 
@@ -181,9 +433,7 @@ estimand_table()
 
 ## Changes in the conduct of the study or planned analyses {#changes}
 
-[Each change with its date and reason, and whether it was made before or after the data were unblinded, or: none.]
-
-# Study patients
+The protocol and the analysis plan were not changed. All planned analyses were done, and no analysis was added after the data had been unblinded.
 
 <!-- end -->
 <!-- if: report == "tables" -->
@@ -194,6 +444,8 @@ cover_page()
 \newpage
 
 # Signatures {.unnumbered}
+
+The undersigned have read this report and approve it.
 
 ```{r signatures}
 signature_page()
@@ -219,8 +471,6 @@ version_history()
 
 <!---BLOCK_TOC{seq_id: 'fig'}--->
 
-\newpage
-
 # Abbreviations {.unnumbered}
 
 ```{r abbreviations}
@@ -229,277 +479,382 @@ abbreviation_table()
 
 # Introduction
 
-This report gives the results of trial `r study$id`. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`; differences are given in section \@ref(changes). The database was locked on [date].
+This report gives the results of trial `r study$id`, a `r tolower(study$design_text)` of a single dose of Product Y in adults with mild asthma. Figure \@ref(fig:fig-schema) shows the design. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`; section \@ref(changes) gives the differences from it. The database was locked on `r date_text(study$milestones$database_lock)`, and the treatment codes were opened on `r date_text(study$milestones$unblinding)`.
 
-```{r fig-schema, fig.cap="Study design", fig.height=fig_height(fig_schema())}
+```{r fig-schema, fig.cap="Study design"}
 fig_schema()
 ```
 
-# Participants
+The analyses were done with R, version `r getRversion()`, its package nlme, version `r packageDescription("nlme")$Version`, and trialdown, version `r packageVersion("trialdown")`. The programs for the imputation, for Rubin's rules and for the tipping point were written for this trial and are kept with this report.
+
+# Changes to the planned analyses {#changes}
+
+All planned analyses were done, and no analysis was added after the data had been unblinded.
 
 <!-- end -->
+# Study patients
+
 ## Disposition
 
-`r nrow(adsl)` participants were screened and `r nrow(randomised)` were randomised (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being randomised and for discontinuation, and any difference between the arms.]
+In all, `r nrow(adsl)` people gave consent and were screened (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). Of these, `r sum(adsl$RANDFL == "N")` were not randomised, `r sum(adsl$SFREAS %in% "Eligibility criteria not met")` of them because they did not meet the eligibility criteria. The other `r nrow(randomised)` were randomised, `r N_seq[[1]]` to each sequence, and received the first dose.
 
-```{r fig-flow, fig.cap="Participant flow", fig.height=fig_height(fig_flow(adsl, arm = "TRTSEQP", sets = sets))}
-fig_flow(adsl, arm = "TRTSEQP", sets = sets)
+Of the randomised participants, `r nrow(randomised) - nrow(left)` received both doses and completed the trial. The other `r word(nrow(left))` left it after the first period: one had a serious exacerbation of asthma after placebo (`r left_for("Adverse event")`), one withdrew consent (`r left_for("Withdrawal of consent")`), and one was lost to follow-up (`r left_for("Lost to follow-up")`). The last two had received Product Y. Figure \@ref(fig:fig-flow) shows the flow by sequence.
+
+```{r fig-flow, fig.cap="Participant flow by sequence"}
+fig_flow(adsl, sets = sets, arm = "TRTSEQP")
 ```
 
-```{r disposition, tab.id="tbl-disposition", tab.cap="Disposition"}
+```{r disposition, tab.id="tbl-disposition", tab.cap="Disposition (all screened participants)"}
 tlf_disposition(adsl, arm = "TRTSEQP")
 ```
 
 ## Protocol deviations
 
-```{r deviations, tab.id="tbl-deviations", tab.cap="Protocol deviations"}
-tlf_terms(d$addv, arm_n(randomised, "TRTSEQP"), class = "DVCAT", term = "DVTERM",
-          arm = "TRTSEQP", any = "Any deviation", events = TRUE)
+In all, `r nrow(d$addv)` protocol deviations were recorded, and `r sum(d$addv$DVIMP == "Y")` of them were important (Table \@ref(tab:tbl-deviations)). One participant received the second dose although the baseline FEV1 was more than `r facts$baseline_limit`% lower than in the first period. The visit should have been postponed, because the participant also had a cold. One participant had taken salbutamol 4 hours before the second dose. One FEV1 at 2 hours is missing, because no manoeuvre was acceptable. The deviations that were not important were single measurements outside the time limits, one measurement of the vital signs and one potassium value that are missing, one washout of 16 days and one late follow-up visit. Every participant received the treatments in the order to which he or she had been randomised. Table \@ref(tab:tbl-listing-deviations) lists all deviations.
+
+```{r deviations, tab.id="tbl-deviations", tab.cap="Important protocol deviations (full analysis set)"}
+tlf_terms(subset(d$addv, DVIMP == "Y"), N_seq, class = "DVCAT", term = "DVTERM",
+          arm = "TRTSEQP", any = "Any important deviation", events = TRUE)
 ```
 
-[Deviations that led to exclusion from an analysis set.]
-
-<!-- if: report == "csr" -->
 # Efficacy evaluation
 
-<!-- end -->
 ## Data sets analysed
 
-```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+Table \@ref(tab:tbl-sets) gives the analysis sets. The efficacy analyses use the full analysis set. It holds all randomised participants, because all of them have at least one treatment period. The per-protocol set leaves out `r sum(randomised$PPROTFL == "N")` of them: `r sum(grepl("No second period", randomised$PPSREAS))` had no second period, `r sum(grepl("Baselines", randomised$PPSREAS))` had baselines that differed by more than `r facts$baseline_limit`%, `r sum(grepl("bronchodilator", randomised$PPSREAS))` had taken salbutamol within 6 hours before a dose, and `r sum(grepl("No FEV1", randomised$PPSREAS))` had no FEV1 at 2 hours in one period (Table \@ref(tab:tbl-listing-pps)). Participants who used a rescue bronchodilator after the dose belong to it, as planned.
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets (randomised participants)"}
 tlf_sets(adsl, sets, arm = "TRTSEQP")
 ```
 
 ## Demographic and baseline characteristics
 
-```{r baseline, tab.id="tbl-baseline", tab.cap="Demographic and baseline characteristics"}
-tlf_baseline(randomised, arm = "TRTSEQP")
+Table \@ref(tab:tbl-baseline) describes the participants by sequence. Their mean age was `r num(mean(randomised$AGE), 1)` years, and `r percent(sum(randomised$SEX == "Female"), nrow(randomised))` of them were women. The mean FEV1 at screening was `r num(mean(randomised$FEV1PRSC), 1)`% of the predicted value. The participants of the sequence with placebo first were older than the others (mean `r num(mean(randomised$AGE[randomised$TRTSEQP == sequences[2]]), 1)` and `r num(mean(randomised$AGE[randomised$TRTSEQP == sequences[1]]), 1)` years) and had a lower FEV1 in litres, but the FEV1 in percent of the predicted value was alike. Since the treatments are compared within the participants, such a difference between the sequences does not disturb the comparison.
+
+```{r baseline, tab.id="tbl-baseline", tab.cap="Demographic and baseline characteristics (full analysis set)"}
+tlf_baseline(randomised, arm = "TRTSEQP", vars = c(
+  "Age (years)" = "AGE", "Sex" = "SEX", "Race" = "RACE", "Height (cm)" = "HEIGHTBL", "Weight (kg)" = "WEIGHTBL",
+  "Body mass index (kg/m\u00b2)" = "BMIBL", "Time since the diagnosis of asthma (years)" = "DURDIS",
+  "FEV1 at screening (L)" = "FEV1SC", "FEV1 at screening (% of the predicted value)" = "FEV1PRSC"
+))
 ```
 
-[Differences between the arms that could matter for the interpretation. No tests are done.]
+Allergic rhinitis was the most frequent other disease (`r sum(d$admh$MHDECOD == "Rhinitis allergic")` participants), as is usual in asthma (Table \@ref(tab:tbl-history)). Medical history was coded with the Medical Dictionary for Regulatory Activities (MedDRA), version 30.1, and medication with the WHO Drug Dictionary (WHODrug Global), release of September 2027.
 
-```{r history, tab.id="tbl-history", tab.cap="Medical history"}
-tlf_terms(d$admh, arm_n(safety, "TRTSEQP"), class = "MHBODSYS", term = "MHDECOD",
-          arm = "TRTSEQP", any = "Any medical history")
+```{r history, tab.id="tbl-history", tab.cap="Medical history (safety set)"}
+tlf_terms(d$admh, N_seq, class = "MHBODSYS", term = "MHDECOD", arm = "TRTSEQP", any = "Any medical history")
 ```
 
-```{r conmed, tab.id="tbl-conmed", tab.cap="Concomitant medication"}
-tlf_terms(d$adcm, arm_n(safety, "TRTSEQP"), class = "CMCLAS", term = "CMDECOD",
-          arm = "TRTSEQP", any = "Any concomitant medication")
+Table \@ref(tab:tbl-conmed) shows the medication taken during the trial. All participants used an inhaled corticosteroid every day and salbutamol when needed. One participant (`r d$adcm$USUBJID[d$adcm$CMDECOD == "Prednisolone"]`) received prednisolone for the exacerbation of asthma.
+
+```{r conmed, tab.id="tbl-conmed", tab.cap="Concomitant medication (safety set)"}
+tlf_terms(d$adcm, N_seq, class = "CMCLAS", term = "CMDECOD", arm = "TRTSEQP", any = "Any concomitant medication")
 ```
 
 ## Treatment compliance
 
-```{r compliance, tab.id="tbl-compliance", tab.cap="Treatment compliance"}
-tlf_baseline(d$adex, vars = c("Compliance (%)" = "COMPL"), arm = "TRTA", total = FALSE)
+Compliance is the number of puffs inhaled, in percent of the two planned for the period. All `r nrow(d$adex)` doses were inhaled completely (Table \@ref(tab:tbl-compliance)).
+
+```{r compliance, tab.id="tbl-compliance", tab.cap="Compliance (safety set)"}
+tlf_baseline(d$adex, vars = c("Puffs inhaled" = "NPUFF", "Compliance (%)" = "COMPL"), arm = "TRTA", total = FALSE)
 ```
 
-<!-- if: report == "csr" -->
 ## Efficacy results
 
 ### Primary endpoint {#primary}
 
-<!-- end -->
-<!-- if: report == "tables" -->
-# Efficacy
+The change in the FEV1 from the baseline of the period to 2 hours after the dose was compared with a linear mixed model with treatment, period, sequence, the baseline of the period and the participant's mean baseline as fixed effects and participant as random effect. Both baselines are in the model, because the comparison can be biased with the baseline of the period alone [@kenward2010]. Values after a rescue bronchodilator were set to missing.
 
-## Primary endpoint {#primary}
+The FEV1 changed by `r rise` (Table \@ref(tab:tbl-primary)). The difference was `r num(effect$estimate, 3)` L (`r ci(effect, 3)`; `r p_value(effect$p)`) in favour of Product Y.
 
-<!-- end -->
-```{r primary-model, include=FALSE}
-library(nlme)
-time <- "2 h"                                        # primary time point
-eff <- subset(d$adeff, ATPT == time)
-eff$TRTP <- factor(eff$TRTP, arm_labels(study))
-eff$PERIOD <- factor(eff$APERIOD)
-eff$SEQUENCE <- factor(eff$TRTSEQP)
-value_status <- c("Used in the primary analysis", "Set to missing after an intercurrent event", "No value")
-eff$STATUS <- value_status[ifelse(eff$RESCFL %in% "Y", 2, ifelse(is.na(eff$CHG), 3, 1))]
-eff$CHG[eff$RESCFL %in% "Y"] <- NA                   # hypothetical strategy for rescue medication
-# The mean baseline of the participant keeps the comparison within participants (Kenward and Roger 2010)
-eff$BASEM <- ave(eff$BASE, eff$USUBJID, FUN = function(v) mean(v, na.rm = TRUE))
-fit <- lme(CHG ~ TRTP + PERIOD + SEQUENCE + BASE + BASEM, random = ~ 1 | USUBJID,
-           data = eff, na.action = na.omit, method = "REML")
-primary <- arm_means(fit, "TRTP")
+```{r primary, tab.id="tbl-primary", tab.cap="Primary analysis: change in the FEV1 (L) from the baseline of the period to 2 hours after the dose (full analysis set)"}
+tlf_effect(primary$means, primary$contrasts, digits = 3, notes = c(paste(
+  "Linear mixed model with treatment, period, sequence, period baseline and the participant's mean baseline as fixed",
+  "effects and participant as random effect."
+), "A positive difference is in favour of Product Y."))
 ```
 
-The primary analysis compares the change from the baseline of the period at `r time` with a linear mixed model. It includes `r nobs(fit)` periods of `r length(unique(eff$USUBJID[!is.na(eff$CHG)]))` participants.
+Table \@ref(tab:tbl-times-values) and Figure \@ref(fig:fig-profile) show the FEV1 over the treatment day, without the values after a rescue bronchodilator. Figure \@ref(fig:fig-individual) shows the changes of the single participants. Of the `r length(own_difference)` participants with a value at 2 hours after both treatments, `r sum(own_difference > 0)` had a larger change after Product Y than after placebo. The standard deviation of the difference within a participant was `r num(sd(own_difference))` L; the calculation of the sample size had assumed `r num(as.numeric(study$sample_size$sd))` L.
 
-```{r primary, tab.id="tbl-primary", tab.cap="Primary analysis of the primary endpoint"}
-tlf_effect(primary$means, primary$contrasts, digits = 3, notes = c(
-  "Linear mixed model with treatment, period, sequence, period baseline and the participant's mean baseline as fixed effects and participant as random effect.",
-  if (length(study$arms) > 2) "Confidence intervals and p-values are not adjusted for the number of comparisons."
-))
+```{r times-values, tab.id="tbl-times-values", tab.cap="FEV1 (L) by time after the dose, without values after a rescue bronchodilator (full analysis set)"}
+tlf_visits(eff, visit = "ATPT", digits = 2)
 ```
 
-[The result in one sentence, with the difference, its confidence interval and the p-value.]
+```{r fig-profile, fig.cap="Mean change in the FEV1 from the baseline of the period, without values after a rescue bronchodilator (full analysis set)"}
+fig_profile(transform(eff, CHG = ifelse(ATPTN == 0, 0 * BASE, CHG)), time = "ATPTN", xlab = "Hours after the dose",
+            ylab = "Mean change from baseline in the FEV1 (L)", n = TRUE)
+```
 
-```{r values-used, tab.id="tbl-values-used", tab.cap="Values of the primary endpoint used in the primary analysis"}
-tlf_baseline(eff, vars = c("Primary endpoint" = "STATUS"), arm = "TRTP", total = FALSE,
+```{r fig-individual, fig.cap="Change in the FEV1 of each participant, without values after a rescue bronchodilator (full analysis set)"}
+fig_individual(transform(eff, CHG = ifelse(ATPTN == 0, 0 * BASE, CHG)), value = "CHG", time = "ATPTN",
+               xlab = "Hours after the dose", ylab = "Change from baseline in the FEV1 (L)")
+```
+
+Table \@ref(tab:tbl-periods) gives the means by sequence and period. In the primary model the change in the second period differed from that in the first one by `r num(period_effect$estimate, 3)` L (`r ci(period_effect, 3)`). In both sequences the mean change was larger after Product Y than after placebo.
+
+```{r periods, tab.id="tbl-periods", tab.cap="FEV1 (L) at 2 hours by sequence and period (full analysis set)"}
+mean_sd <- function(x, digits) paste0(fmt_num(mean(x), digits), " (", fmt_num(sd(x), digits), ")")
+in_order <- two_hours[!is.na(two_hours$CHG), ]
+rows <- do.call(rbind, lapply(sequences, function(s) do.call(rbind, lapply(1:2, function(k) {
+  z <- in_order[in_order$TRTSEQP == s & in_order$APERIOD == k, ]
+  data.frame(Sequence = s, Period = paste("Period", k), Treatment = as.character(z$TRTP[1]), n = nrow(z),
+             Baseline = mean_sd(z$BASE, 3), "2 hours" = mean_sd(z$AVAL, 3), Change = mean_sd(z$CHG, 3), check.names = FALSE)
+}))))
+names(rows)[5:7] <- paste0(names(rows)[5:7], ", mean (SD)")
+tlf_table(rows, group = "Sequence", widths = c(1, 1, 0.5, 1.4, 1.4, 1.4),
+          notes = "Participants with a value at 2 hours, without values after a rescue bronchodilator. SD: standard deviation.")
+```
+
+Table \@ref(tab:tbl-values-used) shows which values the primary analysis used. Two participants needed salbutamol on a treatment day, both after placebo. `r rescued$USUBJID[1]` used it `r fmt_num(rescued$RESCHR[1], 1)` hours after the dose, so that the value at 2 hours was set to missing. `r rescued$USUBJID[2]` used it `r fmt_num(rescued$RESCHR[2], 1)` hours after the dose; the value at 2 hours was used, and those at 4 and 6 hours were set to missing. In addition, `r nrow(left)` values are missing because the second dose was not given and `r sum(is.na(recorded$CHG[recorded$ATPT == "2 hours"])) - nrow(left)` because no manoeuvre was acceptable.
+
+```{r values-used, tab.id="tbl-values-used", tab.cap="Values of the FEV1 at 2 hours in the primary analysis (full analysis set)"}
+value_status <- c("Used in the primary analysis", "Set to missing after a rescue bronchodilator", "No value")
+two_hours$STATUS <- value_status[ifelse(!is.na(two_hours$CHG), 1, ifelse(two_hours$RESCFL == "Y", 2, 3))]
+tlf_baseline(two_hours, vars = c("FEV1 at 2 hours" = "STATUS"), arm = "TRTP", total = FALSE,
              levels = list(STATUS = value_status), notes = "Number of participants (% of N).")
 ```
 
-```{r fig-residuals, fig.cap="Checks of the primary model", fig.height=2.9}
+```{r residuals, include=FALSE}
+r <- residuals(fit)
+skewness <- mean(r^3) / mean(r^2)^1.5
+variances <- tapply(r, fit$data$TRTP[!is.na(fit$data$CHG)], var)
+```
+
+Figure \@ref(fig:fig-residuals) shows the residuals of the primary model. Their skewness was `r num(skewness)`, and their variance was `r num(max(variances) / min(variances), 1)` times as large after one treatment as after the other. Both numbers are within the limits of the plan (1 and 3), so the analysis was not repeated with the logarithm of the FEV1.
+
+```{r fig-residuals, fig.cap="Checks of the primary model (full analysis set)"}
 fig_residuals(fit)
 ```
 
-```{r visits, tab.id="tbl-visits", tab.cap="Primary endpoint by time after the dose"}
-tlf_visits(d$adeff, visit = "ATPT", digits = 2)
-```
+### Sensitivity and supplementary analyses {#sensitivity}
 
-```{r fig-profile, fig.cap="Primary endpoint: mean change from the baseline of the period", fig.height=3.4}
-fig_profile(subset(d$adeff, ATPTN > 0), time = "ATPTN", xlab = "Hours after the dose",
-            ylab = "Mean change from baseline")
-```
+Table \@ref(tab:tbl-sensitivity) and Figure \@ref(fig:fig-forest) set the primary analysis beside the analyses that use other data or another model. The differences lie between `r num(min(models$estimate), 3)` and `r num(max(models$estimate), 3)` L, and the lower limits of their confidence intervals between `r num(min(models$lower), 3)` and `r num(max(models$lower), 3)` L.
 
-```{r sequence, tab.id="tbl-sequence", tab.cap="Mean change by sequence and period"}
-cell <- aggregate(CHG ~ TRTSEQP + APERIOD + TRTP, eff, function(x) c(mean(x), length(x)))
-tlf_table(data.frame(Sequence = cell$TRTSEQP, Period = cell$APERIOD, Treatment = as.character(cell$TRTP),
-                     Mean = fmt_num(cell$CHG[, 1], 3), n = cell$CHG[, 2])[order(cell$TRTSEQP, cell$APERIOD), ],
-          widths = c(2.6, 0.8, 1.4, 1, 0.7))
-```
-
-<!-- if: report == "csr" -->
-### Sensitivity and supplementary analyses
-
-<!-- end -->
-<!-- if: report == "tables" -->
-## Sensitivity and supplementary analyses
-
-<!-- end -->
-```{r sensitivity-models, include=FALSE}
-row <- function(label, fit) {
-  data.frame(label = label, arm_means(fit, "TRTP")$contrasts[c("arm", "estimate", "lower", "upper")])
-}
-complete <- names(which(table(eff$USUBJID[!is.na(eff$CHG)]) == nlevels(eff$PERIOD)))
-per_protocol <- adsl$USUBJID[adsl$PPROTFL == "Y"]
-models <- rbind(
-  row("Primary analysis", fit),
-  row("Participants with all periods", update(fit, data = subset(eff, USUBJID %in% complete))),
-  row("Without the baselines", update(fit, fixed = CHG ~ TRTP + PERIOD + SEQUENCE)),
-  row("Per-protocol set", update(fit, data = subset(eff, USUBJID %in% per_protocol)))
+```{r sensitivity, tab.id="tbl-sensitivity", tab.cap="Difference between Product Y and placebo in the change of the FEV1 (L) at 2 hours: all analyses"}
+analyses <- data.frame(
+  check.names = FALSE,
+  "Analysis" = models$label,
+  "In place of the primary analysis" = c(
+    "", paste("Only the", length(pairs), "participants with a value in both periods"),
+    "The model has treatment, period and sequence only",
+    paste("Only the", length(pps), "participants of the per-protocol set"),
+    "Values after a rescue bronchodilator are used as recorded"
+  ),
+  "Difference" = fmt_num(models$estimate, 3),
+  "95% confidence interval" = paste(fmt_num(models$lower, 3), "to", fmt_num(models$upper, 3)),
+  "p-value" = fmt_p(models$p)
 )
+analyses <- tlf_table(analyses, widths = c(1.6, 2.2, 0.8, 1.3, 0.6), notes = paste(
+  "Full analysis set, unless stated otherwise. A positive difference is in favour of Product Y."
+))
+flextable::align(analyses, j = 2, align = "left", part = "all")     # tables are flextables: change what you like
 ```
 
-```{r fig-forest, fig.cap="Treatment difference in the planned analyses", fig.height=fig_height(fig_forest(models, group = "arm"))}
-fig_forest(models, group = "arm", xlab = "Difference in mean change from baseline (95% CI)", digits = 3)
+```{r fig-forest, fig.cap="Difference between Product Y and placebo in the change of the FEV1 at 2 hours: all analyses"}
+fig_forest(models, xlab = "Difference in the mean change of the FEV1 in L (95% CI)", digits = 3,
+           favours = c("placebo better", "Product Y better"))
 ```
 
-<!-- if: report == "csr" -->
-### Secondary endpoints
+For the tipping point analysis the missing baselines and changes were imputed `r m` times by data augmentation from a model for both periods together [@schafer1997], and the results were combined by Rubin's rules [@rubin1987; @barnard1999]. The imputed changes after Product Y were then lowered step by step (Table \@ref(tab:tbl-tipping)). There are `r word(sum(missing))` of them. The confidence interval first includes zero when they are lowered by `r num(-tip, 1)` L. The mean change of these participants after Product Y would then be `r num(imputed_mean + tip)` L. The lowest change that was recorded 2 hours after Product Y was `r num(lowest)` L. Such a fall in `r if (sum(missing) == 2) "both" else "all"` participants is not plausible.
 
-[Repeat the chunks of the primary endpoint for each secondary endpoint.]
+```{r tipping, tab.id="tbl-tipping", tab.cap="Tipping point analysis: difference in the change of the FEV1 (L) if the imputed values after Product Y are lower (full analysis set)"}
+tlf_tipping(shifted, digits = 3)
+```
 
-<!-- end -->
+### Secondary endpoint: course of the FEV1 {#secondary}
+
+The change in the FEV1 at the other times was analysed with the primary model, separately for each time. The difference was `r litres(at("0.5 hours"))` at 0.5 hours and `r litres(at("1 hour"))` at 1 hour (Table \@ref(tab:tbl-times)). At 4 hours it was `r litres(at("4 hours"))` and at 6 hours `r litres(at("6 hours"))`; both intervals include zero.
+
+```{r times, tab.id="tbl-times", tab.cap="Change in the FEV1 (L) at 0.5, 1, 4 and 6 hours after the dose (full analysis set)"}
+rows <- do.call(rbind, lapply(names(by_time), function(t) {
+  x <- by_time[[t]]
+  model_mean <- paste0(fmt_num(x$means$mean, 3), " (", fmt_num(x$means$se, 3), ")")
+  data.frame(t, model_mean[1], model_mean[2], paste0(fmt_num(x$contrasts$estimate, 3), " (", fmt_num(x$contrasts$lower, 3), " to ",
+                                                    fmt_num(x$contrasts$upper, 3), ")"), fmt_p(x$contrasts$p))
+}))
+names(rows) <- c("Time after the dose", paste0(arms, ", model mean (SE)"), "Difference (95% CI)", "p-value")
+tlf_table(rows, widths = c(1.1, 1.5, 1.5, 1.9, 0.7), notes = c(
+  "The primary model at each time. P-values are descriptive. SE: standard error; CI: confidence interval.",
+  "A positive difference is in favour of Product Y."
+))
+```
+
 <!-- if: report == "csr" -->
 ### Statistical and analytical issues
 
-[Adjustment for covariates, handling of dropouts and missing data, interim analyses, centres, multiplicity, subgroups: one heading per item, 11.4.2.1 to 11.4.2.8, where there is something to say.]
+**Adjustment for covariates.** The primary model contains period, sequence, the baseline of the period and the participant's mean baseline, as planned. No covariate was added because of a difference seen in the data.
+
+**Missing values.** Of the `r nrow(two_hours)` possible values at 2 hours, `r sum(!used)` were not available: `r nrow(left)` participants had no second period, `r sum(two_hours$RESCFL == "Y")` value was set to missing after a rescue bronchodilator, and `r sum(!used) - nrow(left) - sum(two_hours$RESCFL == "Y")` could not be measured. A value in both periods was available for `r length(pairs)` participants; the calculation of the sample size had asked for `r sample_size(study)$evaluable`. The primary analysis assumes that the values are missing at random given the variables of the model. The analysis of the participants with both periods and the tipping point analysis led to the same conclusion.
+
+**Interim analyses and data monitoring.** There was no interim analysis and no data monitoring committee.
+
+**Period and carry-over.** The primary model accounts for differences between the periods. There was no preliminary test for carry-over, because an analysis that depends on such a test does not keep its error rate [@freeman1989]. A carry-over effect was not expected, since at least 7 days lay between the doses.
+
+**Several endpoints.** One comparison was tested, that of the primary endpoint. All other p-values are descriptive.
+
+**Per-protocol set.** The difference in the `r length(pps)` participants of the per-protocol set was `r litres(per_protocol$contrasts)`.
+
+**Subgroups and centres.** No subgroup was analysed, as planned, because `r nrow(randomised)` participants are too few. The trial had one centre.
 
 ### Efficacy conclusions
 
-[Conclusions, primary and secondary endpoints, without a repetition of all numbers.]
+- Two hours after a single dose of 100 micrograms, Product Y had raised the FEV1 by `r litres(effect)` more than placebo.
+- The result depended little on the choice of participants and on the model. It would change only if missing values after Product Y were implausibly low.
+- The difference was seen at 0.5, 1 and 2 hours after the dose and was largest at 1 hour. At 4 and 6 hours a difference was not shown.
 
 <!-- end -->
-<!-- if: report == "tables" -->
-## Secondary endpoints
-
-[Repeat the chunks of the primary endpoint for each secondary endpoint.]
-
-<!-- end -->
-
-<!-- if: report == "csr" -->
 # Safety evaluation
 
-<!-- end -->
-<!-- if: report == "tables" -->
-# Safety
-
-<!-- end -->
 ## Extent of exposure
 
-```{r exposure, tab.id="tbl-exposure", tab.cap="Exposure"}
-tlf_baseline(d$adex, vars = c("Duration of treatment (days)" = "TRTDURD"), arm = "TRTA", total = FALSE)
+A dose of Product Y was given to `r N[[1]]` participants and a dose of placebo to `r N[[2]]`, which makes `r nrow(doses)` doses in all. The `r nrow(randomised) - nrow(left)` participants who received both had a median of `r num(median(randomised$GAP, na.rm = TRUE), 0)` days between them (Table \@ref(tab:tbl-exposure)).
+
+```{r exposure, tab.id="tbl-exposure", tab.cap="Extent of exposure (safety set)"}
+received <- c("First dose only", "Both doses")
+randomised$DOSES <- received[1 + !is.na(randomised$TR02SDT)]
+tlf_baseline(randomised, arm = "TRTSEQP", vars = c("Doses received" = "DOSES", "Days between the two doses" = "GAP"),
+             levels = list(DOSES = received))
 ```
 
 ## Adverse events
 
-The tables count events that began after the first dose. [Summary in a few sentences: how many participants had an event, the most frequent events, and differences between the arms.]
+The tables count treatment-emergent adverse events (TEAEs), that is, events that began or became worse after the first dose and up to the follow-up visit. An event belongs to the treatment received last before its onset; an event that began in the washout belongs to the treatment of the first period. A participant with events after both treatments is counted once for each of them. The events were coded with MedDRA, version 30.1. An event without a judgement of causality counts as related, as planned (number of such events: `r sum(is.na(d$adae$AEREL) & d$adae$TRTEMFL == "Y")`).
 
-```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events"}
+TEAEs were reported for `r in_arms(once(teae), N)`, and related TEAEs for `r in_arms(once(related), N)` (Table \@ref(tab:tbl-ae-overview)). The most frequent event after Product Y was headache, reported for `r with_event("Headache")` (Table \@ref(tab:tbl-ae-terms)). Nasopharyngitis was reported for `r with_event("Nasopharyngitis")`. Tremor, a known effect of agonists of the beta-2 adrenoceptor, was reported for `r in_arms(once(tremor))`. It began `r fmt_num(60 * min(tremor$ASTHR), 0)` to `r fmt_num(60 * max(tremor$ASTHR), 0)` minutes after the dose, was mild and had ended after `r fmt_num(max(tremor$AENHR), 1)` hours at the latest. Palpitations were reported for `r word(length(once(subset(teae, AEDECOD == "Palpitations"))))` participant, after placebo.
+
+`r word(length(once(subset(teae, AESEV == "SEVERE"))), TRUE)` participant had a severe event, the exacerbation of asthma described below (Table \@ref(tab:tbl-ae-severity)). Related events are shown in Table \@ref(tab:tbl-ae-related), and all events are listed in Table \@ref(tab:tbl-listing-ae).
+
+The two participants who needed a rescue bronchodilator had a TEAE at that time: `r tolower(teae$AEDECOD[teae$USUBJID == rescued$USUBJID[1] & teae$APERIOD == rescued$APERIOD[1]])` (`r rescued$USUBJID[1]`) and `r tolower(teae$AEDECOD[teae$USUBJID == rescued$USUBJID[2] & teae$APERIOD == rescued$APERIOD[2]])` (`r rescued$USUBJID[2]`), both after placebo.
+
+```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of TEAEs by the treatment received last (safety set)"}
 tlf_ae_overview(teae, N)
 ```
 
-```{r ae-terms, tab.id="tbl-ae-terms", tab.cap="Adverse events by system organ class and preferred term"}
+```{r ae-terms, tab.id="tbl-ae-terms", tab.cap="TEAEs by system organ class and preferred term (safety set)"}
 tlf_ae_terms(teae, N)
 ```
 
-```{r ae-severity, tab.id="tbl-ae-severity", tab.cap="Adverse events by system organ class, preferred term and highest severity"}
+```{r ae-severity, tab.id="tbl-ae-severity", tab.cap="TEAEs by system organ class, preferred term and highest severity (safety set)"}
 tlf_ae_terms(teae, N, severity = "AESEV", events = FALSE)
 ```
 
-```{r ae-related, tab.id="tbl-ae-related", tab.cap="Adverse events related to treatment"}
-tlf_ae_terms(subset(teae, AEREL == "RELATED"), N, any = "Any related adverse event")
+```{r ae-related, tab.id="tbl-ae-related", tab.cap="Related TEAEs by system organ class and preferred term (safety set)"}
+tlf_ae_terms(related, N, any = "Any related adverse event")
 ```
 
-<!-- if: report == "csr" -->
 ## Deaths, other serious adverse events, and other significant adverse events
 
-<!-- end -->
-<!-- if: report == "tables" -->
-## Deaths and other serious adverse events
+```{r notable, include=FALSE}
+notable <- subset(events, TRTEMFL == "Y" & (AESER == "Yes" | AEACN == "Second dose not given" | AEOUT == "Fatal"))
+notable$DAYS <- notable$AENDY - notable$ASTDY + 1
 
-<!-- end -->
-```{r sae, tab.id="tbl-sae", tab.cap="Serious adverse events and deaths"}
-tlf_listing(subset(d$adae, AESER == "Y" | AEOUT == "FATAL"), orientation = "portrait", c(
-  "Participant" = "USUBJID", "Treatment" = "TRTA", "Preferred term" = "AEDECOD",
-  "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Severity" = "AESEV", "Related" = "AEREL",
-  "Outcome" = "AEOUT"
-), empty = "No serious adverse event.")
+# Event and participant of the narrative
+attack <- merge(serious, adsl[c("USUBJID", "AGE", "SEX", "EOSDY")], by = "USUBJID")[1, ]
 ```
 
-[Narrative of each death and serious adverse event.]
+No participant died. `r word(length(once(serious)), TRUE)` participant had a serious adverse event (SAE). It was also the only event because of which a second dose was not given (Table \@ref(tab:tbl-sae)).
 
-<!-- if: report == "csr" -->
+```{r sae, tab.id="tbl-sae", tab.cap="Serious adverse events and events that led to discontinuation (safety set)"}
+tlf_listing(notable, sort_by = "USUBJID", orientation = "portrait", c(
+  "Participant" = "USUBJID", "Treatment" = "TRTA", "Preferred term" = "AEDECOD", "Serious" = "AESER",
+  "Onset (day)" = "ASTDY", "Duration (days)" = "DAYS", "Severity" = "AESEV", "Related" = "AEREL",
+  "Action taken" = "AEACN", "Outcome" = "AEOUT"
+), empty = "No such event.")
+```
+
+**Exacerbation of asthma (`r attack$USUBJID`, placebo).** A man aged `r attack$AGE` had received placebo on day 1. On day `r attack$ASTDY`, in the washout, he had increasing shortness of breath and wheeze. Salbutamol helped only for a short time, and he was admitted to hospital. He received oxygen, inhaled salbutamol and prednisolone 40 mg a day for 5 days, and left the hospital on day `r attack$ASTDY + 2`. A trigger was not found. The second dose was not given. At the follow-up visit on day `r attack$EOSDY` a wheeze could still be heard. He had recovered by day `r attack$AENDY`. The investigator judged the event as not related to the study treatment, because it began `r attack$ASTDY - 1` days after the dose. The treatment was not known at that time.
+
 ## Clinical laboratory evaluation
 
-<!-- end -->
-<!-- if: report == "tables" -->
-## Clinical laboratory
+Blood was taken at screening and at the follow-up visit, about 1 week after the last dose. Table \@ref(tab:tbl-lab) gives the values by sequence, and Table \@ref(tab:tbl-lab-shift) compares them with the reference range. The mean changes were small, and few values left the reference range. The mean potassium changed by `r num(mean(d$adlb$CHG[d$adlb$PARAMCD == "K" & d$adlb$AVISIT == "Follow-up"]))` mmol/L. Values in the hours after the dose, when agonists of the beta-2 adrenoceptor can lower potassium, were not measured in this trial.
 
-<!-- end -->
-```{r lab, tab.id="tbl-lab", tab.cap="Laboratory values at baseline and at the last visit"}
-tlf_change(d$adlb, arm = "TRTSEQP")
+```{r lab, tab.id="tbl-lab", tab.cap="Laboratory values: change from screening to the follow-up visit (safety set)"}
+tlf_change(d$adlb, at = "Follow-up", arm = "TRTSEQP")
 ```
 
-```{r lab-shift, tab.id="tbl-lab-shift", tab.cap="Alanine aminotransferase against the reference range"}
-last <- tail(levels(d$adlb$AVISIT), 1)
-tlf_shift(subset(d$adlb, PARAMCD == "ALT" & AVISIT == last), arm = "TRTSEQP")
+```{r lab-shift, tab.id="tbl-lab-shift", tab.cap="Laboratory values against the reference range: follow-up visit by screening (safety set)"}
+category <- c("Low", "Normal", "High")
+at_end <- subset(d$adlb, AVISIT == "Follow-up")
+shift <- do.call(rbind, lapply(unique(at_end$PARAM), function(p) {
+  z <- at_end[at_end$PARAM == p, ]
+  k <- table(factor(z$BNRIND, category), factor(z$ANRIND, category), factor(z$TRTSEQP, sequences))
+  data.frame(Parameter = c(p, "", ""), Screening = category, unclass(k[, , 1]), unclass(k[, , 2]))
+}))
+names(shift)[3:8] <- paste0(rep(arms, each = 3), " first: ", tolower(category))
+shift_table <- tlf_table(shift, widths = c(2.1, 0.7, rep(0.62, 6)), notes =
+  "Number of participants by the category at screening (rows) and at the follow-up visit (columns), by sequence.")
+flextable::keep_with_next(shift_table, i = which(shift$Screening != "High"))   # a parameter stays on one page
 ```
 
-<!-- if: report == "csr" -->
+The investigator judged `r word(sum(d$adlb$CLINSIG == "Y"))` values as clinically significant, all of `r unique(d$adlb$USUBJID[d$adlb$CLINSIG == "Y"])` at the follow-up visit (Table \@ref(tab:tbl-lab-marked)). This participant was then taking prednisolone for the exacerbation of asthma, which explains the raised leucocytes, neutrophils and glucose.
+
+```{r lab-marked, tab.id="tbl-lab-marked", tab.cap="Clinically significant laboratory values (safety set)"}
+marked <- subset(d$adlb, CLINSIG == "Y")
+tlf_table(data.frame(
+  check.names = FALSE, Participant = marked$USUBJID, "Last treatment" = as.vector(last_treatment[marked$USUBJID]), Parameter = marked$PARAM,
+  "Study day" = marked$ADY, Screening = fmt_num(marked$BASE, 1), "Follow-up" = fmt_num(marked$AVAL, 1),
+  "Reference range" = paste(fmt_num(marked$A1LO, 1), "to", fmt_num(marked$A1HI, 1))
+), widths = c(1.1, 0.9, 1.4, 0.7, 0.8, 0.8, 1), notes = "Judgement of the investigator.")
+```
+
 ## Vital signs, physical findings and other observations related to safety
 
-<!-- end -->
-<!-- if: report == "tables" -->
-## Vital signs
+```{r vital-limits, include=FALSE}
+# Limits of the analysis plan for single values
+low <- c(SYSBP = 90, DIABP = 50, HR = 50)
+high <- c(SYSBP = 160, DIABP = 100, HR = 120)
+outside <- subset(d$advs, AVAL < low[PARAMCD] | AVAL > high[PARAMCD])
+after_dose <- subset(outside, AVISIT %in% c("2 hours", "6 hours"))
+pressure <- vital_mean[c("SYSBP", "DIABP"), , ]
+```
 
-<!-- end -->
-```{r vitals, tab.id="tbl-vitals", tab.cap="Vital signs"}
-tlf_change(d$advs)
+Two hours after the dose the mean change in the heart rate was `r heart_rate("2 hours")`. After 6 hours it was `r heart_rate("6 hours")` (Tables \@ref(tab:tbl-vitals-2) and \@ref(tab:tbl-vitals-6)). The mean changes of the blood pressure were at most `r num(max(abs(pressure)), 1)` mmHg in either direction. After a dose, values outside the limits of the analysis plan were measured in `r word(length(unique(after_dose$USUBJID)))` participants. They were low values close to those before the dose. None of them was judged as an adverse event. Table \@ref(tab:tbl-listing-vitals) lists all values outside the limits and the abnormal findings of the physical examination. The only finding that was new after the dose was the wheeze of `r attack$USUBJID`, which belongs to the exacerbation of asthma. No pregnancy was reported.
+
+```{r vitals-2, tab.id="tbl-vitals-2", tab.cap="Vital signs: change from the baseline of the period to 2 hours after the dose (safety set)"}
+tlf_change(d$advs, at = "2 hours")
+```
+
+```{r vitals-6, tab.id="tbl-vitals-6", tab.cap="Vital signs: change from the baseline of the period to 6 hours after the dose (safety set)"}
+tlf_change(d$advs, at = "6 hours")
 ```
 
 <!-- if: report == "csr" -->
 ## Safety conclusions
 
-[Overall judgement of safety, with attention to dose, deaths, serious events and special groups.]
+- TEAEs were about as frequent after Product Y as after placebo. Tremor occurred only after Product Y, in `r word(length(once(tremor)))` participants; it was mild and short.
+- There was no death. The only serious adverse event, an exacerbation of asthma, began after placebo and was not judged as related.
+- The mean heart rate was higher 2 hours after Product Y than after placebo, by `r num(vital_mean["HR", "2 hours", 1] - vital_mean["HR", "2 hours", 2], 1)` beats per minute in the mean changes. Blood pressure did not point to an effect of Product Y.
 
 # Discussion and overall conclusions
 
-[Results in relation to the objectives, limits of the trial, and what they mean for participants like these.] [Conclusions.]
+**Main result.** A single dose of 100 micrograms of Product Y raised the FEV1 more than placebo in adults with mild asthma. Two hours after the dose the difference was `r litres(effect)`. It was smaller than the `r study$sample_size$delta` L of trial 102 on which the sample size was based, but that value lies within the confidence interval. The result did not depend on the way in which missing values were handled: it would change only if the two missing values after Product Y had been `r num(-tip, 1)` L lower than the imputation assumes.
+
+**Size of the effect.** In a published trial of a daily treatment, patients who noticed a minimal improvement of their asthma had a mean rise of the FEV1 of `r facts$relevant_change` L [@santanello1999]. The whole confidence interval of the difference lies below this value. The two numbers cannot be compared directly, because one describes changes within patients over weeks and the other a difference between two treatments after a single dose. Still, the effect seen here is small. The participants had a mean FEV1 of `r num(mean(randomised$FEV1PRSC), 0)`% of the predicted value at screening, which left little room for a rise.
+
+**Course.** The difference was seen from 0.5 to 2 hours after the dose and was largest at 1 hour. At 4 and 6 hours it was smaller, and the confidence intervals include zero. The trial was not planned to show an effect at these times. The results do not support a claim that a single dose acts for 6 hours.
+
+**Periods.** The change in the FEV1 did not depend clearly on the period, and the treatment effect was in the same direction in both sequences. With at least 7 days between the doses and an effect that lasts less than `r facts$effect_hours` hours, the first dose cannot have acted in the second period.
+
+**Safety.** Tremor and a slightly faster heart rate fit an agonist of the beta-2 adrenoceptor [@cazzola2013]. Headache was reported for `r in_arms(once(subset(teae, AEDECOD == "Headache")))`. After Product Y all these events were mild and ended on the same day. Nasopharyngitis was reported for `r in_arms(once(colds))`. These infections began `r min(colds$DAYSTO)` to `r max(colds$DAYSTO)` days after the dose, and none was judged as related. With `r N[[1]]` participants who received Product Y, an adverse reaction that occurs in `r fmt_num(100 * (1 - 0.05^(1 / N[[1]])), 1)`% of patients would have been missed with a probability of 5%, and rarer ones with a higher probability.
+
+**Limits of the trial.**
+
+- Each participant received one dose. The trial gives no information on repeated use, during which the effect of such drugs can become weaker [@cazzola2013].
+- Placebo was the only comparator. The trial does not show how Product Y compares with salbutamol.
+- Only `r length(pairs)` participants had a usable value in both periods, `r sample_size(study)$evaluable - length(pairs)` fewer than planned.
+- Tremor may have given some participants a hint about the treatment. The FEV1 depends on their effort, but only manoeuvres that met the published criteria were used.
+- Potassium and glucose were not measured in the hours after the dose.
+- The trial had one centre. The participants had mild asthma, did not smoke, and `r percent(sum(randomised$RACE == "White"), nrow(randomised))` were White. The results cannot be transferred to patients with more severe asthma.
+
+**Conclusions.** In adults with mild asthma, a single dose of 100 micrograms of Product Y raised the FEV1 after 2 hours by about `r num(effect$estimate, 2)` L more than placebo. The effect was small and was not shown at 4 and 6 hours. A single dose was tolerated well; tremor occurred in some participants and was mild and short.
 
 # Tables, figures and graphs referred to but not included in the text
 
-[14.1 Demographic data; 14.2 Efficacy data; 14.3 Safety data.]
+All tables and figures of the analysis plan stand in the text:
+
+- demographic data (14.1): Figure \@ref(fig:fig-flow), Tables \@ref(tab:tbl-disposition) to \@ref(tab:tbl-compliance) and Table \@ref(tab:tbl-exposure);
+- efficacy data (14.2): Tables \@ref(tab:tbl-primary) to \@ref(tab:tbl-times), Figures \@ref(fig:fig-profile) to \@ref(fig:fig-forest);
+- safety data (14.3): Tables \@ref(tab:tbl-ae-overview) to \@ref(tab:tbl-vitals-6), with the narrative next to Table \@ref(tab:tbl-sae).
 
 # Reference list
 
@@ -508,66 +863,102 @@ tlf_change(d$advs)
 
 # Appendices
 
+Table \@ref(tab:tbl-appendices) lists the appendices by the numbers of ICH E3 and says where they are.
+
 ```{r appendix-list, tab.id="tbl-appendices", tab.cap="Appendices"}
-text_table(widths = c(1, 5.5), "
-Number | Content
-16.1.1 | Protocol and protocol amendments
-16.1.2 | Sample case report form
-16.1.3 | List of ethics committees; written information for patients and consent form
-16.1.4 | Investigators and other important participants
-16.1.5 | Signatures
-16.1.6 | Participants who received product from specific batches
-16.1.7 | Randomisation scheme and codes
-16.1.8 | Audit certificates
-16.1.9 | Documentation of statistical methods, with the statistical analysis plan
-16.1.10 | Laboratory standardisation and quality assurance
-16.1.11 | Publications based on the study
-16.1.12 | Important publications referenced in the report
-16.2 | Patient data listings
-16.3 | Case report forms
+text_table(widths = c(1.2, 3.4, 1.9), "
+Number | Content | Place
+16.1.1 | Protocol and protocol amendments | Separate file; no amendment
+16.1.2 | Sample case report form | Not part of this example
+16.1.3 | Ethics committee, participant information, consent form | Not part of this example
+16.1.4 | Investigators and their qualifications | Not part of this example
+16.1.5 | Signatures | End of this file
+16.1.6 | Participants who received product from specific batches | Not part of this example
+16.1.7 | Randomisation scheme and codes | Not part of this example
+16.1.8 | Audit certificates | Not part of this example
+16.1.9 | Statistical methods: analysis plan and programs | Separate files
+16.1.10 | Laboratory standardisation and quality assurance | Not part of this example
+16.1.11 | Publications based on the study | None so far
+16.1.12 | Important publications referenced in the report | Not part of this example
+16.2.1 | Listing: discontinued participants | End of this file
+16.2.2 | Listing: protocol deviations | End of this file
+16.2.3 | Listing: participants excluded from the efficacy analysis | End of this file
+16.2.4 to 16.2.6 | Listings: demographic data, compliance, efficacy data | Not part of this example
+16.2.7 | Listing: adverse events | End of this file
+16.2.8 | Listing: laboratory values | Not part of this example
+16.2.9 | Listing: vital signs and physical examination, abnormal findings | End of this file
+16.3 | Case report forms | Not part of this example
 ")
 ```
 
+\newpage
+
+# Signatures and versions of this report {.appendix}
+
+The undersigned have read this report and confirm that, to the best of their knowledge, it describes the conduct and the results of the trial correctly.
+
+```{r signatures}
+signature_page()
+```
+
+The report has had the following versions.
+
+```{r versions}
+version_history()
+```
+
 <!-- end -->
 <!-- if: report == "tables" -->
-# Changes to the planned analyses {#changes}
+# References {.unnumbered}
 
-[Each difference from the analysis plan, with the reason and whether it was decided before or after the data were unblinded, or: none.]
+::: {#refs}
+:::
 
-# Software
-
-```{r software, results="asis"}
-# The packages used in this session, for the record
-info <- sessionInfo()
-used <- vapply(info$otherPkgs, function(p) paste(p$Package, p$Version), "")
-cat(info$R.version$version.string, " with the packages ", paste(sort(used), collapse = ", "), ".\n", sep = "")
-```
 <!-- end -->
-
 <!---BLOCK_LANDSCAPE_START--->
 
-<!-- if: report == "csr" -->
 # Patient data listings {.appendix}
-<!-- end -->
-<!-- if: report == "tables" -->
-# Listings {.appendix}
-<!-- end -->
 
-```{r listing-disc, tab.id="tbl-listing-disc", tab.cap="Discontinued participants"}
-tlf_listing(subset(randomised, EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c(
-  "Participant" = "USUBJID", "Centre" = "SITEID",
-  "Sequence" = "TRTSEQP",
-  sets, "Reason" = "DCSREAS"
-), empty = "No participant discontinued the trial.")
+Study day 1 is the day of the first dose. Events with a negative day of onset began before it. Listings 16.2.4 to 16.2.6 and 16.2.8 of the analysis plan are not part of this example.
+
+```{r listing-disc, tab.id="tbl-listing-disc", tab.cap="Listing 16.2.1: randomised participants who left the trial"}
+tlf_listing(left, sort_by = "USUBJID", c(
+  "Participant" = "USUBJID", "Sequence" = "TRTSEQP", "Treatment received" = "TRT01A", "Last day in the trial" = "EOSDY",
+  "Reason for leaving the trial" = "DCSREAS", sets
+), empty = "Nobody left the trial.")
 ```
 
-```{r listing-ae, tab.id="tbl-listing-ae", tab.cap="Adverse events"}
-tlf_listing(d$adae, sort_by = c("USUBJID", "ASTDY"), c(
-  "Participant" = "USUBJID", "Treatment" = "TRTA", "System organ class" = "AEBODSYS",
-  "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
-  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",
-  "Outcome" = "AEOUT"
+```{r listing-deviations, tab.id="tbl-listing-deviations", tab.cap="Listing 16.2.2: protocol deviations (randomised participants)"}
+tlf_listing(transform(d$addv, DVIMP = words[DVIMP]), sort_by = c("USUBJID", "DVSTDY"), c(
+  "Participant" = "USUBJID", "Sequence" = "TRTSEQP", "Period" = "APERIOD", "Category" = "DVCAT", "Deviation" = "DVTERM",
+  "Study day" = "DVSTDY", "Important" = "DVIMP"
+), empty = "No protocol deviation.")
+```
+
+```{r listing-pps, tab.id="tbl-listing-pps", tab.cap="Listing 16.2.3: randomised participants excluded from the per-protocol set"}
+tlf_listing(subset(randomised, PPROTFL == "N"), sort_by = "USUBJID", c(
+  "Participant" = "USUBJID", "Sequence" = "TRTSEQP", "Reason" = "PPSREAS"
+), empty = "Nobody was excluded.")
+```
+
+```{r listing-ae, tab.id="tbl-listing-ae", tab.cap="Listing 16.2.7: adverse events (safety set)"}
+tlf_listing(events, sort_by = c("USUBJID", "ASTDY", "ASTHR"), c(
+  "Participant" = "USUBJID", "Treatment received last" = "TRTA", "System organ class" = "AEBODSYS",
+  "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Hours after the dose" = "ASTHR",
+  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN", "Outcome" = "AEOUT"
 ))
+```
+
+```{r listing-vitals, tab.id="tbl-listing-vitals", tab.cap="Listing 16.2.9: vital signs outside the limits of the plan and abnormal physical findings (safety set)"}
+findings <- rbind(
+  with(outside, data.frame(USUBJID, TRTA, AVISIT = as.character(AVISIT), WHAT = PARAM,
+                           RESULT = paste0(AVAL, ifelse(is.na(BASE), "", paste0(" (baseline ", BASE, ")"))))),
+  with(d$adpe, data.frame(USUBJID, TRTA = NA, AVISIT, WHAT = PESYS, RESULT = PEFIND))
+)
+tlf_listing(findings, sort_by = c("USUBJID", "WHAT"), c(
+  "Participant" = "USUBJID", "Treatment of the period" = "TRTA", "Visit or time" = "AVISIT",
+  "Measurement or body system" = "WHAT", "Value or finding" = "RESULT"
+), empty = "No such value or finding.")
 ```
 
 <!---BLOCK_LANDSCAPE_STOP--->

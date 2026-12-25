@@ -15,6 +15,7 @@ indication: "Mild asthma"
 centres: "1 centre"
 planned_period: "March 2027 to October 2027"
 duration: "up to 7 weeks (screening up to 3 weeks, two treatment days with a washout of 7 to 14 days between them, follow-up 1 week)"
+confidentiality: "This document is confidential and belongs to Example Pharma. The trial is an invented example: the sponsor, the product, the people and the data do not exist."
 
 registry:
   EU CT number: "2099-000002-00-00 (invented)"
@@ -35,6 +36,16 @@ contacts:
     organisation: "Example University Hospital"
     phone: "+00 000 000 02"
     email: "b.sample@example.org"
+  - role: Medical monitor
+    name: "Dr F. Model"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 03"
+    email: "f.model@example.org"
+  - role: Drug safety
+    name: "G. Pattern"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 04"
+    email: "safety@example.org"
   - role: Trial statistician
     name: "C. Demo"
     organisation: "Example Statistics"
@@ -47,6 +58,10 @@ contacts:
     name: "E. Trial"
     organisation: "Example Monitoring"
     email: "e.trial@example.org"
+  - role: Central laboratory
+    name: "H. Specimen"
+    organisation: "Example Laboratory"
+    email: "h.specimen@example.org"
 
 arms:
   - id: A
@@ -86,18 +101,29 @@ objectives:
     endpoint: "Change from the baseline of the period in the FEV1 at 0.5, 1, 4 and 6 hours after the dose"
   - type: safety
     objective: "To describe the safety and tolerability of a single dose of Product Y"
-    endpoint: "Adverse events and vital signs up to 1 week after the second dose"
+    endpoint: "Adverse events and vital signs up to 1 week after the second dose, laboratory values at the follow-up visit"
 
 inclusion:
   - "Age 18 to 65 years"
-  - "Asthma diagnosed by a physician at least 6 months before screening"
+  - "Asthma diagnosed by a physician at least 6 months before screening, with a documented rise of the FEV1 by at least 12% and 0.2 L after a bronchodilator"
+  - "Treatment with a low dose of an inhaled corticosteroid, unchanged for 4 weeks before screening, and with a short-acting bronchodilator as needed"
   - "FEV1 of at least 70% of the predicted value at screening"
+  - "Acceptable spirometry and correct use of the training inhaler at screening"
+  - "For women who can become pregnant: negative pregnancy test and effective contraception from screening to the follow-up visit"
   - "Written informed consent given before any trial procedure"
 exclusion:
   - "Asthma exacerbation within 6 weeks before screening"
+  - "Infection of the airways within 4 weeks before the first treatment day"
   - "Use of a long-acting bronchodilator within 2 weeks before the first treatment day"
-  - "Current smoker"
+  - "Treatment with a beta-blocker"
+  - "Another lung disease that affects lung function"
+  - "Current smoker, or former smoker with more than 10 pack-years"
+  - "Heart disease with symptoms, arrhythmia that needs treatment, uncontrolled hypertension or hyperthyroidism"
+  - "Potassium below the reference range at screening"
+  - "Known hypersensitivity to a component of the inhalers or to salbutamol"
   - "Pregnancy or breast-feeding"
+  - "Participation in another trial with an investigational product within 4 weeks before the first treatment day"
+  - "Any other condition that, in the judgement of the investigator, would put the participant at risk or disturb the measurements"
 
 sample_size:
   type: continuous
@@ -109,7 +135,7 @@ sample_size:
   power: 0.90
   dropout: 0.10
   planned: 36
-  rationale: "The assumptions of this example are invented."
+  rationale: "The assumptions come from trial 102 (18 adults with mild asthma, single doses): 100 micrograms of Product Y raised the FEV1 at 2 hours by 0.15 L more than placebo, and the difference between two treatment days of a participant had a standard deviation of 0.25 L. The 10% are participants whose value at 2 hours is missing in one of the periods, including values set to missing after a rescue bronchodilator."
 
 analysis_sets:
   - name: Screened set
@@ -127,17 +153,31 @@ analysis_sets:
 
 statistics: "The change from baseline to 2 hours in the FEV1 is compared between treatments with a linear mixed model with treatment, period, sequence, the baseline of the period and the participant's mean baseline as fixed effects and participant as random effect. The difference is given with its 95% confidence interval."
 
+# Facts that more than one document uses. The documents read them as study$facts$...
+facts:
+  rescue: "salbutamol 100 micrograms per puff"
+  baseline_limit: 15          # percent; baselines of the two periods that differ by more are an important deviation
+  relevant_change: 0.23       # L; mean rise of the FEV1 in patients who noticed a minimal improvement
+  effect_hours: 24            # the effect of a single dose lasts less than this
+  imputations: 100            # data sets of the multiple imputation
+  seed: 20271130              # seed of the multiple imputation
+
 milestones:
+  approval: 2027-02-15         # decision of the Member State
   database_lock: 2027-11-30
+  unblinding: 2027-12-01
 
 schedule_notes:
   - "On treatment days the FEV1 is measured before the dose and 0.5, 1, 2, 4 and 6 hours after it, and vital signs before the dose and 2 and 6 hours after it."
+  - "The second dose is given 7 to 14 days after the first one, at the same time of day (plus or minus 1 hour)."
+  - "The follow-up visit takes place 7 days (plus or minus 2 days) after the last dose, also in participants who did not receive the second one."
+  - "Adverse events are recorded from the signature of the consent form."
 
 documents:
   protocol:
     version: "1.0"
     date: 2026-11-16
-    status: Final
+    status: "Final (invented example)"
     history:
       - version: "0.1"
         date: 2026-09-07
@@ -166,11 +206,11 @@ documents:
       - version: "0.2"
         date: 2026-12-14
         author: "C. Demo"
-        changes: "Sensitivity analysis for missing values added"
+        changes: "Sensitivity analyses for missing values added"
       - version: "1.0"
         date: 2026-12-24
         author: "C. Demo"
-        changes: "Limits for the time of measurement added; version for signature"
+        changes: "Steps of the multiple imputation and limits for the time of measurement added; version for signature"
     signatures:
       - role: Trial statistician (author)
         name: "C. Demo"
@@ -180,14 +220,18 @@ documents:
         name: "Dr A. Example"
   report:
     title: Clinical Study Report
-    version: "0.1"
-    date: 2026-12-21
-    status: Draft
+    version: "1.0"
+    date: 2028-03-31
+    status: "Final (invented example)"
     history:
       - version: "0.1"
-        date: 2026-12-21
+        date: 2028-01-31
         author: "C. Demo"
-        changes: "Layout with simulated data"
+        changes: First draft
+      - version: "1.0"
+        date: 2028-03-31
+        author: "C. Demo"
+        changes: "Comments of the investigator and of the sponsor included; version for signature"
     signatures:
       - role: Trial statistician
         name: "C. Demo"
@@ -197,3 +241,4 @@ documents:
         name: "Dr A. Example"
 
 abbreviations:
+  WHODrug: WHO Drug Dictionary (WHODrug Global)
