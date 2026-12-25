@@ -261,6 +261,7 @@ device_words <- c(
   "number of doses" = "number of uses",
   "exposed, highest dose, main" = "exposed, main",
   "the design, the dose and the comparator" = "the design, the use and the comparator",
+  "the design and the dose" = "the design and the use",
   "[Reasons for the dose and the regimen.]" = "[Reasons for the frequency and the duration of use.]",
   "## Description and dose" = "## Description and use",
   "[Rules for changing the dose or interrupting treatment.]" = "[Rules for changing or interrupting the use.]",

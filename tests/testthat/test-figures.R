@@ -13,14 +13,38 @@ test_that("the profile shows means and t intervals", {
   for (i in seq_len(nrow(s))) {
     v <- x$adeff$CHG[x$adeff$AVISIT == s$time[i] & x$adeff$TRTP == s$arm[i]]
     ci <- t.test(v)$conf.int
-    expect_equal(c(s$mean[i] - s$half[i], s$mean[i] + s$half[i]), ci, ignore_attr = TRUE)
+    expect_equal(c(s$low[i], s$high[i]), ci, ignore_attr = TRUE)
   }
   expect_equal(nrow(s), 6)
   v <- x$adeff$CHG[x$adeff$AVISIT == "Week 4" & x$adeff$TRTP == x$arms[1]]
   v <- v[!is.na(v)]
-  first <- function(p) p$data$half[p$data$time == "Week 4" & p$data$arm == x$arms[1]]
-  expect_equal(first(fig_profile(x$adeff, error = "sd")), sd(v))
-  expect_equal(first(fig_profile(x$adeff, error = "se")), sd(v) / sqrt(length(v)))
+  first <- function(p) with(p$data[p$data$time == "Week 4" & p$data$arm == x$arms[1], ], c(mean - low, high - mean))
+  expect_equal(first(fig_profile(x$adeff, error = "sd")), rep(sd(v), 2))
+  expect_equal(first(fig_profile(x$adeff, error = "se")), rep(sd(v) / sqrt(length(v)), 2))
+  none <- fig_profile(x$adeff, error = "none")
+  expect_equal(first(none), c(0, 0))
+  expect_no_match(paste(labels_of(none), none$labels$caption), "Error bars")
+  draws(none)
+})
+
+test_that("a profile of percentages has the exact intervals", {
+  x <- example_of("parallel")
+  d <- transform(x$adeff, Y = as.numeric(AVAL <= BASE / 2))
+  p <- fig_profile(d, value = "Y", percent = TRUE, n = TRUE)
+  for (i in seq_len(nrow(p$data))) {
+    v <- d$Y[d$AVISIT == p$data$time[i] & d$TRTP == p$data$arm[i]]
+    v <- v[!is.na(v)]
+    test <- binom.test(sum(v), length(v))
+    expect_equal(unlist(p$data[i, c("mean", "low", "high")]), 100 * c(test$estimate, test$conf.int), ignore_attr = TRUE)
+    expect_identical(p$data$n[i], as.character(length(v)))
+  }
+  expect_true(all(p$data$low >= 0 & p$data$high <= 100))
+  draws(p)
+  # In the layout more is better, and the test product does better
+  shell <- fig_profile(percent = TRUE)$data
+  last <- shell[shell$time == "Visit 5", ]
+  expect_gt(last$mean[last$arm == x$arms[1]], last$mean[last$arm == x$arms[2]])
+  expect_error(fig_profile(d, percent = TRUE), "0 \\(no\\) and 1 \\(yes\\)")
 })
 
 test_that("an arm keeps its colour and shape when another is left out", {

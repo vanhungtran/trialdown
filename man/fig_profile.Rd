@@ -9,14 +9,15 @@ fig_profile(
   value = "CHG",
   time = "AVISIT",
   arm = "TRTP",
-  error = c("ci", "se", "sd"),
+  error = c("ci", "se", "sd", "none"),
   xlab = "Visit",
   ylab = "Mean",
   zero = TRUE,
   visits = c("Baseline", "Visit 2", "Visit 3", "Visit 4", "Visit 5"),
-  increase = FALSE,
+  increase = percent,
   higher_better = increase,
   n = FALSE,
+  percent = FALSE,
   study = current_study()
 )
 }
@@ -28,7 +29,9 @@ for the shell.}
 the treatment. A numeric \code{time} gives a continuous axis; a factor or
 character gives one step per level.}
 
-\item{error}{\code{"sd"}, \code{"se"} or \code{"ci"} (95\% confidence interval of the mean).}
+\item{error}{\code{"sd"}, \code{"se"} or \code{"ci"} (95\% confidence interval of the mean), or \code{"none"},
+for example if clusters were randomised: a standard error or an interval that ignores
+the clusters is too small.}
 
 \item{xlab, ylab}{Axis titles.}
 
@@ -46,6 +49,9 @@ as symptoms do in a challenge trial.}
 
 \item{n}{Print the number of participants with a value under each time point, one row
 per arm?}
+
+\item{percent}{Are the values 0 and 1, for no and yes? The figure then shows percentages,
+and \code{error = "ci"} gives exact confidence intervals (Clopper and Pearson).}
 
 \item{study}{The study to use.}
 }

@@ -143,7 +143,7 @@ test_that("a device is used, not dosed", {
   # Each phrase that is replaced still occurs in a template
   gone <- names(device_words)[!vapply(names(device_words), function(w) any(grepl(w, all, fixed = TRUE)), NA)]
   expect_identical(gone, character())
-  for (design in c("parallel", "crossover")) {
+  for (design in c("parallel", "crossover", "single_arm")) {
     dir <- withr::local_tempdir()
     suppressMessages(create_trial(dir, design, "device"))
     x <- unlist(lapply(file.path(dir, masters), read_lines))
@@ -152,7 +152,12 @@ test_that("a device is used, not dosed", {
     expect_true(all(grepl("recorded with substance|stable dose|^\\[Substance, dose", left)), info = paste(left, collapse = "\n"))
     y <- read_lines(file.path(dir, "study.yml"))
     expect_false(any(grepl("Dose and regimen|at least one dose", y)))
-    expect_true("Use" %in% headers(arms_table(read_study(file.path(dir, "study.yml")))))
+    study <- read_study(file.path(dir, "study.yml"))
+    expect_true("Use" %in% headers(arms_table(study)))
+    # Rows of a drug trial or of a trial with cohorts
+    rows <- flextable::information_data_chunk(synopsis_table(study))$txt
+    expect_false(any(c("Cohorts", "Phase") %in% rows))
+    expect_false(any(grepl("ICH E6", read_lines(file.path(dir, "protocol.Rmd")))))
   }
 })
 

@@ -172,7 +172,7 @@ State the allocation ratio. The margin and the reasons for it stand in the proto
 <!-- end -->
 <!-- if: goal -->
 ::: guidance
-The source of the performance goal and the reasons for a trial without a control group stand in the protocol (ICH E10 1.3.5). The labels in the figure come from `schema` and `arms` in `study.yml` (ICH E3 9.1).
+The source of the performance goal and the reasons for a trial without a control group stand in the protocol (ICH E10 2.5). The labels in the figure come from `schema` and `arms` in `study.yml` (ICH E3 9.1).
 :::
 <!-- end -->
 <!-- if: design == "dose_escalation" -->
@@ -229,7 +229,7 @@ ICH E3 9.4.3 and 9.4.6; ICH E9 2.3.1 and 2.3.2; Gamble 2017 item 10.
 <!-- end -->
 <!-- if: cluster -->
 ::: guidance
-If participants are recruited after the randomisation of their cluster by somebody who knows the treatment, the arms can differ from the start; describe how this is prevented [@campbell2012]. ICH E3 9.4.3 and 9.4.6; Gamble 2017 item 10.
+If participants are recruited after the randomisation of their cluster by somebody who knows the treatment, the arms can differ from the start; describe how this is prevented [@yakimova2025]. ICH E3 9.4.3 and 9.4.6; Gamble 2017 item 10.
 :::
 <!-- end -->
 <!-- end -->

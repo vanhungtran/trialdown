@@ -123,7 +123,8 @@ Agree on the estimand before the design and the data collection are fixed: the s
 
 ## Design
 
-`r study$design_text`. The trial is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The trial ends with the last visit of the last participant [or: other definition].
+`r study$design_text`.
+The trial is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The trial ends with the last visit of the last participant [or: other definition].
 
 ```{r fig-schema, fig.cap="Design of the trial"}
 fig_schema()
@@ -365,7 +366,9 @@ analysis_sets_table()
 
 `r study$statistics`
 
-The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level. Intercurrent events are handled as stated in Table \@ref(tab:tbl-estimand). The primary analysis assumes that missing values are missing at random given the variables in the model; sensitivity analyses examine other assumptions.
+The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level.
+Intercurrent events are handled as stated in Table \@ref(tab:tbl-estimand).
+The primary analysis assumes that missing values are missing at random given the variables in the model; sensitivity analyses examine other assumptions.
 
 ## Secondary analyses
 

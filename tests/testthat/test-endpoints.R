@@ -191,6 +191,54 @@ test_that("hazard ratios are those of the Cox model with the control as referenc
   expect_error(arm_means(survival::coxph(survival::Surv(AVAL, CNSR == 0) ~ TRTP * STRAT1R, d), control = "Vehicle"), "interaction")
 })
 
+test_that("the mean time without an event is the area under the curve", {
+  x <- endpoint_data("time_to_event", hazard_ratio = 0.65, event_control = 0.5, n = 300)
+  d <- x$data$adtte
+  d$TRTP <- factor(d$TRTP, arm_labels(x$study))
+  tau <- 9
+  est <- arm_means(survival::survfit(survival::Surv(AVAL, CNSR == 0) ~ TRTP, d), control = "Vehicle", tau = tau)
+  # Area and its variance step by step
+  area <- function(z) {
+    at <- sort(unique(z$AVAL[z$CNSR == 0 & z$AVAL <= tau]))
+    risk <- vapply(at, function(k) sum(z$AVAL >= k), 0)
+    events <- vapply(at, function(k) sum(z$AVAL == k & z$CNSR == 0), 0)
+    s <- cumprod(1 - events / risk)
+    piece <- diff(c(0, at, tau)) * c(1, s)
+    rest <- rev(cumsum(rev(piece)))[-1]
+    c(sum(piece), sum(rest^2 * events / (risk * (risk - events))))
+  }
+  a <- sapply(split(d, d$TRTP), area)
+  expect_equal(est$means$arm, colnames(a))
+  expect_equal(est$means$mean, unname(a[1, ]))
+  expect_equal(est$means$se, unname(sqrt(a[2, ])))
+  k <- est$contrasts
+  expect_equal(k$arm, "Product X")
+  expect_equal(k$estimate, a[1, "Product X"] - a[1, "Vehicle"], ignore_attr = TRUE)
+  expect_equal(k$upper - k$lower, 2 * qnorm(0.975) * sqrt(sum(a[2, ])))
+  expect_no_error(tlf_effect(est$means, est$contrasts, digits = 1, study = x$study))
+  curves <- survival::survfit(survival::Surv(AVAL, CNSR == 0) ~ TRTP, d)
+  expect_error(arm_means(curves, control = "Vehicle"), "Give tau")
+  expect_error(arm_means(curves, control = "Vehicle", tau = 500), "follow-up ends before")
+  strata <- survival::strata
+  expect_error(arm_means(survival::survfit(survival::Surv(AVAL, CNSR == 0) ~ TRTP + strata(STRAT1R), d), control = "Vehicle", tau = 9),
+               "those of the arms")
+})
+
+test_that("robust standard errors do not need equal variances", {
+  set.seed(1)
+  d <- data.frame(TRTP = factor(rep(c("Product X", "Vehicle"), c(9, 14))), size = 5 + 1:23, y = rnorm(23))
+  est <- arm_means(lm(y ~ TRTP, d, weights = size), control = "Vehicle", robust = TRUE)
+  by_arm <- sapply(split(d, d$TRTP), function(z) {
+    m <- weighted.mean(z$y, z$size)
+    c(m, 23 / 21 * sum(z$size^2 * (z$y - m)^2) / sum(z$size)^2)
+  })
+  expect_equal(est$means$mean, unname(by_arm[1, ]))
+  expect_equal(est$means$se, unname(sqrt(by_arm[2, ])))
+  expect_equal(est$contrasts$se, sqrt(sum(by_arm[2, ])))
+  expect_equal(est$contrasts$df, 21)
+  expect_error(arm_means(glm(y > 0 ~ TRTP, binomial, d), control = "Vehicle", robust = TRUE), "lm\\(\\)")
+})
+
 test_that("in a trial with clusters means and differences have the degrees of freedom of the clusters", {
   skip_if_not_installed("nlme")
   s <- study_with(cluster = "practices", sample_size = list(type = "continuous", delta = 4, sd = 7.5, cluster_size = 25, icc = 0.1, power = 0.9))

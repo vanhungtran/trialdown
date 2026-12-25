@@ -35,7 +35,12 @@ contacts_table()
 
 # Signatures {.unnumbered}
 
+<!-- if: product == "drug" -->
 The undersigned have read this protocol and approve it. They will conduct the trial in accordance with it, with [Good Clinical Practice as in ICH E6(R3)] and with the applicable law.
+<!-- end -->
+<!-- if: product == "device" -->
+The undersigned have read this clinical investigation plan and approve it. They will conduct the trial in accordance with it, with ISO 14155 and with the applicable law.
+<!-- end -->
 
 ```{r signatures}
 signature_page()
@@ -99,12 +104,33 @@ ICH M11 2.2. A table with one row per risk, its source and the measure against i
 ## Reasons for the design, the dose and the comparator
 
 [Reasons for the design and its duration.] [Reasons for the dose and the regimen.] [Reasons for the comparator.]
+<!-- if: cluster -->
+[Why clusters and not participants are randomised, for example because the treatment is given to a whole cluster, or because participants of one cluster would influence each other.]
+<!-- end -->
 
 ::: guidance
 ICH M11 4.2; SPIRIT 2025 item 9b for the comparator.
 :::
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: noninferiority -->
+## Reasons for the margin {#margin}
+
+[Trials that compared the control with placebo: the effect of the control with its confidence interval, with references.] [Which part of this effect the test product has to keep, and why a difference up to the margin is acceptable to patients.] [Why the control can be expected to have the same effect in this trial: population, dose, duration and endpoint compared with those trials.]
+
+::: guidance
+The margin is fixed before the trial starts. It is the largest difference that is clinically acceptable (ICH E9 3.3.2), and it cannot be greater than the smallest effect that the control would reliably have compared with placebo (ICH E10 1.5.1.1). If the control has no effect in this trial, a product without effect looks as good as the control (assay sensitivity, ICH E10 1.5).
+:::
+<!-- end -->
+<!-- if: goal -->
+## Reasons for the design and the dose
+
+[Why the trial has no control group.] [Source of the performance goal: the trials or registers with the present treatment, their success rate with its confidence interval, and how the goal was derived from it, with references.] [Why the participants, the endpoint and the length of follow-up of this trial are comparable with those of the source.] [Reasons for the dose and the regimen.]
+
+::: guidance
+ICH M11 4.2. Without a control group the result is compared with this rate and with nothing else, so its source decides what the trial can show. The guideline on the choice of the control group restricts such a comparison to situations in which the effect of the treatment is dramatic, the usual course of the disease is highly predictable and the endpoint is objective (ICH E10 2.5.2).
+:::
+<!-- end -->
+<!-- if: tumour -->
 ## Reasons for the design and the dose
 
 [Why the trial has no control group.] [Results with the present treatment from which the response rate of no interest was taken, with references.] [Why the rate that the trial is to find would matter to patients.] [Reasons for the dose and the regimen.]
@@ -141,7 +167,14 @@ ICH M11 3; SPIRIT 2025 items 10 and 16.
 
 ## Design
 
-`r study$design_text`. The trial is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The trial ends with the last visit of the last participant [or: other definition].
+`r study$design_text`.
+<!-- if: cluster -->
+Clusters and not participants are randomised: `r study$cluster`.
+<!-- end -->
+<!-- if: goal -->
+There is no control group and no randomisation; the result is compared with a fixed rate, the performance goal.
+<!-- end -->
+The trial is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The trial ends with the last visit of the last participant [or: other definition].
 
 ```{r fig-schema, fig.cap="Design of the trial"}
 fig_schema()
@@ -152,7 +185,12 @@ fig_schema()
 ICH M11 1.2, 4.1 and 4.4; SPIRIT 2025 item 12. State the allocation ratio and the framework: superiority, non-inferiority or equivalence.
 :::
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: goal -->
+::: guidance
+ICH M11 1.2, 4.1 and 4.4.
+:::
+<!-- end -->
+<!-- if: tumour -->
 ::: guidance
 ICH M11 1.2, 4.1 and 4.4. Participants who still benefit at the end of the trial may need a way to go on with the treatment; describe it here.
 :::
@@ -180,7 +218,7 @@ The dose escalation is stopped if
 ICH M11 4.3 and 6.2. State the reason for the starting dose and the size of the steps.
 :::
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 ## Two stages of a cohort {#stages}
 
 Each cohort has its own two stages, its own criterion and its own result (Table \@ref(tab:tbl-decision)).
@@ -200,7 +238,12 @@ State which participants form stage 1, when stage 1 is complete, and what happen
 
 ## Study population
 
+<!-- if: cluster -->
+[Number and source of the clusters, the criteria that a cluster has to meet, and how clusters are recruited.] [How the participants of a cluster are identified and recruited, by whom, and whether this is done before the cluster is randomised.]
+<!-- end -->
+<!-- if: !cluster -->
 [Number and source of the participants. How they are recruited.]
+<!-- end -->
 
 ### Inclusion criteria
 
@@ -224,10 +267,10 @@ The criteria are kept in `study.yml`, so that the synopsis and this section agre
 
 ### Screening failures
 
-<!-- if: design != "single_arm" -->
+<!-- if: design != "single_arm" && !cluster -->
 Participants who sign the consent form but are not randomised are screening failures. Demographic data, the reason and any serious adverse event are recorded. [They may be screened again once.]
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: design == "single_arm" || cluster -->
 Participants who sign the consent form but are not enrolled are screening failures. Demographic data, the reason and any serious adverse event are recorded. [They may be screened again once.]
 <!-- end -->
 
@@ -235,20 +278,20 @@ Participants who sign the consent form but are not enrolled are screening failur
 
 [Describe each visit briefly, in the order of Table \@ref(tab:tbl-schedule).]
 
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 <!---BLOCK_LANDSCAPE_START--->
 
 <!-- end -->
 ```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
-# if: design == "single_arm"
+# if: tumour
 schedule_table("schedule.csv")
 # end
-# if: design != "single_arm"
+# if: !tumour
 # More than about 8 columns need a landscape page: see the help of schedule_table()
 schedule_table("schedule.csv", orientation = "portrait")
 # end
 ```
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 
 <!---BLOCK_LANDSCAPE_STOP--->
 <!-- end -->
@@ -259,13 +302,13 @@ The table reads `schedule.csv`, which opens in any spreadsheet program. Notes go
 
 ## Assessments
 
-<!-- if: comparative -->
+<!-- if: comparative || goal -->
 ### Efficacy
 
 [Method, instrument, time and assessor of each efficacy variable. Training and calibration. For a questionnaire: version, language and scoring.]
 
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 ### Tumour assessments {#tumour}
 
 Tumours are assessed with computed tomography (CT) or magnetic resonance imaging (MRI) of [chest, abdomen and pelvis] by version 1.1 of the Response Evaluation Criteria in Solid Tumours (RECIST) [@eisenhauer2009]: at most [28 days] before the first dose, then every [8 weeks (±7 days)] until [progression]. Weeks are counted from the first dose, so that a cycle that begins late does not delay an assessment. The same method is used at baseline and later.
@@ -326,8 +369,11 @@ The investigator keeps records of all products received, dispensed, returned and
 <!-- if: design != "single_arm" -->
 ## Randomisation {#randomisation}
 
-<!-- if: design == "parallel" -->
+<!-- if: design == "parallel" && !cluster -->
 Participants who meet all criteria are randomised in the ratio [1:1] [, stratified by ...].
+<!-- end -->
+<!-- if: cluster -->
+Clusters are randomised in the ratio [1:1] [, stratified by size and region]. All participants of a cluster receive the treatment of their cluster.
 <!-- end -->
 <!-- if: design == "crossover" -->
 Participants who meet all criteria are randomised in the ratio [1:1] to the treatment sequences.
@@ -335,11 +381,20 @@ Participants who meet all criteria are randomised in the ratio [1:1] to the trea
 <!-- if: design == "dose_escalation" -->
 Participants who meet all criteria are randomised within their cohort to the active dose or placebo in the ratio [3:1].
 <!-- end -->
+<!-- if: !cluster -->
 The list is generated by [person or group] with [program]. [How the allocation is concealed until the participant is enrolled.] [Who enrols and who assigns participants.] The block sizes are kept in a separate document.
 
 ::: guidance
 ICH M11 6.7; SPIRIT 2025 items 21a to 23. Do not state the block sizes in the protocol (ICH E9 2.3.2).
 :::
+<!-- end -->
+<!-- if: cluster -->
+The list is generated by [person or group] with [program]. [When a cluster learns its allocation.] [Who recruits the participants of a cluster, and how it is prevented that the known allocation decides who is recruited.]
+
+::: guidance
+ICH M11 6.7; SPIRIT 2025 items 21a to 23. If participants are recruited after the randomisation of their cluster by somebody who knows the treatment, the arms can differ from the start [@yakimova2025]. Recruit before the clusters are randomised, or through a person who does not know the allocation.
+:::
+<!-- end -->
 
 ## Blinding and disclosure of the treatment
 
@@ -349,7 +404,20 @@ ICH M11 6.7; SPIRIT 2025 items 21a to 23. Do not state the block sizes in the pr
 SPIRIT 2025 items 24a to 24c. Describe the emergency access and test it before the first participant is included.
 :::
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: goal -->
+## Enrolment {#enrolment}
+
+There is no randomisation. Participants who meet all criteria are enrolled one after another. Every person who was screened is recorded, with the reason if the person is not enrolled. [Who confirms the eligibility before the first dose.]
+
+## Open treatment
+
+Participants, investigators and sponsor know the treatment. [Measures against bias: an analysis plan signed before the first participant is treated, a primary endpoint that is measured or judged by persons who are independent of the trial.]
+
+::: guidance
+ICH E9 2.3.1. Say who sees which results while the trial is running. If the centres choose whom they enrol, the success rate depends on their choice; the record of all screened persons shows it.
+:::
+<!-- end -->
+<!-- if: tumour -->
 ## Assignment to a cohort {#assignment}
 
 There is no randomisation. Participants are enrolled one after another into the cohort of [the diagnosis that the histological finding at screening shows]. [Who confirms the diagnosis and the eligibility before the first dose.]
@@ -385,7 +453,7 @@ All medication taken from [30 days] before screening to the end of the trial is 
 
 [Substances that affect the endpoints or are unsafe with the product, with the time before the first dose for which they are stopped.]
 
-<!-- if: design != "single_arm" -->
+<!-- if: !tumour -->
 ## Rescue medication
 
 [Substance, dose, when it may be used, and whether assessments continue afterwards.]
@@ -394,7 +462,7 @@ All medication taken from [30 days] before screening to the end of the trial is 
 ICH M11 6.9.2 and 6.10; SPIRIT 2025 item 15d. The handling of rescue medication has to agree with the estimand.
 :::
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 ## Supportive care and other anticancer therapy
 
 [Supportive care that is allowed, for example against nausea or diarrhoea.] No other anticancer therapy is given during the treatment. [Rules for radiotherapy of a painful lesion.] The first new anticancer therapy after the treatment is recorded with its name and dates.
@@ -406,12 +474,12 @@ ICH M11 6.9.2 and 6.10. The start of a new anticancer therapy decides which asse
 
 # Completion, discontinuation and withdrawal {#withdrawal}
 
-<!-- if: design != "single_arm" -->
+<!-- if: !tumour -->
 A participant completes the trial with the last planned visit. Two situations are kept apart:
 
 - **Discontinuation of treatment.** The participant stops the product but stays in the trial, and the visits continue as planned.
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 Treatment goes on until [progression, unacceptable toxicity or withdrawal]. A participant who has died, or who was followed until the end of the trial, has completed it. Two situations are kept apart:
 
 - **Discontinuation of treatment.** The participant stops the product but stays in the trial. The tumour assessments continue as planned until progression, and survival is followed after that.
@@ -419,6 +487,9 @@ Treatment goes on until [progression, unacceptable toxicity or withdrawal]. A pa
 - **Withdrawal from the trial.** The participant withdraws consent or cannot be followed. A final examination is offered.
 
 Treatment is discontinued if [the participant wishes so; an adverse event makes it necessary; the participant becomes pregnant; other reasons]. The reason and the date are recorded. Participants who withdraw are [not replaced].
+<!-- if: cluster -->
+[What happens to the participants if a whole cluster leaves the trial.]
+<!-- end -->
 
 The sponsor may stop the trial or close a centre for [reasons]. The investigators, the ethics committees and the authorities are informed at once.
 
@@ -467,7 +538,7 @@ A **serious adverse device effect** (SADE) is an adverse device effect with a se
 
 ## Severity and causality
 
-<!-- if: design != "single_arm" -->
+<!-- if: !tumour -->
 The investigator grades the severity as
 
 - **mild**: noticed, but daily activities are not affected;
@@ -476,7 +547,7 @@ The investigator grades the severity as
 
 [Or: grades of the Common Terminology Criteria for Adverse Events (CTCAE), version ...]
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 The investigator grades each event from 1 to 5 with the Common Terminology Criteria for Adverse Events (CTCAE), [version 6.0] [@ctcae2025]: 1 mild, 2 moderate, 3 severe, 4 life-threatening, 5 death. [Progression of the cancer is an endpoint and is not recorded as an adverse event; its symptoms are.]
 <!-- end -->
 
@@ -523,7 +594,7 @@ The database is locked after all questions are answered, coding is complete, ser
 <!-- if: design != "single_arm" -->
 The treatment codes are opened after the lock.
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 For the decision after stage 1 and for each analysis before the end of the trial, the data up to a cut-off date are cleaned in the same way.
 <!-- end -->
 
@@ -571,13 +642,45 @@ analysis_sets_table()
 
 `r study$statistics`
 
-The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level. Intercurrent events are handled as stated in Table \@ref(tab:tbl-estimand). The primary analysis assumes that missing values are missing at random given the variables in the model; sensitivity analyses examine other assumptions.
+<!-- if: !noninferiority -->
+The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level.
+<!-- end -->
+<!-- if: endpoint == "continuous" && noninferiority -->
+The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$. `r noninferiority_text()` [If non-inferiority is shown, superiority is tested with the same confidence interval.]
+<!-- end -->
+<!-- if: endpoint == "binary" && noninferiority -->
+The proportions of participants with a response under the test product and the control are written $\pi_T$ and $\pi_C$. `r noninferiority_text()` [If non-inferiority is shown, superiority is tested with the same confidence interval.]
+<!-- end -->
+<!-- if: endpoint == "time_to_event" && noninferiority -->
+The hazard ratio of the test product to the control is written $\mathrm{HR}$. `r noninferiority_text()` [If non-inferiority is shown, superiority is tested with the same confidence interval.]
+<!-- end -->
+Intercurrent events are handled as stated in Table \@ref(tab:tbl-estimand).
+<!-- if: endpoint == "continuous" -->
+The primary analysis assumes that missing values are missing at random given the variables in the model; sensitivity analyses examine other assumptions.
+<!-- end -->
+<!-- if: endpoint == "binary" -->
+A participant without a value at the primary time point counts as having [no response]; sensitivity analyses examine other assumptions.
+<!-- end -->
+<!-- if: endpoint == "time_to_event" -->
+A participant without an event is censored at the last assessment. The primary analysis assumes that the risk of an event afterwards is the same as that of the participants who stay in the trial; sensitivity analyses examine other assumptions.
+<!-- end -->
 
 ## Secondary analyses
 
 [Effect measure and method for each secondary endpoint, and which of the tests are confirmatory, with the procedure for multiplicity.] [Subgroups.]
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: goal -->
+## Primary analysis
+
+`r study$statistics`
+
+The performance goal is `r study$sample_size$p0`. It is met if the lower limit of the two-sided 95% confidence interval is above it, which agrees with the one-sided test at the 2.5% level. Intercurrent events are handled as stated in Table \@ref(tab:tbl-estimand). Sensitivity analyses examine other assumptions about participants without a value for the primary endpoint.
+
+## Secondary analyses
+
+[Method for each secondary endpoint.] Secondary endpoints are described with confidence intervals [and are not tested]. [Subgroups.]
+<!-- end -->
+<!-- if: tumour -->
 ## Primary analysis
 
 `r study$statistics`
@@ -596,19 +699,22 @@ Table \@ref(tab:tbl-decision) gives the criterion. Intercurrent events are handl
 
 ## Safety
 
+<!-- if: goal -->
+Adverse events are summarised with the number and percentage of participants and the number of events. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done.
+<!-- end -->
 <!-- if: design != "single_arm" -->
 Adverse events are summarised by treatment with the number and percentage of participants and the number of events. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done.
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 Adverse events are summarised by cohort and for all participants, with the number and percentage of participants, by the highest grade. Laboratory values and vital signs are summarised by cycle with the change from baseline. No tests are done.
 <!-- end -->
 
 ## Interim analysis
 
-<!-- if: design != "single_arm" -->
+<!-- if: !tumour -->
 [None is planned.] [Or: purpose, time, who sees the results, and stopping rules.]
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 The decision after stage 1 is the only interim analysis of efficacy, and the error rates of the design include it. [Safety reviews: who, how often, and rules for stopping.]
 <!-- end -->
 
@@ -634,6 +740,10 @@ The trial starts after the approval of the competent authorities and the ethics 
 ## Informed consent
 
 The investigator explains the trial to each participant in plain language, orally and in writing, and gives time for questions and for a decision. Consent is given in writing before any trial procedure. Participants can withdraw at any time without giving a reason and without disadvantage. [Participants who cannot consent themselves.] [Separate consent for stored samples.]
+<!-- if: cluster -->
+
+[Who gives permission for a cluster to take part, and when.] [For what the participants of a cluster give their own consent: the treatment, the collection of their data, or both, and whether they do so before or after their cluster is randomised.]
+<!-- end -->
 
 ## Data protection
 

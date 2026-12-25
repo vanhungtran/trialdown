@@ -401,7 +401,11 @@ shell_mark <- function() {
 #' @param value,time,arm Names of the columns with the value, the time point and
 #'   the treatment. A numeric `time` gives a continuous axis; a factor or
 #'   character gives one step per level.
-#' @param error `"sd"`, `"se"` or `"ci"` (95% confidence interval of the mean).
+#' @param error `"sd"`, `"se"` or `"ci"` (95% confidence interval of the mean), or `"none"`,
+#'   for example if clusters were randomised: a standard error or an interval that ignores
+#'   the clusters is too small.
+#' @param percent Are the values 0 and 1, for no and yes? The figure then shows percentages,
+#'   and `error = "ci"` gives exact confidence intervals (Clopper and Pearson).
 #' @param xlab,ylab Axis titles.
 #' @param zero Draw a line at zero? Useful for change from baseline.
 #' @param visits Time points drawn in the shell.
@@ -421,9 +425,10 @@ shell_mark <- function() {
 #' fig_profile(ylab = "Change from baseline")
 #' fig_profile(ylab = "Change from baseline", n = TRUE)
 fig_profile <- function(data = NULL, value = "CHG", time = "AVISIT", arm = "TRTP",
-                        error = c("ci", "se", "sd"), xlab = "Visit", ylab = "Mean",
+                        error = c("ci", "se", "sd", "none"), xlab = "Visit", ylab = "Mean",
                         zero = TRUE, visits = c("Baseline", "Visit 2", "Visit 3", "Visit 4", "Visit 5"),
-                        increase = FALSE, higher_better = increase, n = FALSE, study = current_study()) {
+                        increase = percent, higher_better = increase, n = FALSE, percent = FALSE,
+                        study = current_study()) {
   error <- match.arg(error)
   shell <- is.null(data)
   arms <- arm_labels(study)
@@ -435,21 +440,24 @@ fig_profile <- function(data = NULL, value = "CHG", time = "AVISIT", arm = "TRTP
     place <- match(as.character(s$arm), c(setdiff(arms, control), control))
     rank <- if (increase == higher_better) length(arms) - place else place - 1
     s$mean <- (if (increase) 1 else -1) * (1 + 0.6 * rank) * (1 - exp(-0.6 * k))
-    s$half <- ifelse(k == 0, 0, 0.28)
+    half <- if (error == "none") 0 else ifelse(k == 0, 0, 0.28)
+    s$low <- s$mean - half
+    s$high <- s$mean + half
     s$n <- "XX"
   } else {
     need(data, c(value, time, arm))
     d <- data.frame(value = data[[value]], time = data[[time]], arm = as_arm(data[[arm]], study))
     d <- d[!is.na(d$value) & !is.na(d$arm), ]
+    if (percent && !all(d$value %in% 0:1)) stop2("With percent = TRUE the values in ", value, " are 0 (no) and 1 (yes).")
     s <- aggregate(value ~ time + arm, d, function(v) {
       m <- length(v)
-      se <- if (m > 1) sd(v) / sqrt(m) else NA
-      half <- switch(error, sd = if (m > 1) sd(v) else NA, se = se,
-                     ci = if (m > 1) qt(0.975, m - 1) * se else NA)
-      c(mean(v), half, m)
+      if (percent && error == "ci") return(100 * c(mean(v), stats::binom.test(sum(v), m)$conf.int, m / 100))
+      if (percent) v <- 100 * v
+      half <- if (m > 1) switch(error, none = 0, sd = sd(v), se = sd(v) / sqrt(m), ci = qt(0.975, m - 1) * sd(v) / sqrt(m)) else 0
+      c(mean(v), mean(v) - half, mean(v) + half, m)
     })
-    s <- data.frame(s[c("time", "arm")], mean = s$value[, 1], half = s$value[, 2], n = as.character(s$value[, 3]))
-    s$half[is.na(s$half)] <- 0
+    s <- data.frame(s[c("time", "arm")], mean = s$value[, 1], low = s$value[, 2], high = s$value[, 3],
+                    n = as.character(round(s$value[, 4])))
     if (is.character(s$time)) s$time <- factor(s$time, unique(as.character(data[[time]])))
   }
   arms <- arms[arms %in% as.character(s$arm)]
@@ -457,9 +465,8 @@ fig_profile <- function(data = NULL, value = "CHG", time = "AVISIT", arm = "TRTP
   numeric_time <- is.numeric(s$time)
   # Neighbours stand side by side, so that error bars do not cover each other
   dodge <- ggplot2::position_dodge(width = length(arms) * if (numeric_time) diff(range(s$time)) / 90 else 0.11)
-  bars <- c(ci = "Error bars: 95% confidence interval of the mean.",
-            se = "Error bars: standard error of the mean.",
-            sd = "Error bars: standard deviation.")[[error]]
+  bars <- switch(error, ci = if (percent) "Error bars: exact 95% confidence interval." else "Error bars: 95% confidence interval of the mean.",
+                 se = "Error bars: standard error of the mean.", sd = "Error bars: standard deviation.")
   if (!is.null(ylab)) ylab <- wrap(ylab, 2.6, look$text, even = TRUE)
   inches <- figure_width() - 0.75
   ticks <- if (numeric_time) time_ticks(s$time, inches)
@@ -471,7 +478,7 @@ fig_profile <- function(data = NULL, value = "CHG", time = "AVISIT", arm = "TRTP
                                        shape = .data$arm, linetype = .data$arm, group = .data$arm))
   if (zero) p <- p + ggplot2::geom_hline(yintercept = 0, colour = look$rule, linewidth = look$thin)
   p <- p +
-    ggplot2::geom_linerange(ggplot2::aes(ymin = .data$mean - .data$half, ymax = .data$mean + .data$half),
+    ggplot2::geom_linerange(ggplot2::aes(ymin = .data$low, ymax = .data$high),
                             position = dodge, linewidth = 0.5, linetype = "solid", show.legend = FALSE) +
     ggplot2::geom_line(position = dodge, linewidth = look$data) +
     ggplot2::geom_point(position = dodge, size = 2.6, colour = "white", stroke = 0.7) +
@@ -488,7 +495,7 @@ fig_profile <- function(data = NULL, value = "CHG", time = "AVISIT", arm = "TRTP
   if (n) {
     k <- data.frame(at = s$time, arm = s$arm, text = s$n)
     if (numeric_time) k <- k[k$at %in% ticks, ]
-    span <- range(s$mean - s$half, s$mean + s$half, if (zero) 0)
+    span <- range(s$low, s$high, if (zero) 0)
     below <- rows_below(k, "Participants", xlab, ylab, axis_numbers(shell)(pretty(span)), labels)
     p <- p + below$layers + ggplot2::coord_cartesian(clip = "off")
   }

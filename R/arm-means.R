@@ -29,10 +29,22 @@
 #' For a Cox model ([survival::coxph()]) there are no means. The contrasts are hazard
 #' ratios to the control with the interval and the p-value of Wald.
 #'
-#' @param fit A fitted model of class `lm`, `lme`, `glm` or `coxph`.
+#' @section Mean time without an event:
+#' For Kaplan-Meier curves of the arms (`survfit(Surv(time, event) ~ TRTP)`, see
+#' [survival::survfit()]) the results are the restricted mean survival times up to `tau`,
+#' which are the areas under the curves, and their differences. They need no assumption on
+#' the hazards.
+#'
+#' @param fit A fitted model of class `lm`, `lme`, `glm` or `coxph`, or curves of class
+#'   `survfit`.
 #' @param arm Name of the treatment factor in the model.
 #' @param control Label of the control arm.
 #' @param level Confidence level.
+#' @param robust For a model from [stats::lm()]: standard errors that allow for unequal
+#'   variances (sandwich estimator with the factor n / (n - p), also known as HC1)? For
+#'   example for the means of clusters with weights in proportion to their size, whose
+#'   variances do not fall in proportion to it.
+#' @param tau For Kaplan-Meier curves: the end of the time in which the mean is calculated.
 #' @return A list with the data frames `means` (`arm`, `n`, `mean`, `se`, `df`,
 #'   `lower`, `upper`; `NULL` for a Cox model) and `contrasts` (`arm`, `estimate`, `se`,
 #'   `df`, `lower`, `upper`, `p`); `n` counts the values used. The standard error of a
@@ -55,11 +67,14 @@
 #' d$HALF <- as.numeric(d$AVAL <= d$BASE / 2)
 #' fit <- glm(HALF ~ TRTP + BASE, family = binomial, data = d)
 #' arm_means(fit, control = "Vehicle")$contrasts
-arm_means <- function(fit, arm = "TRTP", control = control_arm(), level = 0.95) {
+arm_means <- function(fit, arm = "TRTP", control = control_arm(), level = 0.95, robust = FALSE, tau = NULL) {
+  if (robust && !identical(class(fit), "lm")) stop2("robust = TRUE is for models from lm().")
+  if (inherits(fit, "survfit")) return(arm_areas(fit, arm, control, level, tau))
   if (inherits(fit, "coxph")) return(arm_hazards(fit, arm, control, level))
   if (inherits(fit, "glm")) return(arm_proportions(fit, arm, control, level))
   if (!inherits(fit, c("lm", "lme"))) {
-    stop2("arm_means() handles models from lm(), nlme::lme(), glm() with family = binomial, and survival::coxph().")
+    stop2("arm_means() handles models from lm(), nlme::lme(), glm() with family = binomial, and survival::coxph(), ",
+          "and curves from survival::survfit().")
   }
   mixed <- inherits(fit, "lme")
   tt <- stats::delete.response(stats::terms(fit))
@@ -73,7 +88,7 @@ arm_means <- function(fit, arm = "TRTP", control = control_arm(), level = 0.95) 
   } else {
     data <- stats::model.frame(fit)
     beta <- stats::coef(fit)
-    V <- stats::vcov(fit)
+    V <- if (robust) sandwich_vcov(fit) else stats::vcov(fit)
     contrasts <- fit$contrasts
   }
   if (!all(vars %in% names(data))) {
@@ -119,6 +134,42 @@ arm_means <- function(fit, arm = "TRTP", control = control_arm(), level = 0.95) 
   others <- setdiff(arms, control)
   D <- L[others, , drop = FALSE] - L[rep(control, length(others)), , drop = FALSE]
   list(means = means, contrasts = data.frame(arm = others, estimate(D), row.names = NULL))
+}
+
+# Variance of the coefficients without the assumption of equal variances
+sandwich_vcov <- function(fit) {
+  X <- stats::model.matrix(fit)
+  w <- stats::weights(fit) %||% rep(1, nrow(X))
+  bread <- solve(crossprod(X * sqrt(w)))
+  score <- X * w * as.numeric(fit$residuals)
+  nrow(X) / fit$df.residual * bread %*% crossprod(score) %*% bread
+}
+
+# Areas under the Kaplan-Meier curves up to tau
+arm_areas <- function(fit, arm, control, level, tau) {
+  if (is.null(tau)) stop2("Give tau, the end of the time in which the mean is calculated, for example tau = 12.")
+  prefix <- paste0(arm, "=")
+  curves <- names(fit$strata)
+  if (is.null(curves) || !all(startsWith(curves, prefix)) || any(grepl(", [^,=]+=", curves))) {
+    stop2("The curves have to be those of the arms: survfit(Surv(time, event) ~ ", arm, ").")
+  }
+  arms <- trimws(substring(curves, nchar(prefix) + 1))
+  if (!control %in% arms) stop2("Control '", control, "' is not an arm of the curves: ", paste(arms, collapse = ", "))
+  # A curve that ends above 0 before tau says nothing about the time after its end
+  row <- rep(seq_along(arms), fit$strata)
+  open <- vapply(seq_along(arms), function(j) max(fit$time[row == j]) < tau && min(fit$surv[row == j]) > 0, NA)
+  if (any(open)) stop2("The follow-up ends before tau = ", tau, " in ", paste(arms[open], collapse = ", "), ". Choose a smaller tau.")
+  x <- summary(fit, rmean = tau)$table
+  area <- unname(x[, grep("rmean", colnames(x), fixed = TRUE), drop = FALSE])
+  z <- stats::qnorm(1 - (1 - level) / 2)
+  means <- data.frame(arm = arms, n = as.integer(x[, "records"]), mean = area[, 1], se = area[, 2], df = Inf,
+                      lower = area[, 1] - z * area[, 2], upper = area[, 1] + z * area[, 2], row.names = NULL)
+  k <- match(control, arms)
+  others <- setdiff(seq_along(arms), k)
+  est <- means$mean[others] - means$mean[k]
+  se <- sqrt(means$se[others]^2 + means$se[k]^2)
+  list(means = means, contrasts = data.frame(arm = arms[others], estimate = est, se = se, df = Inf, lower = est - z * se,
+                                             upper = est + z * se, p = 2 * stats::pnorm(-abs(est / se))))
 }
 
 # Proportions standardised to all participants, from a logistic regression

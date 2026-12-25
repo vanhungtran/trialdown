@@ -288,7 +288,9 @@ synopsis_table <- function(study = current_study()) {
     "Secondary endpoints" = obj("secondary", "endpoint"),
     "Main inclusion criteria" = numbered(study$inclusion),
     "Main exclusion criteria" = numbered(study$exclusion),
-    "Cohorts" = if (single) bullets(vapply(study$arms, function(a) line(a, a$population %||% ""), "")),
+    "Cohorts" = if (single && (is_tumour(study) || length(study$arms) > 1)) {
+      bullets(vapply(study$arms, function(a) line(a, a$population %||% ""), ""))
+    },
     "Treatment" = if (single && length(treatments) == 1) treatments,
     "Treatments" = if (!single || length(treatments) > 1) bullets(treatments),
     "Duration per participant" = capitalise(study$duration),

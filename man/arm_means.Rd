@@ -4,16 +4,31 @@
 \alias{arm_means}
 \title{Model means and comparisons with the control}
 \usage{
-arm_means(fit, arm = "TRTP", control = control_arm(), level = 0.95)
+arm_means(
+  fit,
+  arm = "TRTP",
+  control = control_arm(),
+  level = 0.95,
+  robust = FALSE,
+  tau = NULL
+)
 }
 \arguments{
-\item{fit}{A fitted model of class \code{lm}, \code{lme}, \code{glm} or \code{coxph}.}
+\item{fit}{A fitted model of class \code{lm}, \code{lme}, \code{glm} or \code{coxph}, or curves of class
+\code{survfit}.}
 
 \item{arm}{Name of the treatment factor in the model.}
 
 \item{control}{Label of the control arm.}
 
 \item{level}{Confidence level.}
+
+\item{robust}{For a model from \code{\link[stats:lm]{stats::lm()}}: standard errors that allow for unequal
+variances (sandwich estimator with the factor n / (n - p), also known as HC1)? For
+example for the means of clusters with weights in proportion to their size, whose
+variances do not fall in proportion to it.}
+
+\item{tau}{For Kaplan-Meier curves: the end of the time in which the mean is calculated.}
 }
 \value{
 A list with the data frames \code{means} (\code{arm}, \code{n}, \code{mean}, \code{se}, \code{df},
@@ -55,6 +70,14 @@ those of single arms are calculated on the logit scale.
 
 For a Cox model (\code{\link[survival:coxph]{survival::coxph()}}) there are no means. The contrasts are hazard
 ratios to the control with the interval and the p-value of Wald.
+}
+
+\section{Mean time without an event}{
+
+For Kaplan-Meier curves of the arms (\code{survfit(Surv(time, event) ~ TRTP)}, see
+\code{\link[survival:survfit]{survival::survfit()}}) the results are the restricted mean survival times up to \code{tau},
+which are the areas under the curves, and their differences. They need no assumption on
+the hazards.
 }
 
 \examples{
