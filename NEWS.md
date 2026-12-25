@@ -1,7 +1,44 @@
-# trialdown 0.1.0
+# trialdown 0.2.0
 
-* `use_allergy_report()` creates an editable three-period crossover report in example, guided or minimal form. A clinical teal theme controls page geometry, typography, table defaults and treatment colours.
-* `report_document()` provides standalone Word output for R Markdown files without a study file.
+## Finished examples
+
+* `example = TRUE` in `create_trial()`, `use_protocol()`, `use_sap()` and `use_report()` creates the finished documents of an invented trial: text, statistical methods, simulated data, tables, figures and references, without a placeholder. There is one trial for each design. In version 0.1.0 the argument filled in the study file and left the text of the templates open.
+* `simulate-data.R` and `statistics.R` in the folder of an example hold the simulation and the analyses, to be read and changed.
+* `use_allergy_report()` creates an editable three-period crossover report in example, guided or minimal form.
+
+## More kinds of trial
+
+* `endpoint = "binary"` and `endpoint = "time_to_event"` for parallel groups, and `endpoint = "binary"` for one arm against a performance goal, for a drug or a device.
+* `comparison = "noninferiority"` for parallel and cross-over trials, `cluster = TRUE` for parallel trials that randomise clusters.
+* `sample_size()` covers the log-rank test, non-inferiority, clusters and the exact test against a performance goal. `noninferiority_text()` states the hypotheses and the rule for the margin.
+* `arm_means()` takes logistic regression, Cox models and Kaplan-Meier curves, gives ratios with `ratio = TRUE`, and standard errors without the assumption of equal variances with `robust = TRUE`.
+* `tlf_effect()` prints percentages and a margin, `tlf_rates()` tests a rate against a performance goal, and `fig_forest()` and `tlf_tipping()` show the margin.
+* `example_trial_data()` simulates these trials from the assumptions of the study file.
+
+## Word documents
+
+* New cover without header and footer. `font`, `paper` (A4 or letter), `logo`, `page_mark` and `confidentiality` are fields of `study.yml`.
+* `use_word_template()` puts the Word file with all styles into the folder of the trial, to be changed in Word. The Word template of a company can be used too.
+* `theme: clinical_teal` in `study.yml`, or a theme file of your own, controls page geometry, typography, table defaults and treatment colours.
+* `report_document()` gives Word output for R Markdown files without a study file.
+* Tables: numbers stand below each other, rows are indented by their level, and a table breaks between its groups. Shells have the rows, header and notes of the table with data.
+* Figures have the font of the document, their texts are wrapped to the width, and their height is set by the package.
+* The clinical study report has the front pages that ICH E3 asks for.
+
+## Editing
+
+* Each R Markdown file begins with a note on how to edit it, and the folder has a project file for RStudio.
+* `render_trial()` follows the options in the header of the document.
+* `read_trial_data()` also reads CSV files.
+
+## Changes in the text of the templates
+
+* Parallel groups: the plan says what happens to participants without a value or without a dose, and when missing values are imputed.
+* Cross-over: the degrees of freedom of the primary analysis are stated, and the reason for the washout is to be filled in.
+* Single arm: sensitivity analysis, confirmation of a response and disease control described exactly.
+* Pharmacokinetics: parameters at steady state, choice of the points of the terminal phase, limits for dose proportionality.
+
+# trialdown 0.1.0
 
 First version.
 

@@ -12,14 +12,22 @@ knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.4, fig.heig
 options(width = 95)
 ```
 
-The argument `design` of `create_trial()` selects the text, the tables and the figure of the design in all three documents. This page shows the four designs with the invented trials of the package: how the figure looks, how the number of participants is calculated, and which analysis the texts describe.
+The argument `design` of `create_trial()` selects the text, the tables and the figure of the design in all three documents, and `endpoint` selects the primary analysis. This page shows the designs with the invented trials of the package: how the figure looks, how the number of participants is calculated, and which analysis the texts describe.
 
-| In your trial | `design` | Primary analysis in the texts |
-|:--|:--|:--|
-| each participant has one treatment, in two or more arms | `"parallel"` | analysis of covariance of the change from baseline |
-| each participant has several treatments, one after the other | `"crossover"` | linear mixed model of the change from the baseline of each period |
-| cohorts receive rising doses | `"dose_escalation"` | no test; safety and pharmacokinetics are described |
-| all receive the same treatment, and a tumour response is the primary endpoint | `"single_arm"` | response rate of each cohort, tested in two stages |
+| In your trial | `design` | `endpoint` | Primary analysis in the texts |
+|:--|:--|:--|:--|
+| each participant has one treatment, in two or more arms | `"parallel"` | `"continuous"` | analysis of covariance of the change from baseline |
+| | | `"binary"` | logistic regression; difference and ratio of the proportions |
+| | | `"time_to_event"` | stratified log-rank test, hazard ratio and Kaplan-Meier curves |
+| each participant has several treatments, one after the other | `"crossover"` | `"continuous"` | linear mixed model of the change from the baseline of each period |
+| cohorts receive rising doses | `"dose_escalation"` | none | no test; safety and pharmacokinetics are described |
+| all receive the same treatment | `"single_arm"` | `"tumour_response"` | response rate of each cohort, tested in two stages |
+| | | `"binary"` | success rate, tested against a performance goal |
+
+The first endpoint of a design is the default, except for a device in a single arm, where it is `"binary"`. Two arguments change the question of a trial with a control:
+
+* `comparison = "noninferiority"` for a parallel or a cross-over trial. The confidence interval is compared with a margin.
+* `cluster = TRUE` for a parallel trial with a continuous or a binary endpoint. Practices, schools or other groups are randomised, and the analysis takes into account that their members are alike.
 
 ```{r}
 library(trialdown)
@@ -56,6 +64,80 @@ n
 ```
 
 In the report the primary model has the treatment, the centre (`multicentre = TRUE`, the default) and the baseline value. Values after an intercurrent event are used or set to missing, as the estimand says.
+
+### A binary endpoint
+
+```{r, eval = FALSE}
+create_trial("ABC-124", design = "parallel", endpoint = "binary")
+```
+
+A participant without a value counts as having no response. The two proportions in `study.yml` therefore include these participants, and `dropout` is 0:
+
+```{r}
+study <- read_study(example_study("parallel"))
+study$primary_endpoint <- "binary"
+study$sample_size <- list(type = "binary", p_test = 0.50, p_control = 0.30, power = 0.90)
+writeLines(strwrap(sample_size_text(study)))
+```
+
+The report fits a logistic regression with treatment, centre and baseline value, and calculates from it the proportion under each treatment, averaged over all participants. It prints their difference in percentage points and their ratio.
+
+### The time to an event
+
+```{r, eval = FALSE}
+create_trial("ABC-125", design = "parallel", endpoint = "time_to_event")
+```
+
+The number of events decides about the power, and the number of participants follows from the proportion with an event:
+
+```{r}
+study$primary_endpoint <- "time_to_event"
+study$sample_size <- list(type = "time_to_event", hazard_ratio = 0.65, event_control = 0.50,
+                          power = 0.90, dropout = 0.10)
+writeLines(strwrap(sample_size_text(study)))
+```
+
+The plan has a table with the rules for censoring. The report gives the hazard ratio, the Kaplan-Meier curves, and the mean time without an event up to a fixed time, which does not need proportional hazards.
+
+```{r, fig.height = fig_height(fig_survival(example_trial_data(study)$adtte, arm = "TRTP")), fig.alt = "Kaplan-Meier curves of two arms with the numbers at risk, from simulated data"}
+fig_survival(example_trial_data(study)$adtte, arm = "TRTP", xlab = "Months after randomisation")
+```
+
+## Non-inferiority
+
+```{r, eval = FALSE}
+create_trial("ABC-126", design = "parallel", comparison = "noninferiority")
+```
+
+The margin stands in `study.yml` with its sign: test product minus control, or a hazard ratio. It is above 0 if a low value is good, and below 0 if a high value is good. The texts say which limit of the confidence interval counts:
+
+```{r}
+study <- read_study(example_study("parallel"))
+study$comparison <- "noninferiority"
+study$sample_size <- list(type = "continuous", margin = 2, delta = 0, sd = 6, unit = "points",
+                          power = 0.90, dropout = 0.10)
+writeLines(strwrap(sample_size_text(study)))
+```
+
+The report prints the margin below the confidence interval and draws it in the forest plot. The guidance of the protocol asks for the reasons of the margin, and that of the plan for both analysis sets.
+
+## Clusters
+
+```{r, eval = FALSE}
+create_trial("ABC-127", design = "parallel", cluster = TRUE)
+```
+
+Members of one cluster are alike, so more participants are needed. How many more depends on the size of the clusters and on the intracluster correlation:
+
+```{r}
+study <- read_study(example_study("parallel"))
+study$cluster <- "practices"
+study$sample_size <- list(type = "continuous", delta = 4, sd = 7.5, unit = "points",
+                          cluster_size = 20, icc = 0.05, power = 0.90, dropout = 0.10)
+writeLines(strwrap(sample_size_text(study)))
+```
+
+A continuous endpoint is analysed with a linear mixed model in which the cluster is a random effect. For a binary endpoint the proportions of the clusters are compared. In both cases the degrees of freedom are those of the clusters. The documents count clusters and participants, and the report gives the intracluster correlation coefficient.
 
 ## Cross-over
 
@@ -144,9 +226,33 @@ stages_table()
 
 The error rates hold for one cohort. The plan states the probability that at least one of the cohorts meets the criterion although the treatment does not work: `r stage_numbers()$any` with these three cohorts.
 
-## Designs without a template
+## One arm against a performance goal
 
-There is no template text for non-inferiority trials, cluster-randomised trials, factorial or adaptive designs, or a time to an event as primary endpoint. If one of the four designs is close, create its files and rewrite the primary analysis; the guidance block under "Primary analysis" of a plan for parallel groups names the usual models for repeated visits, binary endpoints, times to events and counts. With `type: none` the calculation of the sample size is described in your own words under `rationale`.
+```{r, eval = FALSE}
+create_trial("ABC-128", design = "single_arm", endpoint = "binary")
+```
+
+This is the usual design for a device without a control. The success rate is compared with a fixed rate, the performance goal, by an exact test:
+
+```{r}
+study$arms <- study$arms[1]
+study$primary_endpoint <- "binary"
+study$sample_size <- list(type = "performance_goal", p0 = 0.80, p1 = 0.90, power = 0.90)
+writeLines(strwrap(sample_size_text(study)))
+```
+
+`p0` is the goal and `p1` the rate that is assumed. A participant without a value counts as a failure. The report repeats the analysis without these participants, and with them as successes.
+
+## Trials without a template
+
+There is no template text for
+
+* equivalence trials;
+* counts and recurrent events as primary endpoint;
+* a binary endpoint or the time to an event in a cross-over trial, and the time to an event in a trial with clusters;
+* factorial, adaptive and stepped-wedge designs.
+
+If one of the designs is close, create its files and rewrite the primary analysis. With `type: none` the calculation of the sample size is described in your own words under `rationale`.
 
 ## Reference
 

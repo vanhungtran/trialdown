@@ -100,11 +100,54 @@ shifted <- tipping_point(eff, CHG ~ TRTP + SITEID + BASE,
 tlf_tipping(shifted)
 ```
 
+## Other endpoints and a margin
+
+The same functions print proportions and hazard ratios. A trial with a binary endpoint, simulated from its assumptions:
+
+```{r}
+study$primary_endpoint <- "binary"
+study$sample_size <- list(type = "binary", p_test = 0.50, p_control = 0.30, power = 0.90)
+b <- example_trial_data(study)
+last <- subset(b$adeff, AVISIT == "Week 12")
+last$TRTP <- factor(last$TRTP, arm_labels(study))
+last$Y <- as.numeric(last$AVALC %in% "Y")          # no value: no response
+fit <- glm(Y ~ TRTP + BASE, family = binomial, data = last)
+est <- arm_means(fit)
+tlf_effect(est$means, est$contrasts, percent = TRUE)
+```
+
+`arm_means(fit, ratio = TRUE)` gives the ratio of the proportions in place of the difference. With a non-inferiority margin the table prints the margin and no p-value:
+
+```{r}
+tlf_effect(est$means, est$contrasts, percent = TRUE, margin = -0.10)
+```
+
+`fig_profile()` shows the proportions over time with exact intervals:
+
+```{r, fig.alt = "Percentage of participants with a response by visit, one line per arm, with exact confidence intervals"}
+b$adeff$Y <- as.numeric(b$adeff$AVALC %in% "Y")
+fig_profile(subset(b$adeff, AVISIT != "Baseline"), value = "Y", percent = TRUE,
+            ylab = "Participants with a response (%)", n = TRUE)
+```
+
+For the time to an event, `arm_means()` takes a stratified Cox model or Kaplan-Meier curves. The functions for the curves follow below under [tumour response](#tumour-response-and-times-to-events).
+
+```{r}
+study$primary_endpoint <- "time_to_event"
+study$sample_size <- list(type = "time_to_event", hazard_ratio = 0.65, event_control = 0.50, power = 0.90)
+times <- example_trial_data(study)$adtte
+times$TRTP <- factor(times$TRTP, arm_labels(study))
+library(survival)
+fit <- coxph(Surv(AVAL, CNSR == 0) ~ TRTP + strata(STRAT1R), data = times)
+tlf_effect(contrasts = arm_means(fit)$contrasts, ratio = TRUE)
+```
+
 ## Safety
 
 The denominators are the participants who received the treatment, `N` from above.
 
 ```{r}
+study <- read_study(example_study("parallel"))
 teae <- subset(d$adae, TRTEMFL == "Y")
 tlf_ae_overview(teae, N)
 ```

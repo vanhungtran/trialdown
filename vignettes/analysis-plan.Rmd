@@ -28,9 +28,9 @@ use_sap("demo", design = "parallel", example = TRUE)
 render_trial("demo")
 ```
 
-The plan of this invented trial is now in `demo/output/DEMO-01_SAP_v0.2.docx`. Word asks whether to update the fields: answer "Yes", and it fills in the page numbers of the contents.
+The plan of this invented trial is now in `demo/output/DEMO-01_SAP_v1.0.docx`. Word asks whether to update the fields: answer "Yes", and it fills in the page numbers of the contents.
 
-Text on yellow ground, in `[square brackets]`, is still to be filled in. The tinted blocks are guidance: they say what belongs in a section and name the guideline. All other text can stay if it is right for the trial.
+The plan is complete, with its methods, references and table shells. Its source, `demo/sap.Rmd`, shows how each part was written.
 
 ## 2. Create the files of your plan
 
@@ -38,16 +38,16 @@ Text on yellow ground, in `[square brackets]`, is still to be filled in. The tin
 use_sap("ABC-123", design = "parallel")
 ```
 
-`design` selects the text:
+`design` and `endpoint` select the text:
 
-| In your trial | `design` |
-|:--|:--|
-| each participant has one treatment, in two or more arms | `"parallel"` |
-| each participant has several treatments, one after the other | `"crossover"` |
-| cohorts receive rising doses | `"dose_escalation"` |
-| all receive the same treatment, and a tumour response is the primary endpoint | `"single_arm"` |
+| In your trial | `design` | `endpoint` |
+|:--|:--|:--|
+| each participant has one treatment, in two or more arms | `"parallel"` | `"continuous"`, `"binary"` or `"time_to_event"` |
+| each participant has several treatments, one after the other | `"crossover"` | `"continuous"` |
+| cohorts receive rising doses | `"dose_escalation"` | leave out |
+| all receive the same treatment | `"single_arm"` | `"tumour_response"`, or `"binary"` for a performance goal |
 
-`vignette("designs")` shows each of them. Add `product = "device"` for a medical device, `pk = TRUE` for pharmacokinetic sections, or `multicentre = FALSE` for a trial in one centre. The choice is made once; to change it, create the plan again in a new folder.
+`vignette("designs")` shows each of them. Add `comparison = "noninferiority"` for a non-inferiority trial, `cluster = TRUE` if clusters are randomised, `product = "device"` for a medical device, `pk = TRUE` for pharmacokinetic sections, or `multicentre = FALSE` for a trial in one centre. The choice is made once; to change it, create the plan again in a new folder.
 
 The folder holds four files:
 
@@ -93,6 +93,8 @@ check_study("ABC-123/study.yml")
 
 ## 4. Go through the text in `sap.Rmd`
 
+`render_trial("ABC-123")` gives a first Word file at any time. Text on yellow ground, in `[square brackets]`, is still to be filled in. The tinted blocks are guidance: they say what belongs in a section and name the guideline. All other text can stay if it is right for the trial.
+
 For each place in `[square brackets]` there are three possibilities:
 
 * write your text in its place;
@@ -101,14 +103,17 @@ For each place in `[square brackets]` there are three possibilities:
 
 Read the sentences without brackets as well. They hold choices that the template has made, first of all for the primary analysis:
 
-| `design` | What the text assumes |
-|:--|:--|
-| `"parallel"` | a continuous endpoint, its change from baseline to one time point, and an analysis of covariance |
-| `"crossover"` | a continuous endpoint, its change from the baseline of each period, and a linear mixed model |
-| `"dose_escalation"` | no test of a hypothesis; safety and pharmacokinetics are described |
-| `"single_arm"` | the response rate of each cohort, tested in two stages |
+| `design` | `endpoint` | What the text assumes |
+|:--|:--|:--|
+| `"parallel"` | `"continuous"` | the change from baseline to one time point, and an analysis of covariance |
+| | `"binary"` | a response at one time point; no value counts as no response; logistic regression |
+| | `"time_to_event"` | one event per participant, a stratified log-rank test and a Cox model |
+| `"crossover"` | `"continuous"` | the change from the baseline of each period, and a linear mixed model |
+| `"dose_escalation"` | none | no test of a hypothesis; safety and pharmacokinetics are described |
+| `"single_arm"` | `"tumour_response"` | the response rate of each cohort, tested in two stages |
+| | `"binary"` | a success rate, an exact test against the performance goal; no value counts as a failure |
 
-For another endpoint rewrite the parts of the section "Primary endpoint" and the shells of its tables and figures; `text_table()` makes a shell from plain text. In a plan for parallel groups the guidance under "Primary analysis" names the usual models for repeated visits, a binary endpoint, the time to an event and counts.
+If your trial needs another analysis, rewrite the parts of the section "Primary endpoint" and the shells of its tables and figures; `text_table()` makes a shell from plain text. In a plan for parallel groups with a continuous endpoint the guidance under "Primary analysis" names the usual model for repeated visits.
 
 Compare with the protocol also what the text says about missing values, interim analyses and multiplicity, and the decimals and quartiles under "Reporting conventions".
 

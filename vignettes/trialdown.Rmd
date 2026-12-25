@@ -19,7 +19,7 @@ trialdown writes the protocol, the statistical analysis plan (SAP) and the repor
 * `vignette("protocol")`: write a protocol
 * `vignette("analysis-plan")`: write a SAP, also without the other two documents
 * `vignette("report")`: put in the data and write the report
-* `vignette("designs")`: the four designs, their sample size and their analysis
+* `vignette("designs")`: the designs and endpoints, their sample size and their analysis
 * `vignette("tables-figures")`: all tables and figures, as shell and with data
 
 [Finished Word files](https://vanhungtran.github.io/trialdown/articles/examples.html) of invented trials are on the website of the package.
@@ -31,20 +31,25 @@ library(trialdown)
 create_trial("demo", design = "parallel", example = TRUE)
 ```
 
-With `example = TRUE` the study file describes an invented trial, and the documents can be rendered at once. Leave it out for your own trial; the fields then hold `[placeholders]`.
+With `example = TRUE` the folder holds the finished documents of an invented trial: text, methods, simulated data, tables, figures and references. Read them to see where a template leads, or change them into your own. There is one trial for each design.
+
+Leave `example = TRUE` out for your own trial. The files are then templates: they have the headings and the standard text for the design, instructions to the writer, code for the tables and figures, and `[placeholders]` for what only you know.
 
 The text is chosen by these arguments:
 
 | Argument | Values | What it changes |
 |:--|:--|:--|
 | `design` | `"parallel"`, `"crossover"`, `"dose_escalation"`, `"single_arm"` | design, randomisation, baseline, primary analysis, tables |
+| `endpoint` | `"continuous"`, `"binary"`, `"time_to_event"`, `"tumour_response"` | estimand, sample size, primary analysis with its tables and figures |
+| `comparison` | `"superiority"`, `"noninferiority"` | hypotheses, margin, analysis sets |
+| `cluster` | `TRUE`, `FALSE` | participants or clusters are randomised |
 | `product` | `"drug"`, `"device"` | safety definitions, reporting, identifiers, title of the protocol |
 | `report` | `"tables"`, `"csr"` | tables, listings and figures only, or a clinical study report in the order of ICH E3 |
 | `pk` | `TRUE`, `FALSE` | pharmacokinetic sections in all documents |
 | `multicentre` | `TRUE`, `FALSE` | centre in the randomisation, the model and the figures |
 | `style` | `"navy"`, `"teal"`, `"grey"` | colours |
 
-The choice is made once. The files are yours from then on, and later versions of the package do not change them.
+The choice is made once. The files are yours from then on, and later versions of the package do not change them. `vignette("designs")` shows which endpoint goes with which design.
 
 In RStudio the three documents for a parallel trial are also listed under *File > New File > R Markdown > From Template*.
 
@@ -109,7 +114,7 @@ d <- read_trial_data("data")
 
 The names follow CDISC ADaM. `check_trial_data()`, in the same chunk, says which data sets, columns or codes the report does not find. `vignette("report")` lists them.
 
-The estimates come from the model that the SAP describes. `arm_means()` takes a model from `lm()` or `nlme::lme()` and returns the least-squares means and the differences from the control; `tlf_effect()` prints them. Estimates of another program can be given to `tlf_effect()` as a data frame.
+The estimates come from the model that the SAP describes. `arm_means()` takes a linear, mixed, logistic or Cox model or Kaplan-Meier curves, and returns the means or proportions and the comparisons with the control; `tlf_effect()` prints them. Estimates of another program can be given to `tlf_effect()` as a data frame.
 
 ## Render
 
@@ -118,7 +123,7 @@ render_trial("demo")                    # all three, with guidance
 render_trial("demo", "sap", guidance = FALSE)
 ```
 
-The files are named after the study, the document and its version, for example `DEMO-01_SAP_v0.2.docx`. The Word file does not show the warnings of the code, for example that a model did not converge; the call lists them with the name of the chunk. The numbers of tables, figures and sections and the references to them are in the file. The page numbers in the lists of contents are added by Word: answer "Yes" when it asks to update the fields, or press Ctrl+A and F9.
+The files are named after the study, the document and its version, for example `DEMO-01_SAP_v1.0.docx`. The Word file does not show the warnings of the code, for example that a model did not converge; the call lists them with the name of the chunk. The numbers of tables, figures and sections and the references to them are in the file. The page numbers in the lists of contents are added by Word: answer "Yes" when it asks to update the fields, or press Ctrl+A and F9.
 
 ## Where the sections come from
 
@@ -145,13 +150,13 @@ The guidelines are cited by section number. Their text is not copied.
 
 ## What the package does not do
 
-* `sample_size()` covers a two-sample t-test, a paired t-test, two proportions and the two-stage designs of Simon. For another calculation set `type: none` and describe it under `rationale`.
+* `sample_size()` covers a two-sample and a paired t-test, two proportions, the log-rank test, each of them also for non-inferiority, randomised clusters for means and proportions, an exact test against a performance goal, and the two-stage designs of Simon. For another calculation set `type: none` and describe it under `rationale`.
 * `arm_means()` compares each arm with the control and does not adjust for the number of comparisons.
 * `tipping_point()` covers one value per participant, analysed with `lm()`.
-* The text on the primary analysis of a parallel or cross-over trial is written for a continuous endpoint. For another one it has to be rewritten; the guidance block names the usual models.
-* The templates give no text for non-inferiority or cluster-randomised trials, or for a time to an event as primary endpoint.
-* The templates for a single-arm trial are for drugs with a tumour response as primary endpoint, not for devices.
+* The templates have no text for equivalence trials, for counts as primary endpoint, and for factorial, adaptive and stepped-wedge designs. In a cross-over trial the primary endpoint is continuous.
+* The finished examples show one trial for each design. There is none for a binary endpoint, the time to an event, non-inferiority, clusters or a performance goal.
 * The definitions of device effects are to be compared with your copy of ISO 14155.
+* No authority has reviewed the templates.
 
 ## References
 

@@ -368,7 +368,7 @@ None.
 
 # Computing environment
 
-The analyses are done with R, version 4.6.1, its package nlme (mixed model for repeated measures) and trialdown 0.1.0 (model means, tables and figures). Multiple imputation, Rubin's rules and the standardised difference in proportions are programmed for this trial in base R; the programs are part of the report. No other program is used. The versions in use are recorded with the results.
+The analyses are done with R, version 4.6.1, its package nlme (mixed model for repeated measures) and trialdown 0.2.0 (model means, tables and figures). Multiple imputation, Rubin's rules and the standardised difference in proportions are programmed for this trial in base R; the programs are part of the report. No other program is used. The versions in use are recorded with the results.
 
 # Quality assurance of statistical programming
 

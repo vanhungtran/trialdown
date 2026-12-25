@@ -28,7 +28,7 @@ use_protocol("demo", design = "parallel", example = TRUE)
 render_trial("demo")
 ```
 
-The protocol of this invented trial is now in `demo/output/DEMO-01_Protocol_v1.0.docx`. Its facts are filled in. Text in `[square brackets]`, on yellow ground in Word, is still open, and the tinted blocks are guidance to the writer.
+The protocol of this invented trial is now in `demo/output/DEMO-01_Protocol_v1.0.docx`. It is complete; its text is in `demo/protocol.Rmd` and its facts in `demo/study.yml`.
 
 ## 2. Create the files
 
@@ -37,7 +37,7 @@ use_protocol("ABC-123", design = "parallel")
 list.files("ABC-123")
 ```
 
-`vignette("designs")` helps to choose between `"parallel"`, `"crossover"`, `"dose_escalation"` and `"single_arm"`. For a medical device add `product = "device"`: the document is then a clinical investigation plan with the definitions of Regulation (EU) 2017/745. `pk = TRUE` adds the sections on pharmacokinetics.
+`vignette("designs")` helps to choose between `"parallel"`, `"crossover"`, `"dose_escalation"` and `"single_arm"`, and shows the arguments `endpoint`, `comparison` and `cluster`. For a medical device add `product = "device"`: the document is then a clinical investigation plan with the definitions of Regulation (EU) 2017/745. `pk = TRUE` adds the sections on pharmacokinetics.
 
 ## 3. Fill in `study.yml`
 

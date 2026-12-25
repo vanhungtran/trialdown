@@ -28,7 +28,7 @@ use_report("demo", design = "parallel", example = TRUE)
 render_trial("demo")
 ```
 
-The report of this invented trial is now in `demo/output/DEMO-01_Report_v0.1.docx`. The data are simulated, and each table and figure says so.
+The clinical study report of this invented trial is now in `demo/output/DEMO-01_Report_v1.0.docx`. The data are simulated, and each table and figure says so. `demo/report.Rmd` holds the text and the code of the tables and figures, `demo/statistics.R` the analyses, and `demo/simulate-data.R` the simulation.
 
 ## 2. Add the report to the trial
 
@@ -39,7 +39,7 @@ use_report("ABC-123", report = "csr")    # a clinical study report in the order 
 
 Take one of the two. The first has the results with a short text to each. The second has in addition the synopsis, the description of the trial, the discussion and the list of appendices.
 
-Design, product, arms and analysis sets come from the `study.yml` in the folder. Repeat `pk = TRUE` or `multicentre = FALSE` if the plan was made with them.
+Design, product, primary endpoint, comparison, arms and analysis sets come from the `study.yml` in the folder. Repeat `pk = TRUE` or `multicentre = FALSE` if the plan was made with them.
 
 You can write the report before the database lock. As long as it uses simulated data, every table carries the note "Simulated data".
 
@@ -59,7 +59,7 @@ d <- read_trial_data("data")
 
 SAS files are read with the package haven. For data in another format, read them yourself and give the function a list: `read_trial_data(list(adsl = ..., adae = ...))`.
 
-The names follow CDISC ADaM. A report on parallel groups uses these data sets and columns:
+The names follow CDISC ADaM. A report on parallel groups with a continuous endpoint uses these data sets and columns:
 
 ```{r, echo = FALSE}
 one_row <- c(adsl = "participant", adtrt = "participant and treatment received", adeff = "participant and visit",
@@ -80,7 +80,18 @@ knitr::kable(data.frame(`Data set` = paste0("`", names(need), "`"), `One row per
 * The columns with the treatment hold the labels or the ids of `arms` in `study.yml`.
 * `RESCFL` marks values after an intercurrent event that the primary analysis sets to missing. `COMPL` is the compliance in percent.
 
-For another design `names()` of the simulated data shows the columns, as in `lapply(example_trial_data(study), names)`, and `?example_trial_data` explains them. A cross-over trial has the sequence in `TRTSEQP`. A single-arm trial has `adrs`, `adtte` and `admark` in place of `adeff`.
+Other kinds of trial need other columns:
+
+| Trial | What changes |
+|:--|:--|
+| binary endpoint, performance goal | `adeff` has `AVALC` with `Y` and `N`, and `1` and `0` in `AVAL`; there is no `CHG` |
+| time to an event | `adtte` takes the place of `adeff`, with one row per participant: `STRAT1R`, `TRTP`, `AVAL` (the time), `CNSR` and `EVNTDESC` (the event or the reason for censoring); `adsl` has the stratum too |
+| clusters | `CLUSTID` in `adsl` and `adeff` |
+| one arm, clusters | `ENRLFL` in place of `RANDFL`, because participants are enrolled and not randomised |
+| cross-over | `adsl` and the tables by sequence have `TRTSEQP`; `adeff` has the period in `APERIOD` and the time after the dose in `ATPT` |
+| tumour response | `adrs`, `adtte` and `admark` take the place of `adeff` |
+
+`lapply(example_trial_data(study), names)` shows all columns of the simulated data for your `study.yml`, and `?example_trial_data` explains them.
 
 ### Codes
 
@@ -97,8 +108,9 @@ The report counts these codes:
 | `AEACN` | `DRUG WITHDRAWN` or `DEVICE WITHDRAWN`; in a single-arm trial also `DRUG INTERRUPTED` and `DOSE REDUCED` |
 | `AEOUT` | `FATAL` for a death |
 | `ANRIND`, `BNRIND` | `Low`, `Normal`, `High` |
+| `AVALC` in `adeff`, for a binary endpoint | `Y`, `N` |
 | `AVALC` in `adrs` | `CR`, `PR`, `SD`, `PD`, `NE` |
-| `CNSR` in `adtte` | `0` for an event |
+| `CNSR` in `adtte` | `0` for an event, `1` or higher if censored |
 
 If your data have others, translate them while they are read. The names are the values in your data:
 
@@ -132,14 +144,16 @@ The code of the report holds choices that belong to the plan. Change these lines
 | Chunk | What to compare with the plan |
 |:--|:--|
 | `data` | A missing relationship counts as related, a missing severity as severe (a missing grade as 3). |
-| `primary-model` | The time point: `visit <- "Week 12"`, or `time <- "2 h"` in a cross-over trial. |
-| `primary-model` | Values with `RESCFL == "Y"` are set to missing, as the hypothetical strategy asks. |
+| `primary-model` | The time point: `visit <- "Week 12"`, or `time <- "2 h"` in a cross-over trial. In a trial with a performance goal the chunk is `primary-data`. |
+| `primary-model` | Values with `RESCFL == "Y"` are set to missing, as the hypothetical strategy asks. For a binary endpoint such a participant and one without a value count as having no response. |
 | `primary-model` | The formula of the model. |
-| `sensitivity-models` | Subgroups (sex and age 40 are examples), per-protocol set, and the shifts of the tipping point analysis. |
+| `sensitivity-models` | Subgroups (sex and age 40 are examples), per-protocol set, and the analyses for missing values. |
+| `tipping` | The shifts of the tipping point analysis. |
+| `mean-time` | Time to an event: the time up to which the mean is calculated, `tau`. |
 | `response`, `rates` | Single arm: the time of the disease control, and the supplementary analyses. |
 | `lab-shift` | The laboratory parameter. |
 
-The analysis is ordinary R code. `arm_means()` takes a model from `lm()` or `nlme::lme()`, and `tlf_effect()` prints the means and the differences from the control:
+The analysis is ordinary R code. `arm_means()` takes a linear, mixed, logistic or Cox model, and `tlf_effect()` prints the means and the comparisons with the control:
 
 ```{r}
 d <- example_trial_data(study)
