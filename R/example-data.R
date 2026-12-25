@@ -277,8 +277,8 @@ sim_responses <- function(adsl, study) {
   out
 }
 
-# Time to an event in months. The follow-up ends for all on one day, and those who leave
-# the trial are censored on their last day.
+# Time to an event in months. The follow-up ends after 24 months or, for those who came
+# late, on the last day of the trial. Those who leave the trial are censored on their last day.
 sim_times <- function(adsl, study) {
   d <- adsl[adsl$FASFL == "Y", ]
   s <- tryCatch(sample_size(study), error = function(e) list())
@@ -287,7 +287,7 @@ sim_times <- function(adsl, study) {
   if (is.na(hr)) hr <- 0.65
   if (is.na(share)) share <- 0.5
   n <- nrow(d)
-  end <- stats::runif(n, 12, 24)
+  end <- pmin(24, stats::runif(n, 12, 27))
   stratum <- ifelse(d$STRAT1R == "Stratum 2", 1.5, 1)
   hazard <- -log(1 - share) / 18 * ifelse(d$TRT01P == control_arm(study), 1, hr) * stratum / 1.2
   event <- stats::rexp(n, hazard)

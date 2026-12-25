@@ -164,7 +164,11 @@ tlf_response <- function(data = NULL, value = "AVALC", arm = "TRT01A", id = "USU
 #' against this rate. It is below 0.025 exactly if the lower limit of the 95% confidence
 #' interval is above the goal.
 #'
+#' If clusters were randomised, leave the intervals out with `level = NULL`: they ignore
+#' that participants of one cluster are alike, and are too short.
+#'
 #' @inheritParams tlf_response
+#' @param level Confidence level, or `NULL` for no intervals.
 #' @param analyses Named character vector: columns with `"Y"` and `"N"`, with the
 #'   labels to print as names.
 #' @param goal Performance goal between 0 and 1, or `NULL` for none. With `NA` the row
@@ -185,14 +189,14 @@ tlf_rates <- function(data = NULL, analyses, arm = "TRT01A", id = "USUBJID", lev
   shell <- is.null(data)
   open <- is.null(goal) || is.na(goal)
   if (!open && (goal <= 0 || goal >= 1)) stop2("goal is a proportion between 0 and 1.")
-  labels <- c("Participants", paste0(label, ", n (%)"), paste0(format(100 * level), "% confidence interval (%)"),
+  labels <- c("Participants", paste0(label, ", n (%)"), if (!is.null(level)) paste0(format(100 * level), "% confidence interval (%)"),
               if (!is.null(goal)) paste("p-value, rate above", if (open) "[performance goal]" else short_pct(goal)))
-  note <- c("n (%): number of participants (% of the participants in the analysis). Intervals of Clopper and Pearson.",
-            notes)
+  note <- c(paste0("n (%): number of participants (% of the participants in the analysis).",
+                   if (!is.null(level)) " Intervals of Clopper and Pearson."), notes)
   block <- function(z, columns, cells) rbind(heading_row(z, columns), table_rows(labels, 1, cells))
   if (shell) {
     arms <- arm_labels(study)
-    cells <- sapply(arms, function(k) c("XX", "XX (XX.X)", "XX.X to XX.X", if (!is.null(goal)) "0.XXX"))
+    cells <- sapply(arms, function(k) c("XX", "XX (XX.X)", if (!is.null(level)) "XX.X to XX.X", if (!is.null(goal)) "0.XXX"))
     x <- do.call(rbind, lapply(names(analyses), block, columns = arms, cells = cells))
     return(output_ft(x, shell_n(arms), shell = TRUE, notes = note))
   }
@@ -206,10 +210,10 @@ tlf_rates <- function(data = NULL, analyses, arm = "TRT01A", id = "USUBJID", lev
     if (!all(v %in% c("Y", "N", NA))) stop2(analyses[[z]], " holds values other than Y, N and missing.")
     cells <- sapply(arms, function(k) {
       n <- sum(a == k & !is.na(v))
-      if (n == 0) return(c("0", "-", "-", if (!is.null(goal)) "-"))
+      if (n == 0) return(c("0", "-", if (!is.null(level)) "-", if (!is.null(goal)) "-"))
       x <- sum(v[a == k] %in% "Y")
-      e <- 100 * exact_interval(x, n, level)
-      c(as.character(n), n_pct(x, n), limits_text(e[1], e[2]),
+      e <- if (!is.null(level)) 100 * exact_interval(x, n, level)
+      c(as.character(n), n_pct(x, n), if (!is.null(level)) limits_text(e[1], e[2]),
         if (!is.null(goal)) if (open) "[p-value]" else fmt_p(stats::pbinom(x - 1, n, goal, lower.tail = FALSE)))
     })
     block(z, arms, cells)
@@ -333,6 +337,8 @@ tlf_survival <- function(data = NULL, time = "AVAL", censor = "CNSR", arm = "TRT
     if (is.null(reason)) return(NULL)
     r <- ifelse(is.na(d$reason) | !nzchar(d$reason), "Not stated", d$reason)
     t <- sort(table(r[among]), decreasing = TRUE)
+    # One row "Event" under "With an event" would only repeat it
+    if (identical(tolower(names(t)), "event")) return(NULL)
     do.call(rbind, lapply(names(t), function(z) count(z, among & r == z, 2)))
   }
   counts <- rbind(count("With an event", d$event, 1), reasons(d$event),

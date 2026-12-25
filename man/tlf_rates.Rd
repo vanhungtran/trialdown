@@ -25,7 +25,7 @@ labels to print as names.}
 
 \item{arm, id}{Columns with the cohort (or arm) and the participant.}
 
-\item{level}{Confidence level.}
+\item{level}{Confidence level, or \code{NULL} for no intervals.}
 
 \item{goal}{Performance goal between 0 and 1, or \code{NULL} for none. With \code{NA} the row
 holds a placeholder.}
@@ -51,6 +51,9 @@ the two stages into account.
 With a \code{goal} the table also has the one-sided p-value of the exact binomial test
 against this rate. It is below 0.025 exactly if the lower limit of the 95\% confidence
 interval is above the goal.
+
+If clusters were randomised, leave the intervals out with \code{level = NULL}: they ignore
+that participants of one cluster are alike, and are too short.
 }
 \examples{
 study <- read_study(example_study("single_arm"))

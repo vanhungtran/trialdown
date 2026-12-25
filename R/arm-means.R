@@ -23,7 +23,9 @@
 #' g-computation). The standard errors come from the influence values of the
 #' participants: they do not need the logistic model to be right, and they count the
 #' covariates as sampled (Ye and others 2023). The intervals use the normal distribution;
-#' those of single arms are calculated on the logit scale.
+#' those of single arms are calculated on the logit scale. CONSORT 2025 (item 26) asks for
+#' the absolute and the relative effect of a binary endpoint; `ratio = TRUE` gives the
+#' ratios of the proportions.
 #'
 #' @section Hazard ratios:
 #' For a Cox model ([survival::coxph()]) there are no means. The contrasts are hazard
@@ -45,10 +47,13 @@
 #'   example for the means of clusters with weights in proportion to their size, whose
 #'   variances do not fall in proportion to it.
 #' @param tau For Kaplan-Meier curves: the end of the time in which the mean is calculated.
+#' @param ratio Compare by ratios to the control instead of differences, for example of
+#'   proportions? The intervals are calculated on the logarithmic scale. Not needed for a
+#'   Cox model, whose contrasts are ratios anyway.
 #' @return A list with the data frames `means` (`arm`, `n`, `mean`, `se`, `df`,
 #'   `lower`, `upper`; `NULL` for a Cox model) and `contrasts` (`arm`, `estimate`, `se`,
 #'   `df`, `lower`, `upper`, `p`); `n` counts the values used. The standard error of a
-#'   hazard ratio is that of its logarithm. [tlf_effect()] prints them.
+#'   ratio is that of its logarithm. [tlf_effect()] prints them.
 #' @references
 #' Ye T, Bannick M, Yi Y, Shao J (2023). Robust variance estimation for covariate-adjusted
 #' unconditional treatment effect in randomized clinical trials with binary outcomes.
@@ -67,11 +72,12 @@
 #' d$HALF <- as.numeric(d$AVAL <= d$BASE / 2)
 #' fit <- glm(HALF ~ TRTP + BASE, family = binomial, data = d)
 #' arm_means(fit, control = "Vehicle")$contrasts
-arm_means <- function(fit, arm = "TRTP", control = control_arm(), level = 0.95, robust = FALSE, tau = NULL) {
+#' arm_means(fit, control = "Vehicle", ratio = TRUE)$contrasts
+arm_means <- function(fit, arm = "TRTP", control = control_arm(), level = 0.95, robust = FALSE, tau = NULL, ratio = FALSE) {
   if (robust && !identical(class(fit), "lm")) stop2("robust = TRUE is for models from lm().")
-  if (inherits(fit, "survfit")) return(arm_areas(fit, arm, control, level, tau))
+  if (inherits(fit, "survfit")) return(arm_areas(fit, arm, control, level, tau, ratio))
   if (inherits(fit, "coxph")) return(arm_hazards(fit, arm, control, level))
-  if (inherits(fit, "glm")) return(arm_proportions(fit, arm, control, level))
+  if (inherits(fit, "glm")) return(arm_proportions(fit, arm, control, level, ratio))
   if (!inherits(fit, c("lm", "lme"))) {
     stop2("arm_means() handles models from lm(), nlme::lme(), glm() with family = binomial, and survival::coxph(), ",
           "and curves from survival::survfit().")
@@ -133,7 +139,20 @@ arm_means <- function(fit, arm = "TRTP", control = control_arm(), level = 0.95, 
                       row.names = NULL)
   others <- setdiff(arms, control)
   D <- L[others, , drop = FALSE] - L[rep(control, length(others)), , drop = FALSE]
-  list(means = means, contrasts = data.frame(arm = others, estimate(D), row.names = NULL))
+  x <- estimate(D)
+  if (ratio) x <- ratios(m$estimate, L %*% V %*% t(L), match(others, arms), match(control, arms), x$df, level)
+  list(means = means, contrasts = data.frame(arm = others, x, row.names = NULL))
+}
+
+# Ratios of means to that of the control (number k), from the means and their covariance
+# matrix, with intervals on the logarithmic scale
+ratios <- function(m, V, others, k, df, level) {
+  if (any(m <= 0)) stop2("ratio = TRUE needs means above 0 in all arms.")
+  est <- m[others] / m[k]
+  se <- sqrt(diag(V)[others] / m[others]^2 + V[k, k] / m[k]^2 - 2 * V[others, k] / (m[others] * m[k]))
+  half <- qt(1 - (1 - level) / 2, df) * se
+  data.frame(estimate = est, se = se, df = df, lower = est * exp(-half), upper = est * exp(half),
+             p = 2 * stats::pt(-abs(log(est)) / se, df))
 }
 
 # Variance of the coefficients without the assumption of equal variances
@@ -146,7 +165,7 @@ sandwich_vcov <- function(fit) {
 }
 
 # Areas under the Kaplan-Meier curves up to tau
-arm_areas <- function(fit, arm, control, level, tau) {
+arm_areas <- function(fit, arm, control, level, tau, ratio = FALSE) {
   if (is.null(tau)) stop2("Give tau, the end of the time in which the mean is calculated, for example tau = 12.")
   prefix <- paste0(arm, "=")
   curves <- names(fit$strata)
@@ -166,6 +185,10 @@ arm_areas <- function(fit, arm, control, level, tau) {
                       lower = area[, 1] - z * area[, 2], upper = area[, 1] + z * area[, 2], row.names = NULL)
   k <- match(control, arms)
   others <- setdiff(seq_along(arms), k)
+  if (ratio) {
+    x <- ratios(means$mean, diag(means$se^2), others, k, Inf, level)
+    return(list(means = means, contrasts = data.frame(arm = arms[others], x)))
+  }
   est <- means$mean[others] - means$mean[k]
   se <- sqrt(means$se[others]^2 + means$se[k]^2)
   list(means = means, contrasts = data.frame(arm = arms[others], estimate = est, se = se, df = Inf, lower = est - z * se,
@@ -173,7 +196,7 @@ arm_areas <- function(fit, arm, control, level, tau) {
 }
 
 # Proportions standardised to all participants, from a logistic regression
-arm_proportions <- function(fit, arm, control, level) {
+arm_proportions <- function(fit, arm, control, level, ratio = FALSE) {
   if (fit$family$family != "binomial" || fit$family$link != "logit") {
     stop2("Of the models from glm(), arm_means() handles logistic regression: family = binomial.")
   }
@@ -206,6 +229,7 @@ arm_proportions <- function(fit, arm, control, level) {
                       lower = stats::plogis(stats::qlogis(prop) - wide), upper = stats::plogis(stats::qlogis(prop) + wide))
   k <- match(control, arms)
   others <- setdiff(seq_along(arms), k)
+  if (ratio) return(list(means = means, contrasts = data.frame(arm = arms[others], ratios(prop, V, others, k, Inf, level))))
   est <- prop[others] - prop[k]
   se <- sqrt(diag(V)[others] + V[k, k] - 2 * V[others, k])
   list(means = means, contrasts = data.frame(arm = arms[others], estimate = est, se = se, df = Inf, lower = est - z * se,

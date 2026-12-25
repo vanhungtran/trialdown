@@ -501,3 +501,72 @@ test_that("each arm can be told from the paper and, without colour, from the oth
     expect_equal(anyDuplicated(arm_dashes(study)), 0)
   }
 })
+
+test_that("the names of the arms under a profile have room at the left", {
+  room <- function(p) on_device({
+    g <- ggplot2::ggplotGrob(p)
+    inches(sum(g$widths[seq_len(min(g$layout$l[startsWith(g$layout$name, "panel")]) - 1)]))
+  })
+  # The axis ends below 100, so its numbers are narrower than those of pretty()
+  ends <- c(24, 43, 44)
+  d <- data.frame(USUBJID = rep(1:60, 3), AVISIT = rep(paste("Week", c(4, 8, 12)), each = 60),
+                  AVAL = unlist(lapply(ends, function(k) rep(1:0, c(k, 60 - k)))))
+  for (label in c("[Test product]", "Product X 0.1% twice daily", "A")) {
+    s <- study_with(design = "single_arm", primary_endpoint = "binary")
+    s$arms[[1]]$label <- label
+    d$TRTP <- label
+    p <- fig_profile(d, value = "AVAL", percent = TRUE, n = TRUE, study = s)
+    lines <- strsplit(wrap(label, 1.7, look$text), "\n", fixed = TRUE)[[1]]
+    wide <- on_device(max(vapply(c("Participants", lines), text_size, c(wide = 0, high = 0), look$text)["wide", ]))
+    expect_gte(room(p), wide + 5 / 72)
+    draws(p)
+  }
+})
+
+test_that("the forest plot of a non-inferiority trial has the margin on its side", {
+  read_study(example_study())
+  line <- function(p) {
+    lines <- Filter(function(l) inherits(l$geom, "GeomVline"), p$layers)
+    unname(vapply(lines, function(l) l$data$xintercept, 0))
+  }
+  expect_equal(line(fig_forest()), 0)
+  # Without a value the layout has a line and no number
+  open <- fig_forest(margin = NA)
+  expect_lt(line(open)[2], min(open$data$lower))
+  expect_match(open$labels$caption, "Dashed line: margin of non-inferiority.", fixed = TRUE)
+  expect_gt(line(fig_forest(margin = 2))[2], 0)
+  expect_gt(line(fig_forest(margin = NA, ratio = TRUE))[2], 1)
+  expect_lt(line(fig_forest(margin = 0.8, ratio = TRUE))[2], 1)
+  draws(open)
+  # With results a margin that is still open is left out
+  est <- data.frame(label = "Primary analysis", estimate = 1, lower = 0, upper = 2)
+  expect_equal(line(fig_forest(est, margin = NA)), 0)
+  expect_no_match(fig_forest(est, margin = NA)$labels$caption, "Dashed")
+  expect_equal(line(fig_forest(est, margin = -1)), c(0, -1))
+})
+
+test_that("the design and the flow count clusters, and one arm is not randomised", {
+  text <- function(p) gsub("\\s+", " ", gsub("\u00a0", " ", paste(c(labels_of(p), p$labels$caption), collapse = " | ")))
+  s <- study_with(cluster = "practices", sample_size = list(type = "continuous", delta = 4, sd = 7.5, cluster_size = 25,
+                                                            icc = 0.1, power = 0.9))
+  expect_match(text(fig_schema(s)), paste(sample_size(s)$clusters, "clusters"), fixed = TRUE)
+  expect_match(text(fig_schema(s)), "R: randomisation of the clusters.", fixed = TRUE)
+  d <- example_trial_data(s)$adsl
+  flow <- text(fig_flow(d, study = s))
+  for (a in arm_labels(s)) {
+    z <- d[d$TRT01P %in% a, ]
+    n <- length(unique(z$CLUSTID))
+    expect_match(flow, paste0(a, " (n = ", nrow(z), ") Clusters (n = ", n, ")"), fixed = TRUE)
+    expect_match(flow, paste0("Clusters in the full analysis set (n = ", length(unique(z$CLUSTID[z$FASFL == "Y"])), ")"), fixed = TRUE)
+  }
+  one <- study_with(design = "single_arm", primary_endpoint = "binary",
+                    sample_size = list(type = "performance_goal", p0 = 0.8, p1 = 0.9, power = 0.9))
+  for (p in list(fig_schema(one), fig_flow(study = one), fig_flow(example_trial_data(one)$adsl, study = one))) {
+    expect_no_match(text(p), "andomis|Stage|luster")
+    expect_match(text(p), arm_labels(one), fixed = TRUE)
+  }
+  for (k in list(s, one)) {
+    expect_text_inside(fig_schema(k), "schema")
+    expect_text_inside(fig_flow(study = k), "flow")
+  }
+})

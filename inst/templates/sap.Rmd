@@ -475,9 +475,14 @@ The trial has one primary endpoint and one primary comparison. Non-inferiority i
 The trial has one primary endpoint, which is tested once against the performance goal with a one-sided level of 2.5%. [Secondary endpoints that are tested as well, and their order.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
 <!-- end -->
 
-<!-- if: !noninferiority -->
+<!-- if: comparative && !noninferiority -->
 ::: guidance
 Several primary endpoints, more than one comparison with the control, and interim analyses all raise the type I error (ICH E9 2.2.5 and 5.6; ICH E3 11.4.2.5; Gamble 2017 items 16 to 18).
+:::
+<!-- end -->
+<!-- if: goal -->
+::: guidance
+Several primary endpoints and interim analyses raise the type I error (ICH E9 2.2.5 and 5.6; ICH E3 11.4.2.5; Gamble 2017 items 16 to 18).
 :::
 <!-- end -->
 <!-- if: noninferiority -->
@@ -506,7 +511,12 @@ Outliers | Kept. [If a value is impossible, it is queried before the database lo
 
 # Summary of study data
 
+<!-- if: !goal -->
 Data are summarised by treatment with the statistics of section \@ref(reporting). The layouts are given in the appendices.
+<!-- end -->
+<!-- if: goal -->
+Data are summarised with the statistics of section \@ref(reporting). The layouts are given in the appendices.
+<!-- end -->
 <!-- if: design == "crossover" -->
 Disposition, deviations, baseline data, medical history, medication and laboratory values are summarised by treatment sequence.
 <!-- end -->
@@ -565,7 +575,12 @@ Medical history is coded with the Medical Dictionary for Regulatory Activities (
 
 ## Treatment compliance
 
+<!-- if: !goal -->
 Compliance is [the number of doses taken divided by the number planned, in percent] and is summarised by treatment.
+<!-- end -->
+<!-- if: goal -->
+Compliance is [the number of doses taken divided by the number planned, in percent] and is summarised for all participants.
+<!-- end -->
 
 ::: guidance
 ICH E3 10.2 for deviations, 11.2 for baseline data and 11.3 for compliance; Gamble 2017 item 25.
@@ -613,24 +628,24 @@ The number of successes that meets the goal is stated with the sample size, if a
 :::
 <!-- end -->
 <!-- if: endpoint == "binary" && comparative && !cluster -->
-The proportion of participants with a response at [the primary time point] is compared between treatments by logistic regression with treatment, [the stratification factors] and the baseline value as covariates. The model gives for each participant of the full analysis set the probability of a response under either treatment. The means of these probabilities are the proportions under the test product and under the control (standardisation). The result is the difference between them with its 95% confidence interval (CI).
+The proportion of participants with a response at [the primary time point] is compared between treatments by logistic regression with treatment, [the stratification factors] and the baseline value as covariates. The model gives for each participant of the full analysis set the probability of a response under either treatment. The means of these probabilities are the proportions under the test product and under the control (standardisation). The result is the difference between them with its 95% confidence interval (CI). The ratio of the two proportions is given as well, with an interval calculated on the logarithmic scale.
 <!-- if: !noninferiority -->
 The null hypothesis is rejected if the two-sided p-value is below 0.05.
 <!-- end -->
 The standard error does not need the logistic model to be right and takes into account that the covariates are those of a sample [@ye2023]. If the model cannot be fitted, for example because nobody in a stratum has a response, [the strata are combined in the order ...].
 
 ::: guidance
-`arm_means()` calculates the proportions and their difference from the logistic model. The odds ratio of the same model is another quantity: it changes with the covariates in the model even without confounding, whereas the difference and the ratio of proportions do not (FDA, Adjusting for covariates in randomized clinical trials for drugs and biological products, May 2023, section III.C). Name in the estimand which of them is meant (Gamble 2017 items 27a to 27d).
+`arm_means()` calculates the proportions and their difference from the logistic model. The odds ratio of the same model is another quantity: it changes with the covariates in the model even without confounding, whereas the difference and the ratio of proportions do not (FDA, Adjusting for covariates in randomized clinical trials for drugs and biological products, May 2023, section III.C). Name in the estimand which of them is meant (Gamble 2017 items 27a to 27d). CONSORT 2025 item 26 asks for the absolute and the relative effect of a binary endpoint; `arm_means(ratio = TRUE)` gives the ratio.
 :::
 <!-- end -->
 <!-- if: endpoint == "binary" && cluster -->
-The proportion of participants with a response at [the primary time point] is calculated for each cluster. The proportions are compared between treatments by a linear model with treatment [and the stratification factors of the clusters], in which each cluster has the same weight; without further factors this is a t-test of the clusters. The degrees of freedom are the number of clusters minus the number of coefficients of the model. The result is the difference between the mean proportions of the clusters under the test product and under the control with its 95% confidence interval (CI).
+The proportion of participants with a response at [the primary time point] is calculated for each cluster. The proportions are compared between treatments by a linear model with treatment [and the stratification factors of the clusters], in which each cluster has the same weight; without further factors this is a t-test of the clusters. The degrees of freedom are the number of clusters minus the number of coefficients of the model. The result is the difference between the mean proportions of the clusters under the test product and under the control with its 95% confidence interval (CI). The ratio of the two proportions is given as well, with an interval calculated on the logarithmic scale. The intracluster correlation coefficient is estimated from the variances between and within the clusters in a linear mixed model.
 <!-- if: !noninferiority -->
 The null hypothesis is rejected if the two-sided p-value is below 0.05.
 <!-- end -->
 
 ::: guidance
-Participants of one cluster are alike, so an analysis that ignores the clusters gives an interval that is too short. With equal weights the result is the effect averaged over clusters; with weights in proportion to the size of the clusters it is the effect averaged over participants. The two differ if outcome or effect depend on the size of the cluster [@kahan2023]. Name in the estimand which of them is meant. To adjust for covariates of the participants, take the residuals of a logistic model without treatment in place of the responses, or use generalised estimating equations with a correction for the number of clusters.
+The report has to give the intracluster correlation coefficient [@campbell2012, item 17a]. Participants of one cluster are alike, so an analysis that ignores the clusters gives an interval that is too short. With equal weights the result is the effect averaged over clusters; with weights in proportion to the size of the clusters it is the effect averaged over participants. The two differ if outcome or effect depend on the size of the cluster [@kahan2023]. Name in the estimand which of them is meant. To adjust for covariates of the participants, take the residuals of a logistic model without treatment in place of the responses, or use generalised estimating equations with a correction for the number of clusters.
 :::
 <!-- end -->
 <!-- if: endpoint == "time_to_event" -->
@@ -643,18 +658,18 @@ The hazard ratio (HR) of the test product to the control is estimated with its t
 The proportions without an event are estimated by the Kaplan-Meier method [@kaplan1958] and shown as curves with the numbers at risk. The proportions at [6 and 12 months] and the quartiles of the time to the event are given with confidence intervals; those of the quartiles follow Brookmeyer and Crowley [@brookmeyer1982] on the log-log scale.
 
 ::: guidance
-The analysis is done when [the number of events] of the sample size has been observed; say here what happens if the events come more slowly than expected. If another event makes the event of interest impossible, for example death from another cause, name the strategy in the estimand: a Kaplan-Meier curve that censors such participants estimates a proportion in a world without the other event, and the cumulative incidence function is then the better description (Gamble 2017 items 27a to 27d).
+The analysis is done when the number of events of the sample size has been observed; say here what happens if the events come more slowly than expected. If another event makes the event of interest impossible, for example death from another cause, name the strategy in the estimand: a Kaplan-Meier curve that censors such participants estimates a proportion in a world without the other event, and the cumulative incidence function is then the better description (Gamble 2017 items 27a to 27d).
 :::
 <!-- end -->
 <!-- if: endpoint == "continuous" && cluster -->
-The change from baseline at [the primary time point] is compared between treatments by a linear mixed model with treatment, [the stratification factors of the clusters] and the baseline value as fixed effects and cluster as random effect, fitted by restricted maximum likelihood (REML). The degrees of freedom of the comparison are those of the clusters: their number minus the number of coefficients that are the same for all participants of a cluster. The result is the difference between the model means of the test product and the control with its 95% confidence interval (CI).
+The change from baseline at [the primary time point] is compared between treatments by a linear mixed model with treatment, [the stratification factors of the clusters] and the baseline value as fixed effects and cluster as random effect, fitted by restricted maximum likelihood (REML). The degrees of freedom of the comparison are those of the clusters: their number minus the number of coefficients that are the same for all participants of a cluster. The result is the difference between the model means of the test product and the control with its 95% confidence interval (CI). The intracluster correlation coefficient is estimated from the variances between and within the clusters.
 <!-- if: !noninferiority -->
 The null hypothesis is rejected if the two-sided p-value is below 0.05.
 <!-- end -->
-The intracluster correlation (ICC) of the model is reported. Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
+Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
 
 ::: guidance
-Participants of one cluster are alike, so an analysis that ignores the clusters gives an interval that is too short. The effect averaged over participants and the effect averaged over clusters differ if outcome or effect depend on the size of the cluster, and the mixed model can then be biased for both; an analysis of the cluster means is not [@kahan2023]. If this is possible, make the comparison of the cluster means the primary analysis: `lm()` on one row per cluster, with weights in proportion to the size for the effect averaged over participants and without weights for the effect averaged over clusters.
+The report has to give the intracluster correlation coefficient [@campbell2012, item 17a]. Participants of one cluster are alike, so an analysis that ignores the clusters gives an interval that is too short. The effect averaged over participants and the effect averaged over clusters differ if outcome or effect depend on the size of the cluster, and the mixed model can then be biased for both; an analysis of the cluster means is not [@kahan2023]. If this is possible, make the comparison of the cluster means the primary analysis: `lm()` on one row per cluster, with weights in proportion to the size for the effect averaged over participants and without weights for the effect averaged over clusters.
 :::
 <!-- end -->
 <!-- if: design == "parallel" && endpoint == "continuous" && !cluster -->
@@ -723,7 +738,7 @@ Sensitivity analyses address the same estimand under other assumptions about mis
 1. Participants without a value are left out. This assumes that values are missing at random given the variables in the model.
 2. Participants without a value count against the test product: as no response under the test product and as a response under the control. [If the conclusion changes, the analysis is repeated for all numbers of responses among the missing values of the two arms, and the combinations with another conclusion are judged for plausibility.]
 <!-- if: cluster -->
-3. The clusters have weights in proportion to their number of participants. This gives the difference averaged over participants.
+3. The clusters have weights in proportion to their number of participants. This gives the difference averaged over participants. Its standard error allows for unequal variances of the clusters (sandwich estimator).
 <!-- end -->
 
 <!-- end -->
@@ -795,7 +810,12 @@ If a binary endpoint counts a participant without a value as having no response,
 
 ## Exploratory endpoints
 
+<!-- if: !goal -->
 [Methods, or: exploratory endpoints are summarised by treatment and visit.]
+<!-- end -->
+<!-- if: goal -->
+[Methods, or: exploratory endpoints are summarised by visit.]
+<!-- end -->
 <!-- end -->
 
 <!-- if: pk -->
@@ -845,11 +865,21 @@ Predefine who selects the terminal phase and when, and that this is done without
 
 # Safety analyses
 
+<!-- if: !goal -->
 The safety analyses use the safety set and are descriptive. Percentages refer to the participants who received the treatment in question.
+<!-- end -->
+<!-- if: goal -->
+The safety analyses use the safety set and are descriptive. Percentages refer to all participants of this set.
+<!-- end -->
 
 ## Extent of exposure
 
+<!-- if: !goal -->
 The [number of doses and duration of treatment] are summarised by treatment.
+<!-- end -->
+<!-- if: goal -->
+The [number of doses and duration of treatment] are summarised.
+<!-- end -->
 
 ## Adverse events
 
@@ -882,8 +912,11 @@ Deaths, SAEs and events that led to discontinuation are listed with onset, durat
 
 ## Clinical laboratory
 
-<!-- if: design != "crossover" -->
+<!-- if: design != "crossover" && !goal -->
 Laboratory values are summarised by treatment at baseline and at the last visit, with the change (Table \@ref(tab:tbl-shell-change)).
+<!-- end -->
+<!-- if: goal -->
+Laboratory values are summarised at baseline and at the last visit, with the change (Table \@ref(tab:tbl-shell-change)).
 <!-- end -->
 <!-- if: design == "crossover" -->
 Laboratory values are measured before the first and after the last period. They are summarised by sequence at baseline and at the last visit, with the change (Table \@ref(tab:tbl-shell-change)).
@@ -916,7 +949,12 @@ ICH E3 12.1 for exposure, 12.3 for deaths and serious events, 12.4 for laborator
 
 - Continuous variables: n, mean, standard deviation (SD), median, quartiles, minimum and maximum. Mean, SD, median and quartiles have one decimal more than the recorded values; minimum and maximum have the same number.
 - Quartiles: average of the two neighbouring values where the empirical distribution function has a step (definition 5 in SAS, type 2 in R).
+<!-- if: !goal -->
 - Categorical variables: number and percentage of participants. Percentages have one decimal. The denominator is the number of participants with a value, or the number in the arm for events.
+<!-- end -->
+<!-- if: goal -->
+- Categorical variables: number and percentage of participants. Percentages have one decimal. The denominator is the number of participants with a value, or the number in the analysis set for events.
+<!-- end -->
 <!-- if: design != "dose_escalation" -->
 - P-values have three decimals; smaller ones are given as "<0.001".
 <!-- end -->
@@ -925,8 +963,11 @@ ICH E3 12.1 for exposure, 12.3 for deaths and serious events, 12.4 for laborator
 <!-- if: comparative -->
 - Treatments appear in the order [test product, control], under the labels of Table \@ref(tab:tbl-arms).
 <!-- end -->
-<!-- if: noninferiority -->
-- Differences are test product minus control and hazard ratios test product to control, so that they agree with the sign of the margin.
+<!-- if: noninferiority && endpoint != "time_to_event" -->
+- Differences are test product minus control, which agrees with the sign of the margin.
+<!-- end -->
+<!-- if: noninferiority && endpoint == "time_to_event" -->
+- Hazard ratios are test product to control, which is also the direction of the margin.
 <!-- end -->
 <!-- if: design == "dose_escalation" -->
 - Treatments appear in the order placebo, then doses from low to high, under the labels of Table \@ref(tab:tbl-arms).
@@ -997,7 +1038,12 @@ Table 14.1.7 | Exposure and compliance | Safety set
 # if: cluster
 Table 14.1.8 | Number and size of the clusters | FAS
 # end
+# if: !(endpoint == "binary" && comparative)
 Table 14.2.1 | Primary endpoint: primary analysis | FAS
+# end
+# if: endpoint == "binary" && comparative
+Table 14.2.1 | Primary endpoint: primary analysis, and ratio of the proportions | FAS
+# end
 # if: design == "parallel" && endpoint == "continuous"
 Table 14.2.2 | Primary endpoint: values by visit | FAS
 # end
@@ -1230,6 +1276,13 @@ tlf_effect(ratio = TRUE, label = NULL, margin = margin, notes = notes)
 ```
 
 <!-- end -->
+<!-- if: endpoint == "binary" && comparative -->
+```{r shell-ratio, tab.id="tbl-shell-ratio", tab.cap="Shell: ratio of the proportions of participants with a response"}
+tlf_effect(ratio = TRUE, label = NULL, test = FALSE,
+           notes = "From the model of the primary analysis; the interval is calculated on the logarithmic scale.")
+```
+
+<!-- end -->
 <!-- if: goal -->
 ```{r shell-primary, tab.id="tbl-shell-primary", tab.cap="Shell: success rate and comparison with the performance goal"}
 goal <- sample_size()$p0
@@ -1258,8 +1311,12 @@ tlf_baseline(vars = c("Primary endpoint" = "STATUS"), arm = "TRTP", total = FALS
 ```
 
 ```{r shell-visits, tab.id="tbl-shell-visits", tab.cap="Shell: proportions by visit"}
-# if: comparative
+# if: comparative && !cluster
 tlf_rates(analyses = c("Visit 2" = "V2", "Visit 3" = "V3"))
+# end
+# if: cluster
+# Without intervals, because those that ignore the clusters are too short
+tlf_rates(analyses = c("Visit 2" = "V2", "Visit 3" = "V3"), level = NULL)
 # end
 # if: goal
 tlf_rates(analyses = c("Visit 2" = "V2", "Visit 3" = "V3"), label = "With a success")
@@ -1377,14 +1434,20 @@ fig_survival(xlab = "Months after randomisation")
 <!-- end -->
 <!-- if: endpoint == "binary" || endpoint == "continuous" -->
 ```{r fig-shell-profile, fig.cap="Shell: primary endpoint over time"}
-# if: endpoint == "binary" && comparative
-fig_profile(visits = c("Visit 1", "Visit 2", "Visit 3"), ylab = "Participants with a response (%)", increase = TRUE)
+# if: endpoint == "binary" && comparative && !cluster
+fig_profile(visits = c("Visit 1", "Visit 2", "Visit 3"), ylab = "Participants with a response (%)", percent = TRUE)
+# end
+# if: endpoint == "binary" && cluster
+fig_profile(visits = c("Visit 1", "Visit 2", "Visit 3"), ylab = "Participants with a response (%)", percent = TRUE, error = "none")
 # end
 # if: goal
-fig_profile(visits = c("Visit 1", "Visit 2", "Visit 3"), ylab = "Participants with a success (%)", increase = TRUE)
+fig_profile(visits = c("Visit 1", "Visit 2", "Visit 3"), ylab = "Participants with a success (%)", percent = TRUE)
 # end
-# if: design == "parallel" && endpoint == "continuous"
+# if: design == "parallel" && endpoint == "continuous" && !cluster
 fig_profile(visits = c("Baseline", "Visit 2", "Visit 3"), ylab = "Mean change from baseline")
+# end
+# if: endpoint == "continuous" && cluster
+fig_profile(visits = c("Baseline", "Visit 2", "Visit 3"), ylab = "Mean change from baseline", error = "none")
 # end
 # if: design == "crossover"
 fig_profile(visits = c("Baseline", "Time 1", "Time 2"), xlab = "Time after the dose", ylab = "Mean change from baseline")

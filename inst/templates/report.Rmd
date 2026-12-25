@@ -32,15 +32,27 @@ d <- example_trial_data(study)
 check_trial_data(d)
 
 adsl <- d$adsl
-# if: design != "single_arm"
+# if: design != "single_arm" && !cluster
 randomised <- subset(adsl, RANDFL == "Y")
+# end
+# if: design == "single_arm" || cluster
+enrolled <- subset(adsl, ENRLFL == "Y")
+# end
+# if: design == "crossover"
 safety <- subset(adsl, SAFFL == "Y")
+# end
+# if: tumour
+fas <- subset(adsl, FASFL == "Y")
+# end
+# if: design != "single_arm"
 
 # Participants per treatment received: the denominators of the safety tables
 # end
-# if: design == "single_arm"
-enrolled <- subset(adsl, ENRLFL == "Y")
-fas <- subset(adsl, FASFL == "Y")
+# if: goal
+
+# Treated participants: the denominator of the safety tables
+# end
+# if: tumour
 
 # Treated participants per cohort and in all: the denominators of the safety tables
 # end
@@ -50,28 +62,38 @@ N <- arm_n(subset(d$adtrt, TRTA != ""), "TRTA")
 # judgement. Events before the first dose are listed only.
 teae <- subset(d$adae, TRTEMFL == "Y")
 teae$AEREL[is.na(teae$AEREL)] <- "RELATED"
-# if: design != "single_arm"
+# if: !tumour
 teae$AESEV[is.na(teae$AESEV)] <- "SEVERE"
 # end
-# if: design == "single_arm"
+# if: tumour
 teae$AETOXGR[is.na(teae$AETOXGR)] <- "3"
 # end
 
 # Columns of adsl that flag the analysis sets
 sets <- c(
-# if: comparative
+# if: comparative || goal
   "Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL",
 # end
 # if: pk
   "Pharmacokinetic set" = "PKFL",
 # end
-# if: design != "single_arm"
+# if: !tumour
   "Safety set" = "SAFFL"
 # end
-# if: design == "single_arm"
+# if: tumour
   "Full analysis set" = "FASFL", "Response-evaluable set" = "RESPFL"
 # end
 )
+# if: noninferiority
+
+# Margin of non-inferiority from study.yml
+margin <- sample_size()$margin
+# end
+# if: goal
+
+# Performance goal from study.yml
+goal <- sample_size()$p0
+# end
 ```
 
 <!-- if: report == "csr" -->
@@ -155,7 +177,18 @@ objectives_table()
 
 ## Overall study design and plan
 
+<!-- if: !cluster && !goal -->
 `r study$design_text`. The protocol is given in appendix 16.1.1.
+<!-- end -->
+<!-- if: cluster -->
+`r study$design_text`. Clusters and not participants were randomised: `r study$cluster`. The protocol is given in appendix 16.1.1.
+<!-- end -->
+<!-- if: goal -->
+`r study$design_text`. There was no control group and no randomisation; the result was compared with a fixed rate, the performance goal. The protocol is given in appendix 16.1.1.
+<!-- end -->
+<!-- if: noninferiority -->
+The trial was to show that the test product is not inferior to the control; section \@ref(primary) gives the margin.
+<!-- end -->
 
 ```{r fig-schema, fig.cap="Study design"}
 fig_schema()
@@ -164,9 +197,23 @@ fig_schema()
 ## Discussion of the study design and choice of control
 
 <!-- if: design != "single_arm" -->
-[Reasons for the control, the design, the duration and the washout, if any.]
+<!-- if: design == "crossover" -->
+[Reasons for the control, the design, the duration and the washout.]
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: design != "crossover" -->
+[Reasons for the control, the design and the duration.]
+<!-- end -->
+<!-- end -->
+<!-- if: cluster -->
+[Why clusters and not participants were randomised.]
+<!-- end -->
+<!-- if: noninferiority -->
+[Reasons for the margin: the effect of the control in earlier trials, and how much of it the test product has to keep.]
+<!-- end -->
+<!-- if: goal -->
+[Why the trial had no control group, and the source of the performance goal.]
+<!-- end -->
+<!-- if: tumour -->
 [Why the trial had no control group, and the results with the present treatment from which the response rate of no interest was taken.]
 <!-- end -->
 
@@ -190,10 +237,16 @@ fig_schema()
 arms_table()
 ```
 
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 [Batch numbers and expiry dates.] [How the cohort of a participant was decided.] [Selection and timing of doses, and changes of the dose.] [Who saw which results while the trial was running.] [Prior and concomitant therapy.] [Treatment compliance.]
 <!-- end -->
-<!-- if: design != "single_arm" -->
+<!-- if: goal -->
+[Batch numbers and expiry dates.] [Selection and timing of doses.] [Who assessed the primary endpoint, and who saw which results while the trial was running.] [Prior and concomitant therapy.] [Treatment compliance.]
+<!-- end -->
+<!-- if: cluster -->
+[Batch numbers and expiry dates.] [Method of assigning clusters to treatments.] [Who recruited the participants of a cluster, and whether this person knew the treatment.] [Selection and timing of doses.] [Blinding.] [Prior and concomitant therapy.] [Treatment compliance.]
+<!-- end -->
+<!-- if: design != "single_arm" && !cluster -->
 [Batch numbers and expiry dates.] [Method of assigning participants to treatments.] [Selection and timing of doses.] [Blinding.] [Prior and concomitant therapy.] [Treatment compliance.]
 <!-- end -->
 
@@ -201,22 +254,22 @@ arms_table()
 Use one heading per item, 9.4.1 to 9.4.8, if each needs more than a paragraph (ICH E3 9.4).
 :::
 
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 <!---BLOCK_LANDSCAPE_START--->
 
 <!-- end -->
 ## Efficacy and safety variables
 
 ```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
-# if: design == "single_arm"
+# if: tumour
 schedule_table("schedule.csv")
 # end
-# if: design != "single_arm"
+# if: !tumour
 # More than about 8 columns need a landscape page: see the help of schedule_table()
 schedule_table("schedule.csv", orientation = "portrait")
 # end
 ```
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 
 <!---BLOCK_LANDSCAPE_STOP--->
 <!-- end -->
@@ -243,8 +296,11 @@ estimand_table()
 
 ## Changes in the conduct of the study or planned analyses {#changes}
 
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 [Each change with its date and reason, and whether responses of the cohort were known at that time, or: none.]
+<!-- end -->
+<!-- if: goal -->
+[Each change with its date and reason, and whether results of the primary endpoint were known at that time, or: none.]
 <!-- end -->
 <!-- if: design != "single_arm" -->
 [Each change with its date and reason, and whether it was made before or after the data were unblinded, or: none.]
@@ -307,10 +363,16 @@ fig_schema()
 <!-- end -->
 ## Disposition
 
-<!-- if: design != "single_arm" -->
+<!-- if: design != "single_arm" && !cluster -->
 `r nrow(adsl)` participants were screened and `r nrow(randomised)` were randomised (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being randomised and for discontinuation, and any difference between the arms.]
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: cluster -->
+`r nrow(adsl)` participants were screened and `r nrow(enrolled)` were enrolled in `r length(unique(enrolled$CLUSTID))` clusters (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being enrolled and for discontinuation, and any difference between the arms.] [Clusters that were randomised and did not take part, or left the trial, with the reasons.]
+<!-- end -->
+<!-- if: goal -->
+`r nrow(adsl)` participants were screened, `r nrow(enrolled)` were enrolled and `r sum(adsl$SAFFL == "Y")` were treated (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being enrolled and for discontinuation.]
+<!-- end -->
+<!-- if: tumour -->
 `r nrow(adsl)` participants were screened, `r nrow(enrolled)` were enrolled and `r nrow(fas)` were treated (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being enrolled and for the end of treatment. For each cohort the date and the result of the decision after stage 1.]
 <!-- end -->
 
@@ -334,6 +396,12 @@ tlf_disposition(adsl)
 # end
 ```
 
+<!-- if: cluster -->
+::: guidance
+The CONSORT extension for cluster randomised trials (Campbell 2012) asks for the numbers of clusters that were randomised, treated and analysed (item 13a) and for the losses and exclusions of clusters and of participants (item 13b).
+:::
+
+<!-- end -->
 ## Protocol deviations
 
 ```{r deviations, tab.id="tbl-deviations", tab.cap="Protocol deviations"}
@@ -341,20 +409,20 @@ tlf_disposition(adsl)
 tlf_terms(d$addv, arm_n(randomised, "TRTSEQP"), class = "DVCAT", term = "DVTERM",
           arm = "TRTSEQP", any = "Any deviation", events = TRUE)
 # end
-# if: design %in% c("parallel", "dose_escalation")
+# if: design %in% c("parallel", "dose_escalation") && !cluster
 tlf_terms(d$addv, arm_n(randomised, "TRT01P"), class = "DVCAT", term = "DVTERM",
           arm = "TRTP", any = "Any deviation", events = TRUE)
 # end
-# if: design == "single_arm"
+# if: design == "single_arm" || cluster
 tlf_terms(d$addv, arm_n(enrolled, "TRT01P"), class = "DVCAT", term = "DVTERM",
           arm = "TRTP", any = "Any deviation", events = TRUE)
 # end
 ```
 
-<!-- if: design != "single_arm" -->
+<!-- if: !tumour -->
 [Deviations that led to exclusion from an analysis set.]
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 [Deviations that concern the tumour assessments or the diagnosis of the cohort.]
 <!-- end -->
 
@@ -376,6 +444,14 @@ tlf_sets(adsl, sets)
 tlf_sets(adsl, sets, arm = "TRTSEQP")
 # end
 ```
+<!-- if: cluster -->
+
+```{r clusters, tab.id="tbl-clusters", tab.cap="Number and size of the clusters in the full analysis set"}
+sizes <- aggregate(USUBJID ~ CLUSTID + TRT01P, subset(adsl, FASFL == "Y"), length)
+tlf_baseline(sizes, vars = c("Participants per cluster" = "USUBJID"), arm = "TRT01P", total = FALSE,
+             notes = "N and n: number of clusters.")
+```
+<!-- end -->
 
 ## Demographic and baseline characteristics
 
@@ -383,10 +459,13 @@ tlf_sets(adsl, sets, arm = "TRTSEQP")
 # if: design == "crossover"
 tlf_baseline(randomised, arm = "TRTSEQP")
 # end
-# if: design %in% c("parallel", "dose_escalation")
+# if: design %in% c("parallel", "dose_escalation") && !cluster
 tlf_baseline(randomised)
 # end
-# if: design == "single_arm"
+# if: goal || cluster
+tlf_baseline(enrolled)
+# end
+# if: tumour
 tlf_baseline(fas, arm = "TRT01A", vars = c(
   "Age (years)" = "AGE", "Sex" = "SEX", "Race" = "RACE", "Weight (kg)" = "WEIGHTBL",
   "Body mass index (kg/m²)" = "BMIBL", "ECOG performance status" = "ECOGBL",
@@ -398,7 +477,13 @@ tlf_baseline(fas, arm = "TRT01A", vars = c(
 <!-- if: design != "single_arm" -->
 [Differences between the arms that could matter for the interpretation. No tests are done.]
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: cluster -->
+[Characteristics of the clusters, such as size, place and staff: a second table with one row per cluster in the data.]
+<!-- end -->
+<!-- if: goal -->
+[What is unusual about the participants compared with those who would receive the treatment, and with those from whom the performance goal was derived.]
+<!-- end -->
+<!-- if: tumour -->
 [What is unusual about the participants of a cohort compared with those who would receive the treatment.]
 <!-- end -->
 
@@ -424,12 +509,12 @@ tlf_terms(d$adcm, N, class = "CMCLAS", term = "CMDECOD", any = "Any concomitant 
 
 ## Treatment compliance
 
-<!-- if: design != "single_arm" -->
+<!-- if: !tumour -->
 ```{r compliance, tab.id="tbl-compliance", tab.cap="Treatment compliance"}
 tlf_baseline(d$adex, vars = c("Compliance (%)" = "COMPL"), arm = "TRTA", total = FALSE)
 ```
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 The dose taken in relation to the dose planned is given with the exposure (Table \@ref(tab:tbl-exposure)).
 <!-- end -->
 
@@ -445,7 +530,7 @@ The dose taken in relation to the dose planned is given with the exposure (Table
 ## Primary endpoint {#primary}
 
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 Table \@ref(tab:tbl-response) shows the best overall response and the response rate of each cohort. [For each cohort one sentence: responses and participants, the rate with its confidence interval, and whether the criterion is met.] If the response rate were `r stage_numbers()$p0` in all cohorts, at least one of them would meet the criterion with a probability of `r stage_numbers()$any`.
 
 ```{r response, tab.id="tbl-response", tab.cap="Best overall response, response rate and disease control"}
@@ -459,38 +544,85 @@ fig_waterfall(d$adrs)
 ```
 
 <!-- end -->
-<!-- if: design == "parallel" -->
+<!-- if: goal -->
+```{r primary-data, include=FALSE}
+visit <- "Week 12"                                   # primary time point
+eff <- subset(d$adeff, AVISIT == visit)
+value_status <- c("Value recorded", "Failure because of an intercurrent event", "No value, counted as a failure")
+eff$STATUS <- value_status[ifelse(eff$RESCFL %in% "Y", 2, ifelse(is.na(eff$AVAL), 3, 1))]
+eff$SUCCESS <- ifelse(eff$STATUS == value_status[1], eff$AVALC, "N")
+```
+
+At `r tolower(visit)`, `r sum(eff$SUCCESS == "Y")` of the `r nrow(eff)` participants of the full analysis set had a success. Participants without a value and those with an intercurrent event with the composite variable strategy count as failures.
+
+```{r primary, tab.id="tbl-primary", tab.cap="Success rate and comparison with the performance goal"}
+tlf_rates(eff, c("Primary analysis" = "SUCCESS"), arm = "TRTP", goal = goal, label = "With a success",
+          notes = "p-value: exact one-sided binomial test.")
+```
+
+[The result in one sentence, with the rate, its confidence interval and the p-value, and whether the performance goal is met.]
+
+```{r values-used, tab.id="tbl-values-used", tab.cap="Values of the primary endpoint used in the primary analysis"}
+tlf_baseline(eff, vars = c("Primary endpoint" = "STATUS"), arm = "TRTP", total = FALSE,
+             levels = list(STATUS = value_status), notes = "Number of participants (% of N).")
+```
+
+```{r visits-data, include=FALSE}
+# One column of Y and N for each visit, with the rules of the primary analysis
+course <- transform(d$adeff, SUCCESS = ifelse(RESCFL %in% "Y" | is.na(AVAL), "N", AVALC))
+by_visit <- reshape(course[c("USUBJID", "TRTP", "AVISIT", "SUCCESS")], direction = "wide",
+                    idvar = c("USUBJID", "TRTP"), timevar = "AVISIT")
+visits <- levels(d$adeff$AVISIT)
+```
+
+```{r visits, tab.id="tbl-visits", tab.cap="Participants with a success by visit"}
+tlf_rates(by_visit, setNames(paste0("SUCCESS.", visits), visits), arm = "TRTP", label = "With a success")
+```
+
+```{r fig-profile, fig.cap="Participants with a success by visit"}
+fig_profile(transform(course, SUCCESS = as.numeric(SUCCESS == "Y")), value = "SUCCESS", percent = TRUE,
+            ylab = "Participants with a success (%)", n = TRUE)
+```
+<!-- end -->
+<!-- if: design == "parallel" && endpoint == "continuous" -->
 ```{r primary-model, include=FALSE}
+# if: cluster
+library(nlme)
+# end
 visit <- "Week 12"                                   # primary time point
 eff <- subset(d$adeff, AVISIT == visit)
 eff$TRTP <- factor(eff$TRTP, arm_labels(study))
 value_status <- c("Used in the primary analysis", "Set to missing after an intercurrent event", "No value")
 eff$STATUS <- value_status[ifelse(is.na(eff$CHG), 3, ifelse(eff$RESCFL %in% "Y", 2, 1))]
 eff$CHG[eff$RESCFL %in% "Y"] <- NA                   # hypothetical strategy for rescue medication
+# if: !cluster
 # Participants without a value are not in the model. If many values are missing, or were set
 # to missing after a poor response, impute them first: see the guidance in the analysis plan
+# end
 # if: multicentre
 fit <- lm(CHG ~ TRTP + SITEID + BASE, data = eff)
 # end
-# if: !multicentre
+# if: !multicentre && !cluster
 fit <- lm(CHG ~ TRTP + BASE, data = eff)
 # end
+# if: cluster
+fit <- lme(CHG ~ TRTP + BASE, random = ~ 1 | CLUSTID, data = eff, na.action = na.omit, method = "REML")
+# end
 primary <- arm_means(fit, "TRTP")
+# if: cluster
+
+# Intracluster correlation coefficient, from the variances between and within the clusters
+variances <- as.numeric(VarCorr(fit)[, "Variance"])
+icc <- variances[1] / sum(variances)
+# end
 ```
 
+<!-- if: !cluster -->
 The primary analysis compares the change from baseline at `r tolower(visit)` by analysis of covariance. It includes `r nobs(fit)` of `r nrow(eff)` participants of the full analysis set; the others have no value or have one after an intercurrent event with the hypothetical strategy.
-
-```{r primary, tab.id="tbl-primary", tab.cap="Primary analysis of the primary endpoint"}
-tlf_effect(primary$means, primary$contrasts, notes = c(
-# if: multicentre
-  "Analysis of covariance with treatment, centre and baseline value.",
-# end
-# if: !multicentre
-  "Analysis of covariance with treatment and baseline value.",
-# end
-  if (length(study$arms) > 2) "Confidence intervals and p-values are not adjusted for the number of comparisons."
-))
-```
+<!-- end -->
+<!-- if: cluster -->
+The primary analysis compares the change from baseline at `r tolower(visit)` with a linear mixed model in which the cluster is a random effect. It includes `r nobs(fit)` of `r nrow(eff)` participants of the full analysis set, from `r length(unique(eff$CLUSTID[!is.na(eff$CHG)]))` clusters; the others have no value or have one after an intercurrent event with the hypothetical strategy. The intracluster correlation coefficient is estimated as `r fmt_num(icc, 3)`; the sample size was calculated with `r study$sample_size$icc`.
+<!-- end -->
 <!-- end -->
 <!-- if: design == "crossover" -->
 ```{r primary-model, include=FALSE}
@@ -511,35 +643,191 @@ primary <- arm_means(fit, "TRTP")
 ```
 
 The primary analysis compares the change from the baseline of the period at `r time` with a linear mixed model. It includes `r nobs(fit)` periods of `r length(unique(eff$USUBJID[!is.na(eff$CHG)]))` participants.
+<!-- end -->
+<!-- if: endpoint == "binary" && comparative -->
+```{r primary-model, include=FALSE}
+# if: cluster
+library(nlme)
+# end
+visit <- "Week 12"                                   # primary time point
+eff <- subset(d$adeff, AVISIT == visit)
+eff$TRTP <- factor(eff$TRTP, arm_labels(study))
+value_status <- c("Value recorded", "No response because of an intercurrent event", "No value, counted as no response")
+eff$STATUS <- value_status[ifelse(eff$RESCFL %in% "Y", 2, ifelse(is.na(eff$AVAL), 3, 1))]
+eff$Y <- ifelse(eff$STATUS == value_status[1], eff$AVAL, 0)
+# if: multicentre
+fit <- glm(Y ~ TRTP + SITEID + BASE, family = binomial, data = eff)
+# end
+# if: !multicentre && !cluster
+fit <- glm(Y ~ TRTP + BASE, family = binomial, data = eff)
+# end
+# if: cluster
 
-```{r primary, tab.id="tbl-primary", tab.cap="Primary analysis of the primary endpoint"}
-tlf_effect(primary$means, primary$contrasts, digits = 3, notes = c(
-  "Linear mixed model with treatment, period, sequence, period baseline and the participant's mean baseline as fixed effects and participant as random effect.",
-  if (length(study$arms) > 2) "Confidence intervals and p-values are not adjusted for the number of comparisons."
-))
+# One row per cluster, with the proportion of its participants who had a response
+by_cluster <- function(data) {
+  z <- aggregate(Y ~ CLUSTID + TRTP, data, function(y) c(mean(y), length(y)))
+  data.frame(z[c("CLUSTID", "TRTP")], Y = z$Y[, 1], SIZE = z$Y[, 2])
+}
+clusters <- by_cluster(eff)
+fit <- lm(Y ~ TRTP, data = clusters)
+# end
+primary <- arm_means(fit, "TRTP")
+# if: cluster
+
+# Intracluster correlation coefficient, from the variances between and within the clusters
+variances <- as.numeric(VarCorr(lme(Y ~ TRTP, random = ~ 1 | CLUSTID, data = eff))[, "Variance"])
+icc <- variances[1] / sum(variances)
+# end
 ```
+
+<!-- if: !cluster -->
+The primary analysis compares the proportions of participants with a response at `r tolower(visit)` by logistic regression with standardisation. It includes `r nobs(fit)` of `r nrow(eff)` participants of the full analysis set. Participants without a value and those with an intercurrent event with the composite variable strategy count as having no response.
+<!-- end -->
+<!-- if: cluster -->
+The primary analysis compares the proportions of participants with a response at `r tolower(visit)` by a linear model with one value for each of the `r nobs(fit)` clusters, which hold the `r nrow(eff)` participants of the full analysis set. Participants without a value and those with an intercurrent event with the composite variable strategy count as having no response. The intracluster correlation coefficient is estimated as `r fmt_num(icc, 3)`; the sample size was calculated with `r study$sample_size$icc`.
+<!-- end -->
+<!-- end -->
+<!-- if: endpoint == "time_to_event" -->
+```{r primary-model, include=FALSE}
+library(survival)
+eff <- subset(d$adtte, PARAMCD == "PRIM")
+eff$TRTP <- factor(eff$TRTP, arm_labels(study))
+fit <- coxph(Surv(AVAL, CNSR == 0) ~ TRTP + strata(STRAT1R), data = eff)
+primary <- arm_means(fit, "TRTP")
+control <- setdiff(arm_labels(study), primary$contrasts$arm)
+# if: !noninferiority
+
+# The p-value is that of the log-rank test with the same strata
+primary$contrasts$p <- vapply(primary$contrasts$arm, function(arm) {
+  two <- droplevels(subset(eff, TRTP %in% c(arm, control)))
+  test <- survdiff(Surv(AVAL, CNSR == 0) ~ TRTP + strata(STRAT1R), data = two)
+  pchisq(test$chisq, 1, lower.tail = FALSE)
+}, 0)
+# end
+```
+
+<!-- if: !noninferiority -->
+The primary analysis compares the time to the event by a stratified log-rank test, and the hazard ratio comes from a Cox proportional hazards model with the same strata. `r sum(eff$CNSR == 0)` of the `r nrow(eff)` participants of the full analysis set had the event.
+<!-- end -->
+<!-- if: noninferiority -->
+The primary analysis estimates the hazard ratio of the test product to the control with a stratified Cox proportional hazards model. `r sum(eff$CNSR == 0)` of the `r nrow(eff)` participants of the full analysis set had the event.
+<!-- end -->
 <!-- end -->
 <!-- if: comparative -->
 
-[The result in one sentence, with the difference, its confidence interval and the p-value.]
+```{r primary, tab.id="tbl-primary", tab.cap="Primary analysis of the primary endpoint"}
+# if: design == "parallel" && endpoint == "continuous" && multicentre
+model <- "Analysis of covariance with treatment, centre and baseline value."
+# end
+# if: design == "parallel" && endpoint == "continuous" && !multicentre && !cluster
+model <- "Analysis of covariance with treatment and baseline value."
+# end
+# if: endpoint == "continuous" && cluster
+model <- "Linear mixed model with treatment and baseline value as fixed effects and cluster as random effect."
+# end
+# if: design == "crossover"
+model <- "Linear mixed model with treatment, period, sequence, period baseline and the participant's mean baseline as fixed effects and participant as random effect."
+# end
+# if: endpoint == "binary" && multicentre
+model <- "Logistic regression with treatment, centre and baseline value, standardised to all participants."
+# end
+# if: endpoint == "binary" && !multicentre && !cluster
+model <- "Logistic regression with treatment and baseline value, standardised to all participants."
+# end
+# if: endpoint == "binary" && cluster
+model <- "Linear model of the proportions of the clusters with equal weights. n: number of clusters."
+# end
+# if: endpoint == "time_to_event" && !noninferiority
+model <- "Cox model with treatment and strata. p-value: log-rank test with the same strata."
+# end
+# if: endpoint == "time_to_event" && noninferiority
+model <- "Cox model with treatment and strata."
+# end
+# if: !noninferiority
+several <- if (length(study$arms) > 2) "Confidence intervals and p-values are not adjusted for the number of comparisons."
+# end
+# if: noninferiority
+several <- if (length(study$arms) > 2) "Confidence intervals are not adjusted for the number of comparisons."
+# end
+# if: design == "parallel" && endpoint == "continuous" && !noninferiority
+tlf_effect(primary$means, primary$contrasts, notes = c(model, several))
+# end
+# if: design == "parallel" && endpoint == "continuous" && noninferiority
+tlf_effect(primary$means, primary$contrasts, margin = margin, notes = c(model, several))
+# end
+# if: design == "crossover" && !noninferiority
+tlf_effect(primary$means, primary$contrasts, digits = 3, notes = c(model, several))
+# end
+# if: design == "crossover" && noninferiority
+tlf_effect(primary$means, primary$contrasts, digits = 3, margin = margin, notes = c(model, several))
+# end
+# if: endpoint == "binary" && !noninferiority
+tlf_effect(primary$means, primary$contrasts, percent = TRUE, notes = c(model, several))
+# end
+# if: endpoint == "binary" && noninferiority
+tlf_effect(primary$means, primary$contrasts, percent = TRUE, margin = margin, notes = c(model, several))
+# end
+# if: endpoint == "time_to_event" && !noninferiority
+tlf_effect(contrasts = primary$contrasts, ratio = TRUE, notes = c(model, several))
+# end
+# if: endpoint == "time_to_event" && noninferiority
+tlf_effect(contrasts = primary$contrasts, ratio = TRUE, margin = margin, notes = c(model, several))
+# end
+```
 
+<!-- if: endpoint != "time_to_event" && !noninferiority -->
+[The result in one sentence, with the difference, its confidence interval and the p-value.]
+<!-- end -->
+<!-- if: endpoint == "time_to_event" && !noninferiority -->
+[The result in one sentence, with the hazard ratio, its confidence interval and the p-value.]
+<!-- end -->
+<!-- if: endpoint != "time_to_event" && noninferiority -->
+[The result in one sentence, with the difference and its confidence interval, and whether the interval excludes the margin.]
+<!-- end -->
+<!-- if: endpoint == "time_to_event" && noninferiority -->
+[The result in one sentence, with the hazard ratio and its confidence interval, and whether the interval excludes the margin.]
+<!-- end -->
+
+<!-- if: noninferiority -->
+::: guidance
+A trial that could not have found a difference does not show non-inferiority. Compare the participants, their compliance, other treatment, dropouts and the result under the control with the trials from which the margin was derived (ICH E10 1.5.1.2). The CONSORT extension for non-inferiority trials (Piaggio 2012) says what a report needs.
+:::
+
+<!-- end -->
+<!-- if: endpoint == "binary" -->
+```{r ratio, tab.id="tbl-ratio", tab.cap="Ratio of the proportions of participants with a response"}
+tlf_effect(contrasts = arm_means(fit, "TRTP", ratio = TRUE)$contrasts, ratio = TRUE, test = FALSE,
+           notes = "From the model of the primary analysis; the interval is calculated on the logarithmic scale.")
+```
+
+<!-- end -->
+<!-- if: endpoint != "time_to_event" -->
 ```{r values-used, tab.id="tbl-values-used", tab.cap="Values of the primary endpoint used in the primary analysis"}
 tlf_baseline(eff, vars = c("Primary endpoint" = "STATUS"), arm = "TRTP", total = FALSE,
              levels = list(STATUS = value_status), notes = "Number of participants (% of N).")
 ```
 
+<!-- end -->
+<!-- if: endpoint == "continuous" || cluster -->
 ```{r fig-residuals, fig.cap="Checks of the primary model"}
 fig_residuals(fit)
 ```
 <!-- end -->
-<!-- if: design == "parallel" -->
+<!-- end -->
+<!-- if: design == "parallel" && endpoint == "continuous" -->
 
 ```{r visits, tab.id="tbl-visits", tab.cap="Primary endpoint by visit"}
 tlf_visits(d$adeff)
 ```
 
 ```{r fig-profile, fig.cap="Primary endpoint: mean change from baseline"}
+# if: !cluster
 fig_profile(subset(d$adeff, AVISIT != "Baseline"), ylab = "Mean change from baseline", n = TRUE)
+# end
+# if: cluster
+# Without error bars, because an interval that ignores the clusters is too short
+fig_profile(subset(d$adeff, AVISIT != "Baseline"), ylab = "Mean change from baseline", error = "none", n = TRUE)
+# end
 ```
 <!-- end -->
 <!-- if: design == "crossover" -->
@@ -560,6 +848,55 @@ tlf_table(data.frame(Sequence = cell$TRTSEQP, Period = cell$APERIOD, Treatment =
           widths = c(2.6, 0.8, 1.4, 1, 0.7))
 ```
 <!-- end -->
+<!-- if: endpoint == "binary" && comparative -->
+
+```{r visits-data, include=FALSE}
+# One column of Y and N for each visit, with the rules of the primary analysis
+course <- transform(d$adeff, RESPONSE = ifelse(RESCFL %in% "Y" | is.na(AVAL), "N", AVALC))
+by_visit <- reshape(course[c("USUBJID", "TRTP", "AVISIT", "RESPONSE")], direction = "wide",
+                    idvar = c("USUBJID", "TRTP"), timevar = "AVISIT")
+visits <- levels(d$adeff$AVISIT)
+```
+
+```{r visits, tab.id="tbl-visits", tab.cap="Participants with a response by visit"}
+# if: !cluster
+tlf_rates(by_visit, setNames(paste0("RESPONSE.", visits), visits), arm = "TRTP")
+# end
+# if: cluster
+# Without intervals, because those that ignore the clusters are too short
+tlf_rates(by_visit, setNames(paste0("RESPONSE.", visits), visits), arm = "TRTP", level = NULL)
+# end
+```
+
+```{r fig-profile, fig.cap="Participants with a response by visit"}
+# if: !cluster
+fig_profile(transform(course, RESPONSE = as.numeric(RESPONSE == "Y")), value = "RESPONSE", percent = TRUE,
+            ylab = "Participants with a response (%)", n = TRUE)
+# end
+# if: cluster
+fig_profile(transform(course, RESPONSE = as.numeric(RESPONSE == "Y")), value = "RESPONSE", percent = TRUE,
+            ylab = "Participants with a response (%)", error = "none", n = TRUE)
+# end
+```
+<!-- end -->
+<!-- if: endpoint == "time_to_event" -->
+
+```{r times, tab.id="tbl-times", tab.cap="Primary endpoint: events, reasons for censoring and Kaplan-Meier estimates"}
+tlf_survival(eff, arm = "TRTP", times = c(6, 12))
+```
+
+```{r fig-survival, fig.cap="Primary endpoint: Kaplan-Meier curves"}
+fig_survival(eff, arm = "TRTP", xlab = "Months after randomisation")
+```
+
+[What the curves and the scaled Schoenfeld residuals say about proportional hazards.] The test of the residuals has a p-value of `r fmt_p(cox.zph(fit)$table["TRTP", "p"])`. The mean time without an event needs no assumption on the hazards.
+
+```{r mean-time, tab.id="tbl-mean-time", tab.cap="Primary endpoint: mean time without an event within the first 12 months"}
+area <- arm_means(survfit(Surv(AVAL, CNSR == 0) ~ TRTP, data = eff), "TRTP", tau = 12)
+tlf_effect(area$means, area$contrasts, digits = 1, label = "Mean time without an event (months)", test = FALSE,
+           notes = "Area under the Kaplan-Meier curve up to 12 months, without strata.")
+```
+<!-- end -->
 
 <!-- if: design != "dose_escalation" && report == "csr" -->
 ### Sensitivity and supplementary analyses
@@ -569,7 +906,7 @@ tlf_table(data.frame(Sequence = cell$TRTSEQP, Period = cell$APERIOD, Treatment =
 ## Sensitivity and supplementary analyses
 
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 ```{r rates-data, include=FALSE}
 yes <- function(x) ifelse(x, "Y", "N")
 rates <- merge(d$adrs, adsl[c("USUBJID", "RESPFL")], by = "USUBJID")
@@ -587,7 +924,49 @@ tlf_rates(rates, c("Not evaluable participants counted as responses" = "BESTCASE
 
 [Responses that were not confirmed, responses after a new anticancer therapy, and the independent review: one column of Y and N for each.]
 <!-- end -->
-<!-- if: design == "parallel" -->
+<!-- if: goal -->
+```{r rates-data, include=FALSE}
+# One column of Y and N for each analysis; NA leaves a participant out of it
+who <- adsl[match(eff$USUBJID, adsl$USUBJID), ]
+only <- function(rows) ifelse(rows, eff$SUCCESS, NA)
+no_value <- eff$STATUS == value_status[3]
+eff$LEFTOUT <- only(!no_value)
+eff$BESTCASE <- ifelse(no_value, "Y", eff$SUCCESS)
+eff$PERPROT <- only(who$PPROTFL == "Y")
+eff$WOMEN <- only(who$SEX == "Female")
+eff$MEN <- only(who$SEX == "Male")
+eff$YOUNGER <- only(who$AGE < 40)
+eff$OLDER <- only(who$AGE >= 40)
+# if: multicentre
+sites <- sort(unique(eff$SITEID))
+for (s in sites) eff[[paste0("SITE", s)]] <- only(eff$SITEID == s)
+# end
+```
+
+```{r rates, tab.id="tbl-rates", tab.cap="Success rate: sensitivity and supplementary analyses"}
+tlf_rates(eff, c("Participants without a value left out" = "LEFTOUT",
+                 "Participants without a value counted as a success" = "BESTCASE",
+                 "Per-protocol set" = "PERPROT"), arm = "TRTP", goal = goal, label = "With a success")
+```
+
+[Whether the conclusion depends on the participants without a value.]
+
+```{r subgroups, tab.id="tbl-subgroups", tab.cap="Success rate in subgroups"}
+tlf_rates(eff, c("Women" = "WOMEN", "Men" = "MEN", "Below 40 years" = "YOUNGER", "40 years and older" = "OLDER"),
+          arm = "TRTP", label = "With a success")
+```
+
+<!-- if: multicentre -->
+```{r centres, tab.id="tbl-centres", tab.cap="Success rate by centre"}
+tlf_rates(eff, setNames(paste0("SITE", sites), paste("Centre", sites)), arm = "TRTP", label = "With a success")
+```
+
+<!-- end -->
+::: guidance
+The subgroups by sex and age are examples; use those of the analysis plan.
+:::
+<!-- end -->
+<!-- if: design == "parallel" && endpoint == "continuous" -->
 ```{r sensitivity-models, include=FALSE}
 row <- function(label, fit) {
   data.frame(label = label, arm_means(fit, "TRTP")$contrasts[c("arm", "estimate", "lower", "upper")])
@@ -595,17 +974,32 @@ row <- function(label, fit) {
 observed <- subset(d$adeff, AVISIT == visit)         # values after rescue medication included
 observed$TRTP <- factor(observed$TRTP, arm_labels(study))
 per_protocol <- adsl$USUBJID[adsl$PPROTFL == "Y"]
+# if: cluster
+clusters <- aggregate(cbind(CHG, BASE) ~ CLUSTID + TRTP, data = eff, FUN = mean)     # one row per cluster
+# end
 models <- rbind(
   row("Primary analysis", fit),
+# if: cluster
+  row("Means of the clusters", lm(CHG ~ TRTP + BASE, data = clusters)),
+# end
   row("Treatment policy for all events", update(fit, data = observed)),
   row("Per-protocol set", update(fit, data = subset(eff, USUBJID %in% per_protocol)))
 )
 
+# if: !cluster
 # No row for a group with fewer than 3 values in an arm
 subgroup <- function(label, rows) {
   z <- eff[rows & !is.na(eff$CHG), ]
   if (all(table(z$TRTP) >= 3)) row(label, lm(CHG ~ TRTP + BASE, data = z))
 }
+# end
+# if: cluster
+# No row for a group with fewer than 3 clusters in an arm
+subgroup <- function(label, rows) {
+  z <- eff[rows & !is.na(eff$CHG), ]
+  if (all(table(unique(z[c("CLUSTID", "TRTP")])$TRTP) >= 3)) row(label, update(fit, data = z))
+}
+# end
 who <- adsl[match(eff$USUBJID, adsl$USUBJID), ]
 groups <- rbind(
   subgroup("Women", who$SEX == "Female"),
@@ -617,8 +1011,14 @@ groups <- rbind(
 # Test of the interaction with the treatment, added to the primary model
 interaction <- function(label, group) {
   z <- transform(eff, GROUP = group)
+# if: !cluster
   main <- update(fit, . ~ . + GROUP, data = z)
   p <- anova(main, update(main, . ~ . + TRTP:GROUP))[2, "Pr(>F)"]
+# end
+# if: cluster
+  both <- update(fit, fixed = . ~ . + GROUP + TRTP:GROUP, data = z)
+  p <- anova(both, type = "marginal")["TRTP:GROUP", "p-value"]
+# end
   data.frame(Factor = label, `p-value for the interaction with treatment` = fmt_p(p),
              check.names = FALSE)
 }
@@ -634,31 +1034,229 @@ centres <- do.call(rbind, lapply(sort(unique(eff$SITEID)), function(s) {
 }))
 # end
 models <- rbind(models, groups)
+# if: !cluster
 # The shifts are in the unit of the endpoint, and their sign has to mean worse:
 # 0:8 if a high value is bad, -(0:8) if a high value is good
 shifted <- tipping_point(eff, formula(fit), shifts = 0:8, imputations = 50)
+# end
 ```
 
-```{r fig-forest, fig.cap="Treatment difference in the planned analyses and subgroups"}
+<!-- end -->
+<!-- if: endpoint == "binary" && comparative && !cluster -->
+```{r sensitivity-models, include=FALSE}
+# Differences between the proportions, in percentage points
+row <- function(label, fit) {
+  z <- arm_means(fit, "TRTP")$contrasts
+  data.frame(label = label, arm = z$arm, 100 * z[c("estimate", "lower", "upper")])
+}
+control <- setdiff(arm_labels(study), primary$contrasts$arm)
+no_value <- eff$STATUS == value_status[3]
+worst <- transform(eff, Y = ifelse(no_value & TRTP == control, 1, Y))    # no response under the test product
+observed <- transform(eff, Y = ifelse(is.na(AVAL), 0, AVAL))             # values after rescue medication included
+per_protocol <- adsl$USUBJID[adsl$PPROTFL == "Y"]
+models <- rbind(
+  row("Primary analysis", fit),
+  row("Participants without a value left out", update(fit, data = eff[!no_value, ])),
+  row("Missing values against the test product", update(fit, data = worst)),
+  row("Treatment policy for all events", update(fit, data = observed)),
+  row("Per-protocol set", update(fit, data = subset(eff, USUBJID %in% per_protocol)))
+)
+
+# No row for a group with fewer than 3 participants with or without a response in an arm
+subgroup <- function(label, rows) {
+  z <- eff[rows, ]
+  if (all(table(z$TRTP, factor(z$Y, 0:1)) >= 3)) row(label, glm(Y ~ TRTP + BASE, family = binomial, data = z))
+}
+who <- adsl[match(eff$USUBJID, adsl$USUBJID), ]
+models <- rbind(
+  models,
+  subgroup("Women", who$SEX == "Female"),
+  subgroup("Men", who$SEX == "Male"),
+  subgroup("Below 40 years", who$AGE < 40),
+  subgroup("40 years and older", who$AGE >= 40)
+)
+
+# Test of the interaction with the treatment, added to the primary model
+interaction <- function(label, group) {
+  main <- update(fit, . ~ . + GROUP, data = transform(eff, GROUP = group))
+  p <- anova(main, update(main, . ~ . + TRTP:GROUP), test = "LRT")[2, "Pr(>Chi)"]
+  data.frame(Factor = label, `p-value for the interaction with treatment` = fmt_p(p),
+             check.names = FALSE)
+}
+interactions <- rbind(
+  interaction("Sex", who$SEX),
+  interaction("Age below 40 years", who$AGE < 40)
+)
+# if: multicentre
+p <- anova(fit, update(fit, . ~ . + TRTP:SITEID), test = "LRT")[2, "Pr(>Chi)"]
+interactions[nrow(interactions) + 1, ] <- c("Centre", fmt_p(p))
+centres <- tapply(eff$Y, list(eff$SITEID, eff$TRTP), function(y) paste(sum(y), "of", length(y)), default = "0 of 0")
+# end
+```
+
+<!-- end -->
+<!-- if: endpoint == "binary" && cluster -->
+```{r sensitivity-models, include=FALSE}
+# Differences between the proportions, in percentage points
+row <- function(label, fit, ...) {
+  z <- arm_means(fit, "TRTP", ...)$contrasts
+  data.frame(label = label, arm = z$arm, 100 * z[c("estimate", "lower", "upper")])
+}
+control <- setdiff(arm_labels(study), primary$contrasts$arm)
+no_value <- eff$STATUS == value_status[3]
+worst <- transform(eff, Y = ifelse(no_value & TRTP == control, 1, Y))    # no response under the test product
+observed <- transform(eff, Y = ifelse(is.na(AVAL), 0, AVAL))             # values after rescue medication included
+per_protocol <- adsl$USUBJID[adsl$PPROTFL == "Y"]
+models <- rbind(
+  row("Primary analysis", fit),
+  row("Participants without a value left out", update(fit, data = by_cluster(eff[!no_value, ]))),
+  row("Missing values against the test product", update(fit, data = by_cluster(worst))),
+  # The variances differ between small and large clusters, so the standard errors allow for it
+  row("Clusters weighted by their size", update(fit, weights = SIZE), robust = TRUE),
+  row("Treatment policy for all events", update(fit, data = by_cluster(observed))),
+  row("Per-protocol set", update(fit, data = by_cluster(subset(eff, USUBJID %in% per_protocol))))
+)
+
+# No row for a group with fewer than 3 clusters in an arm
+subgroup <- function(label, rows) {
+  z <- by_cluster(eff[rows, ])
+  if (all(table(z$TRTP) >= 3)) row(label, update(fit, data = z))
+}
+who <- adsl[match(eff$USUBJID, adsl$USUBJID), ]
+models <- rbind(
+  models,
+  subgroup("Women", who$SEX == "Female"),
+  subgroup("Men", who$SEX == "Male"),
+  subgroup("Below 40 years", who$AGE < 40),
+  subgroup("40 years and older", who$AGE >= 40)
+)
+
+# Test of the interaction with the treatment: the difference between the two groups
+# is calculated within each cluster and compared between the arms
+interaction <- function(label, first) {
+  z <- merge(by_cluster(eff[first, ]), by_cluster(eff[!first, ]), by = c("CLUSTID", "TRTP"))
+  p <- anova(lm(Y.x - Y.y ~ TRTP, data = z))["TRTP", "Pr(>F)"]
+  data.frame(Factor = label, `p-value for the interaction with treatment` = fmt_p(p),
+             check.names = FALSE)
+}
+interactions <- rbind(
+  interaction("Sex", who$SEX == "Female"),
+  interaction("Age below 40 years", who$AGE < 40)
+)
+```
+
+<!-- end -->
+<!-- if: endpoint == "time_to_event" -->
+```{r sensitivity-models, include=FALSE}
+row <- function(label, fit) {
+  data.frame(label = label, arm_means(fit, "TRTP")$contrasts[c("arm", "estimate", "lower", "upper")])
+}
+left_early <- eff$CNSR == 1 & eff$EVNTDESC != "End of the trial" & eff$TRTP != control
+per_protocol <- adsl$USUBJID[adsl$PPROTFL == "Y"]
+models <- rbind(
+  row("Primary analysis", fit),
+  row("Early leavers of the test arm as events", update(fit, data = transform(eff, CNSR = ifelse(left_early, 0, CNSR)))),
+  row("Without strata", update(fit, . ~ TRTP)),
+  row("Per-protocol set", update(fit, data = subset(eff, USUBJID %in% per_protocol)))
+)
+
+# No row for a group with fewer than 5 events in an arm
+subgroup <- function(label, rows) {
+  z <- eff[rows, ]
+  if (all(table(z$TRTP[z$CNSR == 0]) >= 5)) row(label, update(fit, data = z))
+}
+who <- adsl[match(eff$USUBJID, adsl$USUBJID), ]
+models <- rbind(
+  models,
+  subgroup("Women", who$SEX == "Female"),
+  subgroup("Men", who$SEX == "Male"),
+  subgroup("Below 40 years", who$AGE < 40),
+  subgroup("40 years and older", who$AGE >= 40)
+)
+
+# Test of the interaction with the treatment, added to the primary model
+interaction <- function(label, group) {
+  main <- update(fit, . ~ . + GROUP, data = transform(eff, GROUP = group))
+  p <- anova(main, update(main, . ~ . + TRTP:GROUP))[2, 4]
+  data.frame(Factor = label, `p-value for the interaction with treatment` = fmt_p(p),
+             check.names = FALSE)
+}
+interactions <- rbind(
+  interaction("Sex", who$SEX),
+  interaction("Age below 40 years", who$AGE < 40)
+)
+# if: multicentre
+centres <- tapply(eff$CNSR == 0, list(eff$SITEID, eff$TRTP), function(y) paste(sum(y), "of", length(y)), default = "0 of 0")
+# end
+```
+
+<!-- end -->
+<!-- if: design == "parallel" -->
+```{r fig-forest, fig.cap="Treatment effect in the planned analyses and subgroups"}
+# if: endpoint == "continuous" && !noninferiority
 fig_forest(models, group = "arm", xlab = "Difference in mean change from baseline (95% CI)")
+# end
+# if: endpoint == "continuous" && noninferiority
+fig_forest(models, group = "arm", margin = margin, xlab = "Difference in mean change from baseline (95% CI)")
+# end
+# if: endpoint == "binary" && !noninferiority
+fig_forest(models, group = "arm", digits = 1, xlab = "Difference in percentage points (95% CI)")
+# end
+# if: endpoint == "binary" && noninferiority
+fig_forest(models, group = "arm", digits = 1, margin = 100 * margin, xlab = "Difference in percentage points (95% CI)")
+# end
+# if: endpoint == "time_to_event" && !noninferiority
+fig_forest(models, group = "arm", ratio = TRUE, xlab = "Hazard ratio (95% CI)")
+# end
+# if: endpoint == "time_to_event" && noninferiority
+fig_forest(models, group = "arm", ratio = TRUE, margin = margin, xlab = "Hazard ratio (95% CI)")
+# end
 ```
 
 ```{r interaction, tab.id="tbl-interaction", tab.cap="Interaction of subgroups with treatment"}
 tlf_table(interactions, widths = c(3, 3.5))
 ```
 
-<!-- if: multicentre -->
+<!-- if: multicentre && endpoint == "continuous" -->
 ```{r fig-centres, fig.cap="Treatment difference by centre", eval=!is.null(centres)}
+# if: !noninferiority
 fig_forest(centres, group = "arm", xlab = "Difference in mean change from baseline (95% CI)")
+# end
+# if: noninferiority
+fig_forest(centres, group = "arm", margin = margin, xlab = "Difference in mean change from baseline (95% CI)")
+# end
 ```
-<!-- end -->
 
+<!-- end -->
+<!-- if: multicentre && endpoint == "binary" -->
+```{r centres, tab.id="tbl-centres", tab.cap="Participants with a response by centre"}
+tlf_table(data.frame(Centre = rownames(centres), centres, check.names = FALSE), widths = c(1.5, rep(2, ncol(centres))))
+```
+
+<!-- end -->
+<!-- if: multicentre && endpoint == "time_to_event" -->
+```{r centres, tab.id="tbl-centres", tab.cap="Participants with the event by centre"}
+tlf_table(data.frame(Centre = rownames(centres), centres, check.names = FALSE), widths = c(1.5, rep(2, ncol(centres))))
+```
+
+<!-- end -->
+<!-- if: endpoint == "continuous" && !cluster -->
 Table \@ref(tab:tbl-tipping) shows how much worse the missing values under the test product would have to be to change the conclusion.
 
 ```{r tipping, tab.id="tbl-tipping", tab.cap="Tipping point: difference if the imputed values of the test product are worse"}
+# if: !noninferiority
 tlf_tipping(shifted)
+# end
+# if: noninferiority
+tlf_tipping(shifted, margin = margin)
+# end
 ```
 
+<!-- end -->
+<!-- if: endpoint != "continuous" || cluster -->
+[Whether the other analyses agree with the primary one, and what follows if they do not.]
+
+<!-- end -->
 ::: guidance
 The subgroups by sex and age are examples; use those of the analysis plan. The study is planned for the overall comparison, so a test of interaction has little power (ICH E3 11.4.2.8).
 :::
@@ -679,25 +1277,30 @@ models <- rbind(
 ```
 
 ```{r fig-forest, fig.cap="Treatment difference in the planned analyses"}
+# if: !noninferiority
 fig_forest(models, group = "arm", xlab = "Difference in mean change from baseline (95% CI)", digits = 3)
+# end
+# if: noninferiority
+fig_forest(models, group = "arm", margin = margin, xlab = "Difference in mean change from baseline (95% CI)", digits = 3)
+# end
 ```
 <!-- end -->
 
-<!-- if: comparative && report == "csr" -->
+<!-- if: (comparative || goal) && report == "csr" -->
 ### Secondary endpoints
 
 [Repeat the chunks of the primary endpoint for each secondary endpoint.]
 
 <!-- end -->
-<!-- if: design == "single_arm" && report == "csr" -->
+<!-- if: tumour && report == "csr" -->
 ### Secondary endpoints
 
 <!-- end -->
-<!-- if: design == "single_arm" && report == "tables" -->
+<!-- if: tumour && report == "tables" -->
 ## Secondary endpoints
 
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 The duration of response is given for cohorts with 6 or more responses.
 
 ```{r dor, tab.id="tbl-dor", tab.cap="Duration of response"}
@@ -743,23 +1346,35 @@ fig_survival(subset(d$adtte, PARAMCD == "OS"), ylab = "Alive (%)")
 
 <!-- if: design != "single_arm" -->
 ::: guidance
-ICH E3 11.4. Give for each endpoint the number of participants analysed, the result per arm, and the difference with its confidence interval (CONSORT 2025 item 26). State which analyses were not planned (item 28).
+ICH E3 11.4. Give for each endpoint the number of participants analysed, the result per arm, and the effect with its confidence interval, for a binary endpoint both as a difference and as a ratio (CONSORT 2025 item 26). State which analyses were not planned (item 28).
 :::
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: goal -->
+::: guidance
+ICH E3 11.4. Give for each endpoint the number of participants analysed and the result with its confidence interval. State which analyses were not planned. The performance goal comes from other participants, so say what may explain a difference from it apart from the treatment.
+:::
+<!-- end -->
+<!-- if: tumour -->
 ::: guidance
 ICH E3 11.4. Give for each endpoint the number of participants analysed and the result per cohort with its confidence interval. State which analyses were not planned, and that a comparison with published results compares different participants.
 :::
 <!-- end -->
 <!-- end -->
-<!-- if: comparative && report == "tables" -->
+<!-- if: (comparative || goal) && report == "tables" -->
 ## Secondary endpoints
 
 [Repeat the chunks of the primary endpoint for each secondary endpoint.]
 
+<!-- if: comparative -->
 ::: guidance
-Give for each endpoint the number of participants analysed, the result per arm, and the difference with its confidence interval (CONSORT 2025 item 26). State which analyses were not planned (item 28).
+Give for each endpoint the number of participants analysed, the result per arm, and the effect with its confidence interval, for a binary endpoint both as a difference and as a ratio (CONSORT 2025 item 26). State which analyses were not planned (item 28).
 :::
+<!-- end -->
+<!-- if: goal -->
+::: guidance
+Give for each endpoint the number of participants analysed and the result with its confidence interval. State which analyses were not planned.
+:::
+<!-- end -->
 <!-- end -->
 
 <!-- if: pk && report == "tables" -->
@@ -823,10 +1438,10 @@ A slope of 1 means that the parameter rises in proportion to the dose. [Position
 ## Extent of exposure
 
 ```{r exposure, tab.id="tbl-exposure", tab.cap="Exposure"}
-# if: design != "single_arm"
+# if: !tumour
 tlf_baseline(d$adex, vars = c("Duration of treatment (days)" = "TRTDURD"), arm = "TRTA", total = FALSE)
 # end
-# if: design == "single_arm"
+# if: tumour
 exposure <- d$adex
 exposure[c("NINTER", "NREDUC")] <- lapply(exposure[c("NINTER", "NREDUC")], cut, c(-Inf, 0, 1, Inf), c("None", "1", "2 or more"))
 tlf_baseline(exposure, arm = "TRTA", vars = c(
@@ -842,11 +1457,14 @@ tlf_baseline(exposure, arm = "TRTA", vars = c(
 <!-- if: design != "single_arm" -->
 The tables count events that began after the first dose. [Summary in a few sentences: how many participants had an event, the most frequent events, and differences between the arms.]
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: goal -->
+The tables count events that began after the first dose. [Summary in a few sentences: how many participants had an event, a severe or serious event and a related event, and the most frequent events.]
+<!-- end -->
+<!-- if: tumour -->
 The tables count events that began after the first dose. [Summary in a few sentences: how many participants had an event, an event of grade 3 or higher and a related event, and the most frequent events.]
 <!-- end -->
 
-<!-- if: design != "single_arm" -->
+<!-- if: !tumour -->
 ```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events"}
 tlf_ae_overview(teae, N)
 ```
@@ -863,7 +1481,7 @@ tlf_ae_terms(teae, N, severity = "AESEV", events = FALSE)
 tlf_ae_terms(subset(teae, AEREL == "RELATED"), N, any = "Any related adverse event")
 ```
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 ```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events"}
 tlf_ae_overview(teae, N, kinds = ae_kinds(grades = TRUE))
 ```
@@ -893,7 +1511,7 @@ tlf_ae_terms(subset(teae, AETOXGR >= "3"), N, any = "Any adverse event of grade 
 ## Deaths and other serious adverse events
 
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 ```{r deaths, tab.id="tbl-deaths", tab.cap="Deaths"}
 tlf_terms(subset(fas, DTHFL == "Y"), N, class = "LDDTHGR1", term = "DTHCAUS", arm = "TRT01A", any = "All deaths")
 ```
@@ -905,7 +1523,11 @@ tlf_listing(subset(d$adae, AESER == "Y" | AEOUT == "FATAL"), orientation = "port
   "Participant" = "USUBJID", "Treatment" = "TRTA", "Preferred term" = "AEDECOD",
   "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Severity" = "AESEV", "Related" = "AEREL",
 # end
-# if: design == "single_arm"
+# if: goal
+  "Participant" = "USUBJID", "Preferred term" = "AEDECOD",
+  "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Severity" = "AESEV", "Related" = "AEREL",
+# end
+# if: tumour
   "Participant" = "USUBJID", "Cohort" = "TRTA", "Preferred term" = "AEDECOD",
   "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Grade" = "AETOXGR", "Related" = "AEREL",
 # end
@@ -932,7 +1554,7 @@ tlf_change(d$adlb)
 # end
 ```
 
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 ```{r lab-shift, tab.id="tbl-lab-shift", tab.cap="Alanine aminotransferase: highest grade against the grade at baseline"}
 tlf_shift(subset(d$adlb, PARAMCD == "ALT" & WORSTFL == "Y"), base = "BTOXGR", post = "ATOXGR",
           categories = setNames(as.character(0:4), paste("Grade", 0:4)), columns = "highest grade after baseline")
@@ -940,7 +1562,7 @@ tlf_shift(subset(d$adlb, PARAMCD == "ALT" & WORSTFL == "Y"), base = "BTOXGR", po
 
 [Participants who meet the criteria of Hy's law, with all liver values and the judgement of each case, or: none.]
 <!-- end -->
-<!-- if: design != "single_arm" -->
+<!-- if: !tumour -->
 ```{r lab-shift, tab.id="tbl-lab-shift", tab.cap="Alanine aminotransferase against the reference range"}
 last <- tail(levels(d$adlb$AVISIT), 1)
 # if: design == "crossover"
@@ -967,7 +1589,7 @@ Repeat the shift table for each parameter of interest (ICH E3 12.4.2).
 ```{r vitals, tab.id="tbl-vitals", tab.cap="Vital signs"}
 tlf_change(d$advs)
 ```
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 
 ```{r limits-data, include=FALSE}
 # Participants with a value outside the limits of the analysis plan after baseline
@@ -1051,8 +1673,11 @@ ICH E3 16. Signatures belong to appendix 16.1.5; `signature_page()` prints them.
 <!-- if: report == "tables" -->
 # Changes to the planned analyses {#changes}
 
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 [Each difference from the analysis plan, with the reason and whether responses of the cohort were known when it was decided, or: none.]
+<!-- end -->
+<!-- if: goal -->
+[Each difference from the analysis plan, with the reason and whether results of the primary endpoint were known when it was decided, or: none.]
 <!-- end -->
 <!-- if: design != "single_arm" -->
 [Each difference from the analysis plan, with the reason and whether it was decided before or after the data were unblinded, or: none.]
@@ -1077,7 +1702,7 @@ cat(info$R.version$version.string, " with the packages ", paste(sort(used), coll
 # Listings {.appendix}
 <!-- end -->
 
-<!-- if: design == "single_arm" -->
+<!-- if: tumour -->
 ```{r listing-disc, tab.id="tbl-listing-disc", tab.cap="End of treatment and of the trial"}
 tlf_listing(subset(enrolled, !is.na(DCTREAS) | !is.na(DCSREAS)), sort_by = "USUBJID", c(
   "Participant" = "USUBJID", "Centre" = "SITEID", "Cohort" = "TRT01P", "Stage" = "STAGE", sets,
@@ -1102,14 +1727,24 @@ tlf_listing(times, sort_by = c("TRT01A", "USUBJID"), orientation = "landscape", 
 ```
 
 <!-- end -->
-<!-- if: design != "single_arm" -->
+<!-- if: !tumour -->
 ```{r listing-disc, tab.id="tbl-listing-disc", tab.cap="Discontinued participants"}
+# if: design != "single_arm" && !cluster
 tlf_listing(subset(randomised, EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c(
+# end
+# if: goal || cluster
+tlf_listing(subset(enrolled, EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c(
+# end
+# if: !cluster
   "Participant" = "USUBJID", "Centre" = "SITEID",
+# end
+# if: cluster
+  "Participant" = "USUBJID", "Cluster" = "CLUSTID",
+# end
 # if: design == "crossover"
   "Sequence" = "TRTSEQP",
 # end
-# if: design != "crossover"
+# if: design %in% c("parallel", "dose_escalation")
   "Treatment" = "TRT01P",
 # end
   sets, "Reason" = "DCSREAS"
@@ -1124,7 +1759,12 @@ tlf_listing(d$adae, sort_by = c("USUBJID", "ASTDY"), c(
   "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
   "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",
 # end
-# if: design == "single_arm"
+# if: goal
+  "Participant" = "USUBJID", "System organ class" = "AEBODSYS",
+  "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
+  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",
+# end
+# if: tumour
   "Participant" = "USUBJID", "Cohort" = "TRTA", "System organ class" = "AEBODSYS",
   "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
   "Grade" = "AETOXGR", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",

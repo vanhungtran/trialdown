@@ -10,7 +10,8 @@ arm_means(
   control = control_arm(),
   level = 0.95,
   robust = FALSE,
-  tau = NULL
+  tau = NULL,
+  ratio = FALSE
 )
 }
 \arguments{
@@ -29,12 +30,16 @@ example for the means of clusters with weights in proportion to their size, whos
 variances do not fall in proportion to it.}
 
 \item{tau}{For Kaplan-Meier curves: the end of the time in which the mean is calculated.}
+
+\item{ratio}{Compare by ratios to the control instead of differences, for example of
+proportions? The intervals are calculated on the logarithmic scale. Not needed for a
+Cox model, whose contrasts are ratios anyway.}
 }
 \value{
 A list with the data frames \code{means} (\code{arm}, \code{n}, \code{mean}, \code{se}, \code{df},
 \code{lower}, \code{upper}; \code{NULL} for a Cox model) and \code{contrasts} (\code{arm}, \code{estimate}, \code{se},
 \code{df}, \code{lower}, \code{upper}, \code{p}); \code{n} counts the values used. The standard error of a
-hazard ratio is that of its logarithm. \code{\link[=tlf_effect]{tlf_effect()}} prints them.
+ratio is that of its logarithm. \code{\link[=tlf_effect]{tlf_effect()}} prints them.
 }
 \description{
 What the primary analysis of a trial reports, from the fitted model: a value for each
@@ -63,7 +68,9 @@ one arm, and the differences between these proportions (standardisation, also ca
 g-computation). The standard errors come from the influence values of the
 participants: they do not need the logistic model to be right, and they count the
 covariates as sampled (Ye and others 2023). The intervals use the normal distribution;
-those of single arms are calculated on the logit scale.
+those of single arms are calculated on the logit scale. CONSORT 2025 (item 26) asks for
+the absolute and the relative effect of a binary endpoint; \code{ratio = TRUE} gives the
+ratios of the proportions.
 }
 
 \section{Hazard ratios}{
@@ -93,6 +100,7 @@ tlf_effect(est$means, est$contrasts)
 d$HALF <- as.numeric(d$AVAL <= d$BASE / 2)
 fit <- glm(HALF ~ TRTP + BASE, family = binomial, data = d)
 arm_means(fit, control = "Vehicle")$contrasts
+arm_means(fit, control = "Vehicle", ratio = TRUE)$contrasts
 }
 \references{
 Ye T, Bannick M, Yi Y, Shao J (2023). Robust variance estimation for covariate-adjusted

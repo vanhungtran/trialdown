@@ -50,7 +50,7 @@ render_new <- function(..., filled = FALSE, guidance = TRUE, edit = NULL, env = 
   for (doc in names(docs)) {
     expect_listed(docs[[doc]]$body, check_placeholders(file.path(dir, paste0(tolower(doc), ".Rmd"))))
   }
-  structure(docs, messages = said)
+  structure(docs, messages = said, study = read_study(file.path(dir, "study.yml")))
 }
 
 # What Word shows in brackets is on the list of check_placeholders(), and what is

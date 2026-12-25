@@ -273,13 +273,15 @@ synopsis_table <- function(study = current_study()) {
   line <- function(a, text) paste0(a$label %||% "[arm]", if (nzchar(text)) paste0(": ", text))
   single <- is_single(study)
   treatments <- if (single) unique(vapply(study$arms, given, "")) else vapply(study$arms, function(a) line(a, given(a)), "")
+  clusters <- if (is_cluster(study)) study$centres
   rows <- list(
     "Title" = study$title,
     "Study number" = study$id,
     "Sponsor" = study$sponsor$name,
     "Phase" = if (!identical(study$product_type, "device")) study$phase,
     "Indication" = study$indication,
-    "Centres" = study$centres,
+    "Centres" = if (is.null(clusters)) study$centres,
+    "Clusters" = clusters,
     "Planned period" = study$planned_period,
     "Design" = study$design_text,
     "Primary objective" = obj("primary", "objective"),

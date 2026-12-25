@@ -80,7 +80,12 @@ style: navy                   # colours: navy, teal or grey
 # and on the cover, word_template: for a Word file with your own styles.
 indication: "[Indication]"
 # not printed in the analysis plan: centres, planned_period, duration
+# if: !cluster
 centres: "[Number of centres and countries]"
+# end
+# if: cluster
+centres: "[Number of clusters and countries]"
+# end
 planned_period: "[First participant in to last participant out]"
 duration: "[up to ... weeks (screening ..., treatment ..., follow-up ...)]"   # printed in a sentence
 

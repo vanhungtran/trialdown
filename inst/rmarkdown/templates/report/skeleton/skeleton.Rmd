@@ -33,7 +33,6 @@ check_trial_data(d)
 
 adsl <- d$adsl
 randomised <- subset(adsl, RANDFL == "Y")
-safety <- subset(adsl, SAFFL == "Y")
 
 # Participants per treatment received: the denominators of the safety tables
 N <- arm_n(subset(d$adtrt, TRTA != ""), "TRTA")
@@ -170,10 +169,9 @@ primary <- arm_means(fit, "TRTP")
 The primary analysis compares the change from baseline at `r tolower(visit)` by analysis of covariance. It includes `r nobs(fit)` of `r nrow(eff)` participants of the full analysis set; the others have no value or have one after an intercurrent event with the hypothetical strategy.
 
 ```{r primary, tab.id="tbl-primary", tab.cap="Primary analysis of the primary endpoint"}
-tlf_effect(primary$means, primary$contrasts, notes = c(
-  "Analysis of covariance with treatment, centre and baseline value.",
-  if (length(study$arms) > 2) "Confidence intervals and p-values are not adjusted for the number of comparisons."
-))
+model <- "Analysis of covariance with treatment, centre and baseline value."
+several <- if (length(study$arms) > 2) "Confidence intervals and p-values are not adjusted for the number of comparisons."
+tlf_effect(primary$means, primary$contrasts, notes = c(model, several))
 ```
 
 [The result in one sentence, with the difference, its confidence interval and the p-value.]
@@ -246,7 +244,7 @@ models <- rbind(models, groups)
 shifted <- tipping_point(eff, formula(fit), shifts = 0:8, imputations = 50)
 ```
 
-```{r fig-forest, fig.cap="Treatment difference in the planned analyses and subgroups"}
+```{r fig-forest, fig.cap="Treatment effect in the planned analyses and subgroups"}
 fig_forest(models, group = "arm", xlab = "Difference in mean change from baseline (95% CI)")
 ```
 
@@ -273,7 +271,7 @@ The subgroups by sex and age are examples; use those of the analysis plan. The s
 [Repeat the chunks of the primary endpoint for each secondary endpoint.]
 
 ::: guidance
-Give for each endpoint the number of participants analysed, the result per arm, and the difference with its confidence interval (CONSORT 2025 item 26). State which analyses were not planned (item 28).
+Give for each endpoint the number of participants analysed, the result per arm, and the effect with its confidence interval, for a binary endpoint both as a difference and as a ratio (CONSORT 2025 item 26). State which analyses were not planned (item 28).
 :::
 
 # Safety

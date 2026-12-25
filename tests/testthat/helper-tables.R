@@ -67,6 +67,15 @@ expect_summary <- function(cells, x, d) {
   expect_near(numbers(sub(",", " ", cells[4])), range(x), d)
 }
 
+# The study of an example with other fields; one arm in a single-arm trial
+study_with <- function(..., design = "parallel") {
+  s <- unclass(read_study(example_study(design)))
+  new <- list(...)
+  for (k in names(new)) s[[k]] <- new[[k]]
+  if (design == "single_arm") s$arms <- s$arms[1]
+  structure(s, class = "trial_study")
+}
+
 example_of <- function(design) {
   study <- read_study(example_study(design))
   c(list(study = study, arms = arm_labels(study)), example_trial_data(study))

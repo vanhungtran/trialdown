@@ -1,12 +1,5 @@
 # Primary endpoints other than a mean, non-inferiority, clusters, and one arm against a goal
 
-study_with <- function(..., design = "parallel") {
-  s <- unclass(read_study(example_study(design)))
-  new <- list(...)
-  for (k in names(new)) s[[k]] <- new[[k]]
-  if (design == "single_arm") s$arms <- s$arms[1]
-  structure(s, class = "trial_study")
-}
 size_of <- function(..., design = "parallel", study = list()) {
   sample_size(do.call(study_with, c(study, list(sample_size = list(...), design = design))))
 }
@@ -167,17 +160,52 @@ test_that("standardised proportions agree with a jackknife and with the plain di
   expect_equal(plain$contrasts$se, sqrt(sum(p * (1 - p) / n)))
   test <- prop.test(tapply(d$AVAL, d$TRTP, sum), n, correct = FALSE)
   expect_equal(unlist(plain$contrasts[c("lower", "upper")]), test$conf.int, ignore_attr = TRUE)
+  # The ratio of two proportions with the interval on the logarithmic scale (Katz 1978)
+  ratio <- arm_means(glm(AVAL ~ TRTP, binomial, d, epsilon = 1e-14), control = "Vehicle", ratio = TRUE)
+  expect_identical(ratio$means, plain$means)
+  expect_equal(ratio$contrasts$estimate, p[["Product X"]] / p[["Vehicle"]])
+  limits <- p[["Product X"]] / p[["Vehicle"]] * exp(c(-1, 1) * qnorm(0.975) * sqrt(sum((1 - p) / (n * p))))
+  expect_equal(unlist(ratio$contrasts[c("lower", "upper")]), limits, ignore_attr = TRUE)
 
   estimate <- function(d) {
     f <- glm(AVAL ~ TRTP + BASE, binomial, d)
     at <- function(a) mean(predict(f, transform(d, TRTP = factor(a, levels(d$TRTP))), type = "response"))
-    at("Product X") - at("Vehicle")
+    c(at("Product X") - at("Vehicle"), log(at("Product X") / at("Vehicle")))
   }
-  est <- arm_means(glm(AVAL ~ TRTP + BASE, binomial, d), control = "Vehicle")$contrasts
-  expect_equal(est$estimate, estimate(d))
-  out <- vapply(seq_len(nrow(d)), function(i) estimate(d[-i, ]), 0)
-  jackknife <- sqrt((nrow(d) - 1) / nrow(d) * sum((out - mean(out))^2))
-  expect_equal(est$se, jackknife, tolerance = 0.03)
+  fit <- glm(AVAL ~ TRTP + BASE, binomial, d)
+  est <- arm_means(fit, control = "Vehicle")$contrasts
+  est_ratio <- arm_means(fit, control = "Vehicle", ratio = TRUE)$contrasts
+  expect_equal(c(est$estimate, log(est_ratio$estimate)), estimate(d))
+  out <- vapply(seq_len(nrow(d)), function(i) estimate(d[-i, ]), c(0, 0))
+  jackknife <- sqrt((nrow(d) - 1) / nrow(d) * rowSums((out - rowMeans(out))^2))
+  expect_equal(c(est$se, est_ratio$se), jackknife, tolerance = 0.03)
+})
+
+test_that("ratios of means and of areas under the curves have their own interval", {
+  x <- example_of("parallel")
+  d <- x$adeff[x$adeff$AVISIT == "Week 12", ]
+  d$TRTP <- factor(d$TRTP, x$arms)
+  # Two means with a common variance, by the formula written out
+  fit <- lm(AVAL ~ TRTP, d)
+  y <- split(fit$model$AVAL, fit$model$TRTP)
+  m <- vapply(y, mean, 0)
+  r <- arm_means(fit, control = "Vehicle", ratio = TRUE)$contrasts
+  expect_equal(r$estimate, m[["Product X"]] / m[["Vehicle"]])
+  expect_equal(r$df, sum(lengths(y)) - 2)
+  se <- summary(fit)$sigma * sqrt(sum(1 / (lengths(y) * m^2)))
+  expect_equal(c(r$lower, r$upper), r$estimate * exp(c(-1, 1) * qt(0.975, r$df) * se))
+  # The interval excludes 1 exactly if the p-value is below 0.05
+  expect_equal(r$p < 0.05, r$lower > 1 || r$upper < 1)
+  # A mean below 0 has no ratio
+  expect_error(arm_means(lm(CHG ~ TRTP, d), control = "Vehicle", ratio = TRUE), "means above 0")
+
+  z <- endpoint_data("time_to_event", hazard_ratio = 0.65, event_control = 0.5, n = 300)
+  curves <- survival::survfit(survival::Surv(AVAL, CNSR == 0) ~ TRTP, z$data$adtte)
+  a <- arm_means(curves, control = "Vehicle", tau = 12)$means
+  a <- a[match(c("Product X", "Vehicle"), a$arm), ]
+  r <- arm_means(curves, control = "Vehicle", tau = 12, ratio = TRUE)$contrasts
+  expect_equal(r$estimate, a$mean[1] / a$mean[2])
+  expect_equal(log(r$upper / r$lower), 2 * qnorm(0.975) * sqrt(sum((a$se / a$mean)^2)))
 })
 
 test_that("hazard ratios are those of the Cox model with the control as reference", {
@@ -319,4 +347,51 @@ test_that("the table of shifts speaks of the margin", {
   expect_match(note(margin = 1), "first includes the margin of 1 at a shift of 3", fixed = TRUE)
   expect_match(note(margin = 2), "excludes the margin of 2 for all shifts shown", fixed = TRUE)
   expect_match(note(margin = NA), "[Shift at which", fixed = TRUE)
+})
+
+test_that("rates of a trial with clusters are printed without an interval", {
+  s <- study_with(cluster = "practices", primary_endpoint = "binary")
+  d <- data.frame(USUBJID = 1:40, TRT01A = rep(arm_labels(s), each = 20), OK = rep(c("Y", "N", "Y", "N"), c(12, 8, 6, 14)))
+  text <- function(ft) paste(flextable::information_data_chunk(ft)$txt, collapse = " ")
+  for (x in list(d, NULL)) {
+    ft <- tlf_rates(x, c("Week 12" = "OK"), level = NULL, study = s)
+    expect_equal(rownames(rows_of(ft)), c("Week 12", "Participants", "With a response, n (%)"))
+    expect_no_match(text(ft), "Clopper|interval")
+    expect_match(text(tlf_rates(x, c("Week 12" = "OK"), study = s)), "Clopper and Pearson")
+  }
+  expect_equal(unname(rows_of(tlf_rates(d, c("Week 12" = "OK"), level = NULL, study = s))[3, ]), c("12 (60.0)", "6 (30.0)"))
+})
+
+test_that("a hazard ratio has a shell without means", {
+  read_study(example_study())
+  cells <- rows_of(tlf_effect(ratio = TRUE, label = NULL))
+  expect_equal(dim(cells), c(4L, 1L))
+  expect_equal(rownames(cells), c("Ratio to Vehicle", "Estimate", "95% confidence interval", "p-value"))
+})
+
+test_that("the kinds of events are printed if there is more than one", {
+  x <- endpoint_data("time_to_event", hazard_ratio = 0.65, event_control = 0.5, n = 200)
+  d <- x$data$adtte
+  rows <- function(d) rownames(block(tlf_survival(d, arm = "TRTP"), "Participants, n (%)"))
+  expect_equal(rows(d)[1:2], c("With an event", "Censored"))
+  d$EVNTDESC[d$CNSR == 0] <- rep_len(c("Relapse", "Relapse", "Death"), sum(d$CNSR == 0))
+  expect_equal(rows(d)[1:4], c("With an event", "Relapse", "Death", "Censored"))
+})
+
+test_that("one arm has no column for the total and no control", {
+  s <- study_with(design = "single_arm", primary_endpoint = "binary",
+                  sample_size = list(type = "performance_goal", p0 = 0.8, p1 = 0.9, power = 0.9))
+  d <- example_trial_data(s)$adsl
+  arm <- arm_labels(s)
+  expect_length(arm, 1)
+  for (x in list(d, NULL)) for (table in list(tlf_disposition, tlf_sets, tlf_baseline)) {
+    expect_match(headers(table(x, study = s))[-1], arm, fixed = TRUE)
+  }
+  # Nobody is randomised
+  expect_true("Not enrolled" %in% rownames(rows_of(tlf_disposition(d, study = s))))
+  expect_equal(unname(rows_of(tlf_sets(d, study = s))["Enrolled", 1]), as.character(sum(d$ENRLFL == "Y")))
+  expect_error(tlf_effect(study = s), "no control")
+  # The arms of a trial with a goal are arms, those of a trial on tumour response cohorts
+  expect_equal(headers(arms_table(s))[1], "Arm")
+  expect_equal(headers(arms_table(study_with(design = "single_arm")))[1], "Cohort")
 })

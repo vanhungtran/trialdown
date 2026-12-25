@@ -498,8 +498,10 @@ fig_profile <- function(data = NULL, value = "CHG", time = "AVISIT", arm = "TRTP
   if (n) {
     k <- data.frame(at = s$time, arm = s$arm, text = s$n)
     if (numeric_time) k <- k[k$at %in% ticks, ]
+    # The numbers that the axis will show: pretty() goes beyond the values, the axis does not
     span <- range(s$low, s$high, if (zero) 0)
-    below <- rows_below(k, "Participants", xlab, ylab, axis_numbers(shell)(pretty(span)), labels)
+    seen <- Filter(function(b) b >= span[1] && b <= span[2], pretty(span))
+    below <- rows_below(k, "Participants", xlab, ylab, axis_numbers(shell)(if (length(seen)) seen else span), labels)
     p <- p + below$layers + ggplot2::coord_cartesian(clip = "off")
   }
   finish(p, bars, shell, 2.35, legend = rows, labels = labels, xlab = length(xlab), other = below$depth %||% 0)
