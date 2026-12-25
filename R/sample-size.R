@@ -285,8 +285,10 @@ comparison_share <- function(study) {
 }
 
 #' @rdname sample_size
+#' @param document `"protocol"`, `"sap"` or `"report"`; the default is the document that is
+#'   being rendered. A report says "were to be randomised".
 #' @export
-sample_size_text <- function(study = current_study()) {
+sample_size_text <- function(study = current_study(), document = NULL) {
   s <- study$sample_size %||% list()
   n <- sample_size(study)
   raw <- function(f, label) if (is_blank(s[[f]])) paste0("[", label, "]") else as.character(s[[f]])
@@ -295,12 +297,14 @@ sample_size_text <- function(study = current_study()) {
     v <- n[[f]]
     if (is.null(v) || is.na(v)) paste0("[", gsub("^\\[|\\]$", "", raw(f, label)), "]") else short_pct(v)
   }
-  plan <- paste("The trial is planned with", if (is.na(n$planned)) "[number]" else n$planned, "participants.")
+  # A report looks back
+  past <- identical(document %||% the$document, "report")
+  plan <- paste("The trial", if (past) "was" else "is", "planned with", if (is.na(n$planned)) "[number]" else n$planned, "participants.")
   rationale <- if (is_blank(s$rationale)) NULL else as.character(s$rationale)
   if (n$type == "none") {
     return(paste(c(plan, rationale %||% "[Reason for this number]"), collapse = " "))
   }
-  if (n$type == "two_stage") return(paste(c(two_stage_text(n, show), rationale), collapse = " "))
+  if (n$type == "two_stage") return(paste(c(two_stage_text(n, show, past), rationale), collapse = " "))
 
   known <- !is.na(n$evaluable)
   count <- function(x) if (known) x else "[number]"
@@ -314,7 +318,7 @@ sample_size_text <- function(study = current_study()) {
              " (", count(n$randomised), " in total)")
     who <- if (n$type == "time_to_event") " of participants who leave the trial early without an event, " else
       " of participants without a value for the primary endpoint, "
-    text <- paste0(text, " To allow for ", show("dropout", "10%"), who, total, " are to be ", entry(study)$text, ".")
+    text <- paste0(text, " To allow for ", show("dropout", "10%"), who, total, if (past) " were" else " are", " to be ", entry(study)$text, ".")
   }
   if (!is.na(n$planned) && known && n$planned > n$randomised) text <- paste(text, plan)
   paste(c(text, rationale), collapse = " ")
@@ -438,7 +442,7 @@ noninferiority_text <- function(study = current_study()) {
   )
 }
 
-two_stage_text <- function(n, show) {
+two_stage_text <- function(n, show, past = FALSE) {
   d <- n$stages
   known <- !is.null(d)
   num <- function(x) if (known) as.character(x) else "[number]"
@@ -461,7 +465,7 @@ two_stage_text <- function(n, show) {
     text <- paste0(text, " The ", n$arms, " cohorts need between ", num(d$n1 * n$arms), " and ", num(d$n * n$arms), " participants.")
   }
   if (known && !is.na(n$planned) && n$planned > n$randomised) {
-    text <- paste(text, "The trial is planned with", n$planned, "participants.")
+    text <- paste(text, "The trial", if (past) "was" else "is", "planned with", n$planned, "participants.")
   }
   text
 }

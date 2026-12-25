@@ -12,7 +12,7 @@ read_word <- function(file) {
     if (file.exists(f)) xml2::read_xml(f)
   }
   heads <- list.files(file.path(dir, "word"), "^(header|footer)[0-9]+\\.xml$")
-  list(body = part("document.xml"), styles = part("styles.xml"),
+  list(body = part("document.xml"), styles = part("styles.xml"), numbering = part("numbering.xml"),
        heads = lapply(setNames(heads, heads), part),
        core = readLines(file.path(dir, "docProps", "core.xml"), warn = FALSE, encoding = "UTF-8"))
 }
@@ -168,7 +168,7 @@ expect_sound_word <- function(doc) {
     b <- w_attr(w_find(r, "preceding-sibling::w:bookmarkStart[1]"), "name")
     if (length(b) && !is.na(b)) caption[[b]] <- field_value(r)
   }
-  heads <- heading_numbers(body)
+  heads <- heading_numbers(doc)
   ref <- code("REF")
   testthat::expect_gt(length(ref), 0)
   for (r in as.list(ref)) {
@@ -232,10 +232,15 @@ expect_sound_word <- function(doc) {
   invisible(text)
 }
 
-# Numbers of the headings by the name of their bookmark, counted from the styles
-heading_numbers <- function(body) {
+# Numbers of the headings by the name of their bookmark, counted from the styles. A heading
+# in front of the first one that is counted but not printed raises the number of the first.
+heading_numbers <- function(doc) {
+  body <- doc$body
   out <- list()
-  count <- integer(4)
+  id <- w_attr(w_find(doc$styles, "//w:style[@w:styleId = 'Heading1']/w:pPr/w:numPr/w:numId"), "val")
+  list_id <- w_attr(w_find(doc$numbering, paste0("//w:num[@w:numId = '", id, "']/w:abstractNumId")), "val")
+  start <- w_attr(w_find(doc$numbering, paste0("//w:abstractNum[@w:abstractNumId = '", list_id, "']/w:lvl[@w:ilvl = '0']/w:start")), "val")
+  count <- c(as.integer(start) - 1L, 0L, 0L, 0L)
   appendix <- 0
   for (p in as.list(w_find(body, "//w:body/w:p[w:pPr/w:pStyle]"))) {
     style <- xml2::xml_attr(w_find(p, "w:pPr/w:pStyle"), "val")

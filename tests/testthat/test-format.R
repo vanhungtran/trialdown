@@ -213,7 +213,9 @@ test_that("only a cover goes without header and footer", {
 
 test_that("the cover shows the logo and the text on confidentiality of study.yml", {
   text <- function(study) paste(unlist(Filter(is.character, unclass(cover_page("sap", study)))), collapse = "\n")
-  expect_match(text(study_with()), "Cover Note.*Confidential. This document belongs to Example Pharma")
+  standard <- study_with()
+  standard$confidentiality <- NULL
+  expect_match(text(standard), "Cover Note.*Confidential. This document belongs to Example Pharma")
   expect_no_match(text(study_with()), "Cover Logo")
   expect_match(text(study_with("confidentiality: \"House text.\"")), "\"Cover Note\"}\nHouse text.\n:::")
   expect_no_match(text(study_with("confidentiality: \"\"")), "Cover Note")

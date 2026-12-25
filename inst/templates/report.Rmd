@@ -75,7 +75,7 @@ sets <- c(
 ```
 
 <!-- if: report == "csr" -->
-# Title page
+# Title page {.hidden}
 
 ```{r cover}
 cover_page()
@@ -103,11 +103,11 @@ Not more than about three pages, with numbers and not only p-values (ICH E3 2).
 
 <!---BLOCK_TOC--->
 
-**Tables**
+## Tables {.unnumbered .unlisted}
 
 <!---BLOCK_TOC{seq_id: 'tab'}--->
 
-**Figures**
+## Figures {.unnumbered .unlisted}
 
 <!---BLOCK_TOC{seq_id: 'fig'}--->
 

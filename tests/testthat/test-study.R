@@ -132,5 +132,6 @@ test_that("open assumptions stay placeholders in the text", {
   expect_true(is.na(sample_size(s)$per_arm))
   expect_match(sample_size_text(s), "With [number] evaluable participants per arm", fixed = TRUE)
   s$sample_size <- list(type = "none", planned = "40", rationale = "Enough to see frequent events.")
-  expect_equal(sample_size_text(s), "The trial is planned with 40 participants. Enough to see frequent events.")
+  expect_equal(sample_size_text(s, "sap"), "The trial is planned with 40 participants. Enough to see frequent events.")
+  expect_match(sample_size_text(s, "report"), "^The trial was planned with 40 participants")
 })

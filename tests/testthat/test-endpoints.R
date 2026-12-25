@@ -71,8 +71,11 @@ test_that("a performance goal has the smallest number with the power of an exact
 test_that("the texts hold the numbers of the calculation and nothing twice", {
   text <- function(...) {
     s <- study_with(...)
-    x <- sample_size_text(s)
+    x <- sample_size_text(s, "sap")
     expect_no_match(x, "NA|NULL|\\[|  ")
+    # A report looks back, and nothing else changes
+    past <- sample_size_text(s, "report")
+    expect_identical(sub(" were to be ", " are to be ", sub("The trial was planned", "The trial is planned", past)), x)
     x
   }
   x <- text(sample_size = list(type = "time_to_event", hazard_ratio = 0.65, event_control = 0.5, power = 0.9, dropout = 0.1))

@@ -7,10 +7,13 @@
 \usage{
 sample_size(study = current_study())
 
-sample_size_text(study = current_study())
+sample_size_text(study = current_study(), document = NULL)
 }
 \arguments{
 \item{study}{The study to use.}
+
+\item{document}{\code{"protocol"}, \code{"sap"} or \code{"report"}; the default is the document that is
+being rendered. A report says "were to be randomised".}
 }
 \value{
 \code{sample_size()} returns a list with \code{per_arm} (parallel design, or

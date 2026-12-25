@@ -261,7 +261,7 @@ with_event <- function(term) in_arms(once(teae[teae$AEDECOD == term, ]), N)
 ```
 
 <!-- if: report == "csr" -->
-# Title page
+# Title page {.hidden}
 
 ```{r cover}
 cover_page()
@@ -291,11 +291,11 @@ synopsis_table()
 
 <!---BLOCK_TOC--->
 
-**Tables**
+## Tables {.unnumbered .unlisted}
 
 <!---BLOCK_TOC{seq_id: 'tab'}--->
 
-**Figures**
+## Figures {.unnumbered .unlisted}
 
 <!---BLOCK_TOC{seq_id: 'fig'}--->
 

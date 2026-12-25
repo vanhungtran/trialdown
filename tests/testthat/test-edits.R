@@ -74,7 +74,7 @@ test_that("sections, tables and figures of the user are in the Word file", {
   expect_equal(match("Quality of life", heads), match("Treatment compliance", heads) + 1)
 
   # The numbers follow the new order
-  number <- heading_numbers(doc$body)
+  number <- heading_numbers(doc)
   expect_identical(number$qol, "2.5")
   expect_identical(number$primary, "4.1")
   expect_match(text, "Section 4.1 has the primary endpoint, and section 2.5 is this one", fixed = TRUE)
