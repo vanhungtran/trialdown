@@ -176,9 +176,10 @@ entry <- function(study = current_study()) {
   }
 }
 
-# Label of the control arm: the one marked `control: true`, else the last. A
-# single-arm trial has none, and no arm has an empty label.
+#' @rdname arm_labels
+#' @export
 control_arm <- function(study = current_study()) {
+  # No arm has an empty label
   if (is_single(study)) return("")
   if (!length(study$arms)) return("[control]")
   flag <- vapply(study$arms, function(a) isTRUE(a$control), NA)

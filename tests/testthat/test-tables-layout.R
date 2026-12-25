@@ -164,6 +164,33 @@ test_that("a listing prints controlled terms in sentence case", {
   expect_equal(style_of(t, "padding.left", 2)[2], 5)
 })
 
+test_that("a heading of a listing has two lines at most if there is room", {
+  columns <- c(Participant = "id", "Reason for leaving the trial" = "why", "Last day in the trial" = "day",
+               "Full analysis set" = "fas")
+  d <- data.frame(id = "DEMO-01-0001", why = "Withdrawal of consent", day = 114, fas = "Y")
+  lines <- function(names, total) {
+    w <- listing_widths(d, names, total)
+    vapply(seq_along(names), function(j) {
+      # Words fill a line up to the width of the column, as in Word
+      n <- 1
+      line <- ""
+      for (word in strsplit(names[j], " ")[[1]]) {
+        longer <- trimws(paste(line, word))
+        if (nzchar(line) && text_inches(longer, 8, bold = TRUE) > w[j] - 0.16 + 1e-6) {
+          n <- n + 1
+          line <- word
+        } else line <- longer
+      }
+      n
+    }, 0)
+  }
+  expect_true(all(lines(names(columns), 9.7) <= 2))
+  # The text comes first: without room for both, it stays on one line
+  w <- listing_widths(d, names(columns), 3.6)
+  expect_gte(w[2] - 0.16 + 1e-6, text_inches("Withdrawal of consent", 8))
+  expect_equal(two_lines("Sex", 8), text_inches("Sex", 8, bold = TRUE))
+})
+
 test_that("the shell of a listing shows what the columns hold", {
   read_study(example_study())
   t <- tlf_listing(NULL, c(Participant = "USUBJID", Event = "AEDECOD", "First day" = "ASTDY", Death = "DTHDT", Arm = "TRTA"))

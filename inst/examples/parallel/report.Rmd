@@ -999,6 +999,8 @@ The undersigned have read this report and confirm that, to the best of their kno
 signature_page()
 ```
 
+The report has had the following versions.
+
 ```{r versions}
 version_history()
 ```

@@ -28,7 +28,7 @@ Physical examination,X,,,,X,
 Vital signs,X,X,X,X,X,X
 Clinical laboratory,X,,X,,X,
 Pregnancy test (if applicable),X,X,,,X,
-Adverse events,,X,X,X,X,X
+Adverse events,X,X,X,X,X,X
 # end
 # if: design == "crossover"
 Activity,Screening,Period 1 baseline,Period 1 treatment,Washout,Period 2 baseline,Period 2 treatment,Follow-up
@@ -54,7 +54,7 @@ Physical examination,X,,,,,,X
 Vital signs,X,X,X,,X,X,X
 Clinical laboratory,X,,,,,,X
 Pregnancy test (if applicable),X,X,,,X,,
-Adverse events,,X,X,X,X,X,X
+Adverse events,X,X,X,X,X,X,X
 # end
 # if: design == "dose_escalation"
 Activity,Screening,Day -1,Day 1,Day 2,Day 3,Day 7,Follow-up
@@ -80,7 +80,7 @@ Vital signs,X,X,X,X,X,X,X
 12-lead ECG,X,X,X,X,X,,X
 Clinical laboratory,X,X,,X,,X,X
 Pregnancy test (if applicable),X,X,,,,,X
-Adverse events,,X,X,X,X,X,X
+Adverse events,X,X,X,X,X,X,X
 Discharge,,,,,X,,
 # end
 # if: tumour
@@ -103,5 +103,5 @@ Vital signs,X,X,X,X,,X,X,
 12-lead ECG,X,X,,X,,X,,
 Clinical laboratory,X,X,X,X,,X,X,
 Pregnancy test (if applicable),X,X,,X,,X,,
-Adverse events,,X,X,X,,X,X,
+Adverse events,X,X,X,X,,X,X,
 # end

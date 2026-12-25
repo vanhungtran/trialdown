@@ -536,8 +536,10 @@ fig_individual <- function(data = NULL, value = "AVAL", time = "ATPTN", arm = "T
   if (shell) {
     if (identical(study$design, "dose_escalation")) arms <- setdiff(arms, control_arm(study))
     d <- expand.grid(time = shell_times, k = 1:6, arm = factor(arms, arms))
-    # Participants differ in exposure and in elimination, so that the lines fan out
-    size <- as.integer(d$arm) * exp(0.16 * (d$k - 3.5))
+    # The values rise with the order of the arms, and a control has the lowest. Participants
+    # differ in exposure and in elimination, so that the lines fan out
+    control <- intersect(control_arm(study), arms)
+    size <- match(as.character(d$arm), c(control, setdiff(arms, control))) * exp(0.16 * (d$k - 3.5))
     ke <- 0.12 * exp(0.11 * ((5 * d$k) %% 7 - 3.5))
     d$value <- size * (exp(-ke * d$time) - exp(-1.1 * d$time))
     d$id <- paste(d$arm, d$k)

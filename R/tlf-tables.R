@@ -905,22 +905,35 @@ coded_columns <- c(
   "CMROUTE", "CMDOSFRM", "EXROUTE", "EXDOSFRM", "MHENRF", "DVCAT"
 )
 
-# Each column holds its longest word; what is left of the page goes to the columns whose
-# text does not fit on one line, first to those that need little for it.
+# Each column holds its longest word. What is left of the page goes to the columns whose
+# text does not fit on one line, and then to those whose heading needs more than two.
 listing_widths <- function(x, header, total, size = 8) {
   gap <- 0.16
-  word <- gap + mapply(function(v, h) max(longest_word(v, size), longest_word(h, size, bold = TRUE)), x, header)
-  line <- pmax(word, gap + vapply(x, function(v) max(0, text_inches(v, size)), 0))
-  if (sum(word) >= total) return(unname(word))
-  short <- line - word
-  left <- total - sum(word)
-  for (k in seq_along(short)) {
-    i <- order(short)[k]
-    more <- min(short[i], left / (length(short) - k + 1))
-    word[i] <- word[i] + more
-    left <- left - more
+  width <- gap + mapply(function(v, h) max(longest_word(v, size), longest_word(h, size, bold = TRUE)), x, header)
+  # First to those that need little
+  widen <- function(width, wanted) {
+    short <- pmax(0, wanted - width)
+    left <- max(0, total - sum(width))
+    for (k in seq_along(short)) {
+      i <- order(short)[k]
+      more <- min(short[i], left / (length(short) - k + 1))
+      width[i] <- width[i] + more
+      left <- left - more
+    }
+    width
   }
-  unname(word)
+  width <- widen(width, gap + vapply(x, function(v) max(0, text_inches(v, size)), 0))
+  unname(widen(width, gap + vapply(header, two_lines, 0, size)))
+}
+
+# The width at which a heading fits on two lines
+two_lines <- function(heading, size) {
+  words <- strsplit(heading, " ", fixed = TRUE)[[1]]
+  breaks <- seq_len(length(words) - 1)
+  if (!length(breaks)) return(max(0, text_inches(heading, size, bold = TRUE)))
+  min(vapply(breaks, function(k) {
+    max(text_inches(c(paste(words[seq_len(k)], collapse = " "), paste(words[-seq_len(k)], collapse = " ")), size, bold = TRUE))
+  }, 0))
 }
 
 #' Any data frame as a result table

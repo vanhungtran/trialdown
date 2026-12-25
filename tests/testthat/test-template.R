@@ -161,6 +161,25 @@ test_that("a device is used, not dosed", {
   }
 })
 
+test_that("documents and their programs use exported functions only", {
+  # Tests load the source, where every function can be found; a user has the exported ones
+  ns <- asNamespace("trialdown")
+  inside <- setdiff(ls(ns, all.names = TRUE), getNamespaceExports(ns))
+  # The master templates hold alternatives and cannot be parsed, so look for names before a bracket
+  find <- function(pattern, x) unique(unlist(regmatches(x, gregexpr(pattern, x, perl = TRUE))))
+  folders <- c(system.file("templates", package = "trialdown"), system.file("allergy", package = "trialdown"),
+               list.dirs(system.file("examples", package = "trialdown"), recursive = FALSE))
+  expect_gte(length(folders), 6)
+  for (folder in folders) {
+    files <- list.files(folder, "[.](R|Rmd)$", full.names = TRUE, recursive = TRUE)
+    x <- unlist(lapply(files, readLines, encoding = "UTF-8", warn = FALSE))
+    used <- find("(?<![\\w.:$])[A-Za-z.][\\w.]*(?=\\()", x)
+    own <- sub("\\s*(<-|=)\\s*function$", "", find("[A-Za-z.][\\w.]*\\s*(<-|=)\\s*function", x))
+    expect_gt(length(used), 20)
+    expect_equal(setdiff(intersect(used, inside), own), character(), info = folder)
+  }
+})
+
 test_that("the R Markdown templates are those of the package", {
   for (doc in c("protocol", "sap", "report")) {
     files <- skeleton_files(doc)

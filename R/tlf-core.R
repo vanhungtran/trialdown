@@ -16,14 +16,18 @@ need <- function(data, columns) {
 
 #' Labels of the arms
 #'
-#' The labels under `arms:` in `study.yml`, in their order. Tables, figures and
-#' models should use this order.
+#' `arm_labels()` gives the labels under `arms:` in `study.yml`, in their order. Tables,
+#' figures and models should use this order. `control_arm()` gives the label of the arm
+#' with which the others are compared: the one marked `control: true`, else the last one.
 #'
 #' @inheritParams cover_page
-#' @return A character vector.
+#' @return A character vector. `control_arm()` gives one label, which is empty for a
+#'   single-arm trial.
 #' @export
 #' @examples
-#' arm_labels(read_study(example_study()))
+#' study <- read_study(example_study())
+#' arm_labels(study)
+#' control_arm(study)
 arm_labels <- function(study = current_study()) {
   vapply(study$arms, function(a) as.character(a$label %||% a$id %||% "[arm]"), "")
 }

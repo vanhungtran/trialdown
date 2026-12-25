@@ -114,6 +114,9 @@ test_that("a layout has no invented number and points where the endpoint should 
   expect_equal(names(which.min(last(fig_profile(increase = TRUE)))), control_arm(study))
   expect_equal(names(which.max(last(fig_profile()))), control_arm(study))
   expect_equal(sort(unique(fig_individual(shell_times = c(1, 24, 48))$data$time)), c(1, 24, 48))
+  # Single profiles of a cross-over trial: the control has the lowest values
+  study <- read_study(example_study("crossover"))
+  expect_equal(names(which.min(with(fig_individual()$data, tapply(value, arm, max)))), control_arm(study))
 })
 
 test_that("several comparisons get a panel each", {
