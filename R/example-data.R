@@ -186,6 +186,7 @@ sim_parallel <- function(adsl, study) {
   site <- rnorm(length(unique(d$SITEID)), 0, 0.08 * sdev)[match(d$SITEID, unique(d$SITEID))]
   leave <- ifelse(is.na(d$DCSREAS), Inf, pick(c(2, 6, 10), n))
   rescue <- ifelse(runif_flag(n, ifelse(d$TRT01P == control, 0.12, 0.05)), pick(c(6, 10), n), Inf)
+  rescue[rescue >= leave] <- Inf
   out <- do.call(rbind, lapply(weeks, function(w) {
     growth <- (1 - exp(-w / 5)) / (1 - exp(-12 / 5))
     drop <- growth * (0.25 * base + 0.9 * delta * (d$TRT01P != control))

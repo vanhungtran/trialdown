@@ -28,7 +28,9 @@ tlf_tipping(x, digits = 2)
 \item{control}{Label of the control arm.}
 
 \item{shifts}{Values added to the imputed values, in the units of the
-endpoint. Use the sign that means worse.}
+endpoint. Use the sign that means worse: \code{0:8} if a high value is bad,
+\code{-(0:8)} if a high value is good. If the difference from the control grows with
+the shifts, a warning says so.}
 
 \item{imputations}{Number of imputations.}
 

@@ -255,6 +255,10 @@ Baseline is the last value before the first dose. Change from baseline is the va
 
 The day of the first dose is study day 1; the day before it is day -1, and there is no day 0. For a date on or after the first dose, study day = date - date of first dose + 1; for an earlier date, study day = date - date of first dose.
 
+<!-- if: design == "parallel" -->
+For a participant who was randomised and never treated, the day of randomisation takes the place of the day of the first dose.
+
+<!-- end -->
 [Visit windows.] If there are several values in a window, the one closest to the planned day is used; of two equally close values, the later one.
 
 <!-- if: design != "dose_escalation" -->
@@ -411,19 +415,21 @@ The mean changes under the test product and the control are written $\mu_T$ and 
 
 <!-- end -->
 <!-- if: design == "parallel" -->
-The change from baseline at [the primary time point] is compared between treatments by analysis of covariance (ANCOVA) with treatment, [the stratification factors] and the baseline value as covariates. The result is the difference between the model means of the test product and the control, with its 95% confidence interval (CI) and the two-sided p-value. The null hypothesis is rejected if p < 0.05.
+The change from baseline at [the primary time point] is compared between treatments by analysis of covariance (ANCOVA) with treatment, [the stratification factors] and the baseline value as covariates. The result is the difference between the model means of the test product and the control, with its 95% confidence interval (CI) and the two-sided p-value. The null hypothesis is rejected if p < 0.05. Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
 
 ::: guidance
-Alternatives, to be chosen here and not after the data are seen. Repeated visits: a mixed model for repeated measures with treatment, visit, their interaction, baseline and baseline by visit, an unstructured covariance matrix and Kenward-Roger degrees of freedom. Binary endpoint: logistic regression with the same covariates, and the difference in proportions with its confidence interval. Time to event: Cox model stratified by the stratification factors, with Kaplan-Meier curves; check proportional hazards. Counts: negative binomial regression with the time observed as offset (Gamble 2017 items 27a to 27d).
+This analysis uses the values recorded at the primary time point and nothing else. That is enough if there is one visit after baseline, or if not more than about 5% of the values are missing. With more missing values, or if values are set to missing after an event that shows a poor response, such as rescue medication, the difference can be biased and the test loses power. Then impute the missing values from all visits and analyse each completed data set with the same model. The finished example does so: `create_trial("example", design = "parallel", example = TRUE)` writes its text and, in `statistics.R`, its functions. The EMA guideline on missing data does not recommend complete cases as the primary analysis of a confirmatory trial (EMA/CPMP/EWP/1776/99 Rev. 1, section 6.2).
+
+Other alternatives, to be chosen here and not after the data are seen. Repeated visits: a mixed model for repeated measures with treatment, visit, their interaction, baseline and baseline by visit, an unstructured covariance matrix and Kenward-Roger degrees of freedom (package mmrm; nlme does not calculate them). Binary endpoint: logistic regression with the same covariates, and the difference in proportions with its confidence interval. Time to event: Cox model stratified by the stratification factors, with Kaplan-Meier curves; check proportional hazards. Counts: negative binomial regression with the time observed as offset (Gamble 2017 items 27a to 27d).
 :::
 <!-- end -->
 <!-- if: design == "crossover" -->
-The change from the baseline of the period is compared between treatments with a linear mixed model with treatment, period, sequence, the baseline of the period and the participant's mean baseline over the periods as fixed effects and participant as random effect, fitted by restricted maximum likelihood (REML). Both baselines are needed: with the baseline of the period alone, a model with a random participant effect mixes the relation of baseline and outcome within participants with that between participants, and the comparison of the treatments is biased [@kenward2010]. The result is the difference between the model means of the test product and the control, with its 95% confidence interval (CI) and the two-sided p-value. The null hypothesis is rejected if p < 0.05. Participants with a single period contribute to the analysis as well, under the assumption that values are missing at random.
+The change from the baseline of the period is compared between treatments with a linear mixed model with treatment, period, sequence, the baseline of the period and the participant's mean baseline over the periods as fixed effects and participant as random effect, fitted by restricted maximum likelihood (REML). Both baselines are needed: with the baseline of the period alone, a model with a random participant effect mixes the relation of baseline and outcome within participants with that between participants, and the comparison of the treatments can be biased [@kenward2010]. The degrees of freedom are those of a comparison within participants: the number of values minus the number of participants minus [3, with two treatments in two periods], for treatment, period and the baseline of the period. The result is the difference between the model means of the test product and the control, with its 95% confidence interval (CI) and the two-sided p-value. The null hypothesis is rejected if p < 0.05. Participants with a single period contribute to the analysis as well, under the assumption that values are missing at random.
 
-The washout is long enough for the effect of the first period to disappear. There is no preliminary test for carry-over, and the analysis does not switch to the first period only, because this two-stage procedure does not keep its nominal error rate [@freeman1989]. Means by sequence and period are shown.
+[The effect of the test product lasts about ..., and the washout is at least ... long. No effect of the first period is therefore expected in the second.] There is no preliminary test for carry-over, and the analysis does not switch to the first period only, because this two-stage procedure does not keep its nominal error rate [@freeman1989]. Means by sequence and period are shown.
 
 ::: guidance
-A paired t-test leaves out the period and loses participants with one period; do not use it as the primary analysis. ICH E9 3.1.2 discusses the design; @senn2002 gives the methods.
+A paired t-test leaves out the period and loses participants with one period; do not use it as the primary analysis. ICH E9 3.1.2 discusses the design and asks for the reason why no carry-over is expected; @senn2002 gives the methods. With k treatments in p periods, k + p - 1 takes the place of the 3 in the degrees of freedom.
 :::
 <!-- end -->
 <!-- if: design != "dose_escalation" -->
@@ -438,7 +444,11 @@ Residuals are plotted against fitted values and against normal quantiles. If the
 Sensitivity analyses address the same estimand under other assumptions about missing values.
 
 1. Tipping point. Missing values are imputed under missing at random with [number, for example 50] imputations from the primary model, and the results are combined by Rubin's rules [@rubin1987] with the degrees of freedom of Barnard and Rubin [@barnard1999]. The imputed values of the test product are then made worse in steps of [size]. The step at which the confidence interval first includes zero is reported and judged for plausibility.
-2. [Reference-based imputation: values that are missing after discontinuation of the test product are imputed from the distribution in the control arm.]
+2. [Copy reference: values that are missing after a participant stopped the test product are imputed as if the participant had been in the control arm from the start.]
+
+::: guidance
+`tipping_point()` calculates the first analysis. The finished example has functions for the second and for the imputation from all visits.
+:::
 <!-- end -->
 <!-- if: design == "crossover" -->
 Sensitivity analyses address the same estimand under other assumptions about missing values or the model.
@@ -446,6 +456,10 @@ Sensitivity analyses address the same estimand under other assumptions about mis
 1. The primary model is fitted to the participants with all periods only.
 2. The primary model is fitted without the two baselines.
 3. [Missing values are imputed, and the imputed values under the test product are made worse in steps until the confidence interval includes zero.]
+
+::: guidance
+The finished example has the text and the functions for the third analysis: `create_trial("example", design = "crossover", example = TRUE)`.
+:::
 <!-- end -->
 
 ### Supplementary analyses
@@ -459,6 +473,10 @@ A sensitivity analysis varies the assumptions for one estimand (ICH E9(R1) A.5.2
 ## Secondary endpoints {#secondary}
 
 [For each secondary endpoint: the variable, the model or method, the effect measure with its confidence interval, and whether the test is confirmatory or descriptive, see section \@ref(multiplicity).] Continuous endpoints are analysed like the primary endpoint.
+
+::: guidance
+If a binary endpoint counts a participant without a value as having no response, this is an assumption about missing values and not part of the estimand. It needs a sensitivity analysis, for example with imputed values (ICH E9(R1) A.5.2).
+:::
 
 ## Exploratory endpoints
 
@@ -486,18 +504,23 @@ Tmax | Time of the first occurrence of Cmax
 AUC0-t | Area under the concentration-time curve up to the last measurable concentration, by the linear trapezoidal rule while concentrations rise and the logarithmic rule while they fall
 λz | Terminal rate constant, from the regression of log concentration on time in the terminal phase
 t1/2 | Terminal half-life, ln(2) / λz
-AUC0-inf | AUC0-t + last measurable concentration / λz
-CL/F | Apparent clearance, dose / AUC0-inf
-Vz/F | Apparent volume of distribution, dose / (AUC0-inf × λz)
+AUC0-inf | AUC0-t + last measurable concentration / λz, after a single or a first dose
+AUCtau | Area under the curve over one dosing interval at steady state, by the same rules [only with several doses]
+CL/F | Apparent clearance: dose / AUC0-inf after a single dose, dose / AUCtau at steady state
+Vz/F | Apparent volume of distribution, (CL/F) / λz
 ")
 ```
 
-The terminal rate constant is accepted if it rests on at least 3 points after Tmax and the adjusted $R^2$ of the regression is at least [0.80]. If the extrapolated part exceeds [20%] of AUC0-inf, AUC0-inf, t1/2, CL/F and Vz/F are flagged in the listings and [left out of the summaries].
+The terminal rate constant comes from the last measurable concentrations, at least 3 of them and all after Tmax. The fit is judged by the adjusted $R^2$ of the regression. [The number of points with the highest value is used; of several numbers within 0.0001 of the highest, the largest is taken.] The rate constant is accepted if the adjusted $R^2$ is at least [0.80]; otherwise AUC0-inf, t1/2, CL/F and Vz/F are not calculated. A concentration that is missing between two others is not replaced. If the extrapolated part exceeds [20%] of AUC0-inf, AUC0-inf, t1/2, CL/F and Vz/F are flagged in the listings and [left out of the summaries].
 
 <!-- if: design == "dose_escalation" -->
 ## Dose proportionality
 
-Dose proportionality of Cmax and AUC is described with the power model $\ln(\text{parameter}) = \alpha + \beta \ln(\text{dose}) + \text{error}$. The slope $\beta$ is given with its 90% confidence interval; a slope of 1 means proportionality [@smith2000].
+Dose proportionality of Cmax and AUC is described with the power model $\ln(\text{parameter}) = \alpha + \beta \ln(\text{dose}) + \text{error}$, fitted by least squares, because each participant receives one dose. The slope $\beta$ is given with its 90% confidence interval, with three decimals; a slope of 1 means proportionality. [From the lowest to the highest dose, the dose-normalised means differ by a ratio between 0.80 and 1.25 if the slope lies between ... and ...] The comparison with these limits is descriptive [@smith2000].
+
+::: guidance
+The limits of the slope are 1 + ln(0.80) / ln(r) and 1 + ln(1.25) / ln(r), with r the highest dose divided by the lowest. For r = 30, `1 + log(c(0.80, 1.25)) / log(30)` gives 0.934 and 1.066. If a participant receives several doses, the model needs a random effect of the participant.
+:::
 
 <!-- end -->
 ::: guidance

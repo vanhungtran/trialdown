@@ -13,6 +13,7 @@ ATC,Anatomical Therapeutic Chemical (classification)
 AUC,Area under the concentration-time curve
 AUC0-inf,Area under the concentration-time curve from time zero to infinity
 AUC0-t,Area under the concentration-time curve from time zero to the last measurable concentration
+AUCtau,Area under the concentration-time curve over one dosing interval
 BLQ,Below the limit of quantification
 BMI,Body mass index
 BP,Blood pressure

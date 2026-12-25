@@ -159,8 +159,10 @@ visit <- "Week 12"                                   # primary time point
 eff <- subset(d$adeff, AVISIT == visit)
 eff$TRTP <- factor(eff$TRTP, arm_labels(study))
 value_status <- c("Used in the primary analysis", "Set to missing after an intercurrent event", "No value")
-eff$STATUS <- value_status[ifelse(eff$RESCFL %in% "Y", 2, ifelse(is.na(eff$CHG), 3, 1))]
+eff$STATUS <- value_status[ifelse(is.na(eff$CHG), 3, ifelse(eff$RESCFL %in% "Y", 2, 1))]
 eff$CHG[eff$RESCFL %in% "Y"] <- NA                   # hypothetical strategy for rescue medication
+# Participants without a value are not in the model. If many values are missing, or were set
+# to missing after a poor response, impute them first: see the guidance in the analysis plan
 fit <- lm(CHG ~ TRTP + SITEID + BASE, data = eff)
 primary <- arm_means(fit, "TRTP")
 ```
@@ -239,6 +241,8 @@ centres <- do.call(rbind, lapply(sort(unique(eff$SITEID)), function(s) {
   subgroup(paste("Centre", s), eff$SITEID == s)
 }))
 models <- rbind(models, groups)
+# The shifts are in the unit of the endpoint, and their sign has to mean worse:
+# 0:8 if a high value is bad, -(0:8) if a high value is good
 shifted <- tipping_point(eff, formula(fit), shifts = 0:8, imputations = 50)
 ```
 

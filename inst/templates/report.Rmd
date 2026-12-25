@@ -465,8 +465,10 @@ visit <- "Week 12"                                   # primary time point
 eff <- subset(d$adeff, AVISIT == visit)
 eff$TRTP <- factor(eff$TRTP, arm_labels(study))
 value_status <- c("Used in the primary analysis", "Set to missing after an intercurrent event", "No value")
-eff$STATUS <- value_status[ifelse(eff$RESCFL %in% "Y", 2, ifelse(is.na(eff$CHG), 3, 1))]
+eff$STATUS <- value_status[ifelse(is.na(eff$CHG), 3, ifelse(eff$RESCFL %in% "Y", 2, 1))]
 eff$CHG[eff$RESCFL %in% "Y"] <- NA                   # hypothetical strategy for rescue medication
+# Participants without a value are not in the model. If many values are missing, or were set
+# to missing after a poor response, impute them first: see the guidance in the analysis plan
 # if: multicentre
 fit <- lm(CHG ~ TRTP + SITEID + BASE, data = eff)
 # end
@@ -499,7 +501,7 @@ eff$TRTP <- factor(eff$TRTP, arm_labels(study))
 eff$PERIOD <- factor(eff$APERIOD)
 eff$SEQUENCE <- factor(eff$TRTSEQP)
 value_status <- c("Used in the primary analysis", "Set to missing after an intercurrent event", "No value")
-eff$STATUS <- value_status[ifelse(eff$RESCFL %in% "Y", 2, ifelse(is.na(eff$CHG), 3, 1))]
+eff$STATUS <- value_status[ifelse(is.na(eff$CHG), 3, ifelse(eff$RESCFL %in% "Y", 2, 1))]
 eff$CHG[eff$RESCFL %in% "Y"] <- NA                   # hypothetical strategy for rescue medication
 # The mean baseline of the participant keeps the comparison within participants (Kenward and Roger 2010)
 eff$BASEM <- ave(eff$BASE, eff$USUBJID, FUN = function(v) mean(v, na.rm = TRUE))
@@ -632,6 +634,8 @@ centres <- do.call(rbind, lapply(sort(unique(eff$SITEID)), function(s) {
 }))
 # end
 models <- rbind(models, groups)
+# The shifts are in the unit of the endpoint, and their sign has to mean worse:
+# 0:8 if a high value is bad, -(0:8) if a high value is good
 shifted <- tipping_point(eff, formula(fit), shifts = 0:8, imputations = 50)
 ```
 
@@ -798,14 +802,14 @@ fig_box(droplevels(subset(d$adpp, grepl("^Cmax|^AUC0-inf", PARAM))), arm = "TRTA
 slope <- function(p) {
   m <- lm(log(AVAL) ~ log(DOSE), data = subset(d$adpp, PARAM == p))
   ci <- confint(m, 2, level = 0.90)
-  data.frame(Parameter = p, Slope = fmt_num(coef(m)[2], 2),
-             `90% confidence interval` = paste(fmt_num(ci[1], 2), "to", fmt_num(ci[2], 2)), check.names = FALSE)
+  data.frame(Parameter = p, Slope = fmt_num(coef(m)[2], 3),
+             `90% confidence interval` = paste(fmt_num(ci[1], 3), "to", fmt_num(ci[2], 3)), check.names = FALSE)
 }
 keep <- grep("^Cmax|^AUC", unique(d$adpp$PARAM), value = TRUE)
 tlf_table(do.call(rbind, lapply(keep, slope)), widths = c(2.5, 1, 2))
 ```
 
-A slope of 1 means that the parameter rises in proportion to the dose.
+A slope of 1 means that the parameter rises in proportion to the dose. [Position of the intervals in relation to the limits in the analysis plan.]
 <!-- end -->
 
 <!-- if: report == "csr" -->

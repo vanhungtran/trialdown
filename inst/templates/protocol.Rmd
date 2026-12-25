@@ -177,7 +177,7 @@ The dose escalation is stopped if
 - [the predicted exposure of the next dose exceeds the limit].
 
 ::: guidance
-ICH M11 4.3 and 6.4. State the reason for the starting dose and the size of the steps.
+ICH M11 4.3 and 6.2. State the reason for the starting dose and the size of the steps.
 :::
 <!-- end -->
 <!-- if: design == "single_arm" -->
@@ -484,7 +484,7 @@ The causal relationship with the product is judged as **related**, if there is a
 
 ## Recording
 
-Adverse events are recorded from [the signature of the consent form] to [the last visit]. At each visit the participant is asked an open question such as "How have you been since the last visit?". Diagnosis, onset, end, severity, causality, seriousness, action taken and outcome are recorded. Events that continue at the last visit are followed until they are resolved or stable [for at most 30 days].
+Adverse events are recorded from [the signature of the consent form] to [the last visit]. At each visit the participant is asked an open question such as "How have you been since the last visit?". Diagnosis, onset, end, severity, causality, seriousness, action taken and outcome are recorded. Events that continue at the last visit are followed until they are resolved or stable [for at most 30 days]. Untoward events between the consent and the first dose are recorded in the same way and are listed only.
 
 ## Reporting of serious adverse events
 
@@ -571,7 +571,7 @@ analysis_sets_table()
 
 `r study$statistics`
 
-The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level. Intercurrent events are handled as stated in Table \@ref(tab:tbl-estimand). The primary analysis assumes that missing values are missing at random; sensitivity analyses examine other assumptions.
+The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level. Intercurrent events are handled as stated in Table \@ref(tab:tbl-estimand). The primary analysis assumes that missing values are missing at random given the variables in the model; sensitivity analyses examine other assumptions.
 
 ## Secondary analyses
 

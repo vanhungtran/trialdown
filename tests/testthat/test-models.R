@@ -142,6 +142,18 @@ test_that("the estimate moves with the shift and the conclusion tips once", {
   expect_match(t$footer$dataset[[1]], paste0("Product X ", sum(is.na(d$CHG[d$TRTP == "Product X"]))), all = FALSE)
 })
 
+test_that("shifts that make the test product better give a warning", {
+  d <- week12()
+  tip <- function(data, shifts) tipping_point(data, CHG ~ TRTP + BASE, control = "Vehicle", shifts = shifts, imputations = 10)
+  expect_no_warning(tip(d, 0:8))
+  expect_warning(tip(d, -(0:8)), "their sign means worse")
+  expect_warning(tip(d, -8:0), "their sign means worse")
+  # A high value is good
+  d$CHG <- -d$CHG
+  expect_no_warning(tip(d, -(0:8)))
+  expect_warning(tip(d, 0:8), "their sign means worse")
+})
+
 test_that("simulation leaves the random numbers of the session alone", {
   withr::local_seed(1)
   before <- .Random.seed

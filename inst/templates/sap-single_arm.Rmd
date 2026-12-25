@@ -280,7 +280,7 @@ Not evaluable | None of the above, for example no assessment after baseline
 ")
 ```
 
-Between the two assessments that make a response there may be [one with stable disease or one that is not evaluable]. RECIST does not cover this case; the rule was set for this trial. The response begins on the date of the first assessment with a complete or partial response that is confirmed in this way. A partial response after a complete response is queried, because by RECIST a tumour that comes back after a complete response is a progression.
+Between the two assessments that make a response there may be [one with stable disease or one that is not evaluable]. RECIST leaves the rule for an assessment that is not evaluable to the analysis plan [@eisenhauer2009] and does not cover stable disease; both rules were set for this trial. The response begins on the date of the first assessment with a complete or partial response that is confirmed in this way. A partial response after a complete response is queried, because by RECIST a tumour that comes back after a complete response is a progression.
 
 Table \@ref(tab:tbl-borexamples) shows how the rules work.
 
@@ -501,7 +501,7 @@ If the number of participants in stage 2 is not `r stage$more`, for example beca
 
 ### Sensitivity analysis {#sensitivity}
 
-The primary analysis counts participants who are not evaluable as having no response. The sensitivity analysis counts them all as having a response, except those who died before the first assessment. The two results are the lowest and the highest rate that the missing assessments allow.
+The primary analysis counts participants who are not evaluable as having no response. The sensitivity analysis counts them all as having a response, except those who died before the first assessment. The two results show by how much the participants without an adequate assessment can change the rate. Participants whose response could not be confirmed because later assessments are missing are part of supplementary analysis 2.
 
 ### Supplementary analyses {#supplementary}
 
@@ -528,7 +528,7 @@ The duration of response is analysed in the participants with a confirmed respon
 
 ### Disease control
 
-The disease of a participant is controlled at [week 16] if there is a confirmed response, or if an adequate assessment [105 days] or more after the first dose shows no progression and there was none before. All others, among them those without such an assessment, count as not controlled. The percentage is given with the interval of Clopper and Pearson (Table \@ref(tab:tbl-shell-response)).
+The disease of a participant is controlled at [week 16] if there is a confirmed response, or if an adequate assessment [105 days] or more after the first dose and before a new anticancer therapy shows no progression and there was none before. All others, among them those without such an assessment, count as not controlled. The percentage is given with the interval of Clopper and Pearson (Table \@ref(tab:tbl-shell-response)).
 
 ### Progression-free survival and overall survival {#km}
 
@@ -569,12 +569,13 @@ Tmax | Time of the first occurrence of Cmax
 AUC0-t | Area under the concentration-time curve up to the last measurable concentration, by the linear trapezoidal rule while concentrations rise and the logarithmic rule while they fall
 λz | Terminal rate constant, from the regression of log concentration on time in the terminal phase
 t1/2 | Terminal half-life, ln(2) / λz
-AUC0-inf | AUC0-t + last measurable concentration / λz
-CL/F | Apparent clearance, dose / AUC0-inf
+AUC0-inf | AUC0-t + last measurable concentration / λz, after a single or a first dose
+AUCtau | Area under the curve over one dosing interval at steady state, by the same rules [only with several doses]
+CL/F | Apparent clearance: dose / AUC0-inf after a single dose, dose / AUCtau at steady state
 ")
 ```
 
-The terminal rate constant is accepted if it rests on at least 3 points after Tmax and the adjusted $R^2$ of the regression is at least [the limit, for example 0.80].
+The terminal rate constant comes from the last measurable concentrations, at least 3 of them and all after Tmax. The fit is judged by the adjusted $R^2$ of the regression. [The number of points with the highest value is used; of several numbers within 0.0001 of the highest, the largest is taken.] The rate constant is accepted if the adjusted $R^2$ is at least [the limit, for example 0.80]; otherwise AUC0-inf, t1/2 and CL/F are not calculated. A concentration that is missing between two others is not replaced.
 
 ::: guidance
 With sparse samples, as is usual in a phase 2 trial, a population model replaces these parameters; it has a plan of its own. For the days after several doses add accumulation ratios and the time to steady state (ICH E3 11.4.4).

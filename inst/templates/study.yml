@@ -176,7 +176,7 @@ objectives:
         - event: "[Discontinuation of treatment]"
           strategy: treatment policy
           detail: "[Values after the event are used]"
-        - event: "[Use of rescue medication]"
+        - event: "[Use of rescue medication or of another treatment for the disease]"
           strategy: "[strategy]"
           detail: "[How values after the event are handled]"
   - type: secondary
@@ -192,7 +192,7 @@ objectives:
     endpoint: "[Adverse events, laboratory values, vital signs, ECG]"
   - type: secondary
     objective: "[To describe the pharmacokinetics after single and multiple doses]"
-    endpoint: "[Cmax, Tmax, AUC0-t, AUC0-inf, t1/2, CL/F, Vz/F]"
+    endpoint: "[Cmax, Tmax, AUC0-t, AUC0-inf, t1/2, CL/F, Vz/F; after several doses AUCtau in place of AUC0-inf]"
   - type: exploratory
     objective: "[To describe effects on pharmacodynamic markers]"
     endpoint: "[Marker and time points]"
@@ -281,6 +281,8 @@ sample_size:
   alpha: 0.05
   sides: 2
   power: "[power, for example 0.90]"
+  # dropout: participants without a usable value of the primary endpoint for any reason,
+  # including values that are set to missing after an intercurrent event
   dropout: "[proportion, for example 0.10]"
   planned:                    # number in the protocol; check_study() compares it
   rationale: "[Source of the assumptions, and why the difference matters to patients.]"
@@ -288,7 +290,7 @@ sample_size:
 # if: design == "dose_escalation"
   type: none
   planned: "[number of participants in the protocol]"
-  rationale: "[The number per cohort is usual for a first trial in humans and is not based on a power calculation.]"
+  rationale: "[The number per cohort is usual for a first trial in humans and is not based on a power calculation. With 6 participants on a dose, the probability of seeing an adverse event at least once is 47% if its true frequency is 10%, 82% if it is 25% and 98% if it is 50%.]"
 # end
 
 analysis_sets:
@@ -339,7 +341,7 @@ analysis_sets:
 
 # not printed in the analysis plan
 # if: design != "single_arm"
-statistics: "[Primary analysis in one or two sentences: model, effect measure, confidence level]"
+statistics: "[Primary analysis in one or two sentences: model, effect measure, confidence level, and how missing values are handled]"
 # end
 # if: design == "single_arm"
 statistics: "The response rate of each cohort is tested against the rate of no interest with the two-stage design and given with a 95% confidence interval that takes the two stages into account. All treated participants are in the denominator, and those without a tumour assessment count as having no response. [Secondary endpoints in one sentence.]"

@@ -88,7 +88,7 @@ objectives:
         - event: "[Discontinuation of treatment]"
           strategy: treatment policy
           detail: "[Values after the event are used]"
-        - event: "[Use of rescue medication]"
+        - event: "[Use of rescue medication or of another treatment for the disease]"
           strategy: "[strategy]"
           detail: "[How values after the event are handled]"
   - type: secondary
@@ -116,6 +116,8 @@ sample_size:
   alpha: 0.05
   sides: 2
   power: "[power, for example 0.90]"
+  # dropout: participants without a usable value of the primary endpoint for any reason,
+  # including values that are set to missing after an intercurrent event
   dropout: "[proportion, for example 0.10]"
   planned:                    # number in the protocol; check_study() compares it
   rationale: "[Source of the assumptions, and why the difference matters to patients.]"
@@ -135,7 +137,7 @@ analysis_sets:
     use: "Safety analyses"
 
 # not printed in the analysis plan
-statistics: "[Primary analysis in one or two sentences: model, effect measure, confidence level]"
+statistics: "[Primary analysis in one or two sentences: model, effect measure, confidence level, and how missing values are handled]"
 
 milestones:
   database_lock:              # YYYY-MM-DD; the final analysis plan is dated before it

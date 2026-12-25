@@ -16,7 +16,9 @@
 #' @param arm Name of the treatment factor in the model.
 #' @param control Label of the control arm.
 #' @param shifts Values added to the imputed values, in the units of the
-#'   endpoint. Use the sign that means worse.
+#'   endpoint. Use the sign that means worse: `0:8` if a high value is bad,
+#'   `-(0:8)` if a high value is good. If the difference from the control grows with
+#'   the shifts, a warning says so.
 #' @param imputations Number of imputations.
 #' @param level Confidence level.
 #' @param seed Seed of the random numbers. The state of the generator is
@@ -117,6 +119,14 @@ tipping_point <- function(data, formula, arm = "TRTP", control = control_arm(),
   out <- out[order(match(out$arm, others), match(out$shift, shifts)), ]
   rownames(out) <- NULL
   attr(out, "missing") <- tapply(miss, frame[[arm]], sum)
+  # With the wrong sign the analysis would make the test product better
+  grows <- vapply(others[attr(out, "missing")[others] > 0], function(a) {
+    e <- out$estimate[out$arm == a][order(abs(shifts))]
+    e[1] * e[length(e)] > 0 && abs(e[length(e)]) > abs(e[1])
+  }, NA)
+  if (length(grows) && all(grows)) {
+    warning("The difference from the control grows with the shifts. Check that their sign means worse.", call. = FALSE)
+  }
   attr(out, "imputations") <- imputations
   attr(out, "level") <- level
   out
