@@ -45,7 +45,7 @@ test_that("the sample size is that of the two-stage design", {
   expect_match(check_study(single(stages = "2 of 18"))$message, "written as r1/n1 r/n", all = FALSE)
   expect_match(check_study(single(criterion = "best"))$message, "optimal or minimax", all = FALSE)
   # The type belongs to the design
-  expect_match(check_study(single(type = "continuous"))$message, "belongs to design: single_arm", all = FALSE)
+  expect_match(check_study(single(type = "continuous"))$message, "needs a control; for design: single_arm use two_stage", all = FALSE)
   p <- read_study(example_study())
   p$sample_size$type <- "two_stage"
   expect_match(check_study(p)$message, "belongs to design: single_arm", all = FALSE)

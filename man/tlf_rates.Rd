@@ -10,6 +10,8 @@ tlf_rates(
   arm = "TRT01A",
   id = "USUBJID",
   level = 0.95,
+  goal = NULL,
+  label = "With a response",
   notes = NULL,
   study = current_study()
 )
@@ -25,6 +27,11 @@ labels to print as names.}
 
 \item{level}{Confidence level.}
 
+\item{goal}{Performance goal between 0 and 1, or \code{NULL} for none. With \code{NA} the row
+holds a placeholder.}
+
+\item{label}{What a \code{"Y"} is, for the row with the numbers.}
+
 \item{notes}{Further footnotes.}
 
 \item{study}{The study to use.}
@@ -39,6 +46,11 @@ a response by its rule and \code{"N"} for one without. A missing value means tha
 participant does not belong to the analysis, so each block prints its own number
 of participants. The intervals are those of Clopper and Pearson; they do not take
 the two stages into account.
+}
+\details{
+With a \code{goal} the table also has the one-sided p-value of the exact binomial test
+against this rate. It is below 0.025 exactly if the lower limit of the 95\% confidence
+interval is above the goal.
 }
 \examples{
 study <- read_study(example_study("single_arm"))

@@ -7,10 +7,13 @@
 tlf_effect(
   means = NULL,
   contrasts = NULL,
-  digits = 2,
+  digits = if (percent) 1 else 2,
   ratio = FALSE,
+  percent = FALSE,
+  margin = NULL,
+  label = if (percent) "Proportion" else "Model mean",
   level = 0.95,
-  test = TRUE,
+  test = is.null(margin),
   notes = NULL,
   study = current_study()
 )
@@ -22,13 +25,22 @@ tlf_effect(
 \item{contrasts}{Data frame with the columns \code{arm} (compared with the
 control), \code{estimate}, \code{lower}, \code{upper} and, if a test is planned, \code{p}.}
 
-\item{digits}{Decimal places.}
+\item{digits}{Decimal places; one if \code{percent} is \code{TRUE}.}
 
 \item{ratio}{Are the comparisons ratios?}
 
+\item{percent}{Are the values proportions? They are printed in percent, and their
+differences in percentage points.}
+
+\item{margin}{Non-inferiority margin in the units of \code{contrasts}, or \code{NULL} for none.
+With \code{NA} the row holds a placeholder.}
+
+\item{label}{Label of the first rows.}
+
 \item{level}{Confidence level, for the row labels.}
 
-\item{test}{Print the p-value?}
+\item{test}{Print the p-value? By default not if there is a margin: the confidence
+interval is then compared with it.}
 
 \item{notes}{Footnotes, for example the model.}
 
@@ -49,4 +61,7 @@ tlf_effect(notes = "Analysis of covariance with treatment, centre and baseline."
 # An odds ratio from another program
 odds <- data.frame(arm = "Product X", estimate = 2.1, lower = 1.2, upper = 3.7, p = 0.01)
 tlf_effect(contrasts = odds, ratio = TRUE)
+# A difference between two proportions with a non-inferiority margin of 10 points
+cured <- data.frame(arm = "Product X", estimate = -0.013, lower = -0.071, upper = 0.045)
+tlf_effect(contrasts = cured, percent = TRUE, margin = -0.10)
 }

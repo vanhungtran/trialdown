@@ -15,9 +15,11 @@ sample_size_text(study = current_study())
 \value{
 \code{sample_size()} returns a list with \code{per_arm} (parallel design, or
 cohort of a single-arm trial), \code{per_comparison} (cross-over design),
-\code{evaluable}, \code{randomised} (in a single-arm trial: enrolled) and \code{planned}, and
-with \code{stages}, the two-stage design; the numbers are \code{NA} if an assumption is
-still a placeholder.
+\code{evaluable}, \code{randomised} (in a single-arm trial: enrolled) and \code{planned}; the
+numbers are \code{NA} if an assumption is still a placeholder. Further elements depend on
+the type: \code{events} (in the two arms of a comparison), \code{clusters} (per arm) and
+\code{design_effect}, \code{successes} (needed to meet a performance goal), and \code{stages}, the
+two-stage design.
 \code{sample_size_text()} returns a character string.
 }
 \description{
@@ -25,25 +27,64 @@ The assumptions are stated once, under \verb{sample_size:} in \code{study.yml}. 
 protocol, the synopsis and the analysis plan then print the same numbers, and
 \code{\link[=check_study]{check_study()}} reports a planned number that is too small for them.
 }
-\details{
-Two kinds of endpoint are covered. \code{type: continuous} compares means with a
-t-test (\code{\link[stats:power.t.test]{stats::power.t.test()}}): two-sample for a parallel design, paired for
-a cross-over design, where \code{sd} is the standard deviation of the
-within-participant differences. \code{type: binary} compares two proportions
-(\code{\link[stats:power.prop.test]{stats::power.prop.test()}}). With \code{type: none} the text states the planned
-number and the reason given under \code{rationale}. For anything else (unequal
-allocation, non-inferiority, events, clusters) use a dedicated program, set
-\code{type: none}, and describe the calculation under \code{rationale}.
+\section{Comparison of two arms}{
 
-\code{type: two_stage} is for a single-arm trial (\code{design: single_arm}) whose
-endpoint is a response rate. Each cohort gets the design that \code{\link[=two_stage]{two_stage()}}
-finds for the rates \code{p0} and \code{p1}, the one-sided \code{alpha}, \code{power} and the
-\code{criterion} (\code{optimal} or \code{minimax}). A design that is already chosen is typed
-as \code{stages: "2/18 6/29"}: the numbers of responses with which the first stage
-and the whole trial miss the criterion, each with the number of participants.
+\itemize{
+\item \code{type: continuous} compares means with a t-test (\code{\link[stats:power.t.test]{stats::power.t.test()}}):
+two-sample for a parallel design, paired for a cross-over design, where \code{sd} is
+the standard deviation of the within-participant differences. \code{delta} is the
+difference to detect.
+\item \code{type: binary} compares two proportions, \code{p_control} and \code{p_test}
+(\code{\link[stats:power.prop.test]{stats::power.prop.test()}}).
+\item \code{type: time_to_event} gives the number of events for a log-rank test (Schoenfeld
+1983) from \code{hazard_ratio}, and the number of participants from \code{event_control}, the
+proportion of the control group that has an event during follow-up. The proportion
+in the other arm follows from proportional hazards.
+}
 
 With more than two arms the number per arm is that for one comparison with
 the control, at the \code{alpha} stated.
+}
+
+\section{Non-inferiority}{
+
+With \code{comparison: noninferiority} in \code{study.yml} a \code{margin} is needed. It is the
+difference test product minus control that the confidence interval has to exclude:
+below zero if a high value is good, above zero if a low value is good. For a time to
+event it is a hazard ratio, above 1 if the event is bad. The test has one side, so
+\code{sides} is 1 and \code{alpha} usually 0.025, which agrees with a two-sided 95\% confidence
+interval. \code{delta} is then the true difference that is assumed, often 0. For two
+proportions the variance is that of the assumed proportions.
+}
+
+\section{Clusters}{
+
+If groups of participants are randomised, \code{cluster_size} (participants per cluster),
+\code{icc} (intracluster correlation) and, if the sizes differ, \code{cluster_cv} (their
+coefficient of variation) are needed. The number of clusters per arm is that of a
+t-test of the cluster means, whose variance contains the design effect
+1 + ((1 + cv^2) m - 1) icc (Eldridge and others 2006).
+}
+
+\section{One arm}{
+
+\itemize{
+\item \code{type: two_stage} is for a tumour response. Each cohort gets the design that
+\code{\link[=two_stage]{two_stage()}} finds for the rates \code{p0} and \code{p1}, the one-sided \code{alpha}, \code{power} and
+the \code{criterion} (\code{optimal} or \code{minimax}). A design that is already chosen is typed
+as \code{stages: "2/18 6/29"}: the numbers of responses with which the first stage
+and the whole trial miss the criterion, each with the number of participants.
+\item \code{type: performance_goal} compares the success rate with a fixed rate \code{p0} by an exact
+one-sided binomial test. The number is the smallest one that has the \code{power} if the
+true rate is \code{p1}.
+}
+}
+
+\section{Other calculations}{
+
+With \code{type: none} the text states the planned number and the reason given under
+\code{rationale}. For anything else (unequal allocation, counts, several looks at the data)
+use a dedicated program, set \code{type: none}, and describe the calculation there.
 
 In a cross-over trial the sequences decide how many participants a comparison
 needs. If all of them hold every arm, each participant counts for each
@@ -51,8 +92,23 @@ comparison. If a participant receives only some of the arms, as with two dose
 groups that each cross over with placebo, only the sequences that hold both the
 arm and the control count, and the total is larger by that factor.
 }
+
 \examples{
 study <- read_study(example_study())
 str(sample_size())
 writeLines(strwrap(sample_size_text()))
+
+# The same trial with a time to an event
+study$primary_endpoint <- "time_to_event"
+study$sample_size <- list(type = "time_to_event", hazard_ratio = 0.65, event_control = 0.5,
+                          alpha = 0.05, power = 0.9, dropout = 0.1)
+writeLines(strwrap(sample_size_text(study)))
+}
+\references{
+Schoenfeld DA (1983). Sample-size formula for the proportional-hazards regression
+model. \emph{Biometrics} 39, 499-503. \doi{10.2307/2531021}
+
+Eldridge SM, Ashby D, Kerry S (2006). Sample size for cluster randomized trials: effect
+of coefficient of variation of cluster size and analysis method. \emph{International Journal
+of Epidemiology} 35, 1292-1300. \doi{10.1093/ije/dyl129}
 }

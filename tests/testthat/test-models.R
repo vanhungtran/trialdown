@@ -84,7 +84,8 @@ test_that("three arms are each compared with the control", {
 
 test_that("models that are not covered stop with the reason", {
   d <- week12()
-  expect_error(arm_means(glm(CHG > 0 ~ TRTP, binomial, d), "TRTP", "Vehicle"), "lm() and nlme::lme()", fixed = TRUE)
+  expect_error(arm_means(loess(CHG ~ BASE, d), "TRTP", "Vehicle"), "lm(), nlme::lme(), glm()", fixed = TRUE)
+  expect_error(arm_means(glm(round(AVAL) ~ TRTP, poisson, d), "TRTP", "Vehicle"), "logistic regression")
   expect_error(arm_means(lm(CHG ~ TRTP + log(BASE), d), "TRTP", "Vehicle"), "transformed covariate")
   expect_error(arm_means(lm(CHG ~ BASE, d), "TRTP", "Vehicle"), "'TRTP' is not in the model")
   expect_error(arm_means(lm(CHG ~ TRTP, d), "TRTP", "Placebo"), "Control 'Placebo' is not an arm")

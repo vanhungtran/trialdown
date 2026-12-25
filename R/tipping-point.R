@@ -135,8 +135,10 @@ tipping_point <- function(data, formula, arm = "TRTP", control = control_arm(),
 #' @rdname tipping_point
 #' @param x Result of `tipping_point()`.
 #' @param digits Decimal places of the estimates.
+#' @param margin Non-inferiority margin. The note under the table then says at which shift
+#'   the confidence interval first includes the margin instead of zero.
 #' @export
-tlf_tipping <- function(x, digits = 2) {
+tlf_tipping <- function(x, digits = 2, margin = 0) {
   need(x, c("arm", "shift", "estimate", "lower", "upper", "p"))
   level <- attr(x, "level") %||% 0.95
   several <- length(unique(x$arm)) > 1
@@ -156,12 +158,13 @@ tlf_tipping <- function(x, digits = 2) {
   ))
   ft <- trial_ft(ft, "output", widths = c(if (several) 1.4, 2, 1.2, 2, 1))
   ft <- flextable::align(ft, align = "center", part = "all")
-  open <- x$lower <= 0 & x$upper >= 0
-  notes <- vapply(unique(x$arm), function(a) {
+  null <- if (is.na(margin)) "the margin" else if (margin == 0) "zero" else paste("the margin of", minus(format(margin)))
+  open <- x$lower <= margin & x$upper >= margin
+  notes <- if (is.na(margin)) "[Shift at which the confidence interval first includes the margin]" else vapply(unique(x$arm), function(a) {
     i <- which(x$arm == a & open)
     lead <- if (several) paste0(a, ": ") else ""
-    if (length(i)) paste0(lead, "The confidence interval first includes zero at a shift of ", format(x$shift[i[1]]), ".") else
-      paste0(lead, "The confidence interval excludes zero for all shifts shown.")
+    if (length(i)) paste0(lead, "The confidence interval first includes ", null, " at a shift of ", minus(format(x$shift[i[1]])), ".") else
+      paste0(lead, "The confidence interval excludes ", null, " for all shifts shown.")
   }, "")
   miss <- attr(x, "missing")
   if (!is.null(miss)) {

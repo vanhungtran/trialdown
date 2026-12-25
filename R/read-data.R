@@ -123,7 +123,7 @@ check_trial_data <- function(d, study = current_study()) {
     x <- d[[k]]
     missing <- setdiff(needed[[k]], names(x))
     if (length(missing)) said <- c(said, paste0(k, " has no column ", paste(missing, collapse = ", "), ", which the report uses."))
-    said <- c(said, several_records(x, k), unknown_codes(x, k))
+    said <- c(said, several_records(x, k), unknown_codes(x, k, primary_type(study)))
   }
   for (s in said) warning(s, call. = FALSE)
   invisible(said)
@@ -132,7 +132,9 @@ check_trial_data <- function(d, study = current_study()) {
 # The data sets of the report and the columns that it uses
 needed_columns <- function(study = current_study()) {
   design <- study$design %||% "parallel"
-  single <- design == "single_arm"
+  type <- if (design == "dose_escalation") "none" else primary_type(study)
+  cluster <- is_cluster(study)
+  tumour <- is_tumour(study)
   cross <- design == "crossover"
   names_of <- vapply(study$analysis_sets, function(s) as.character(s$name %||% ""), "")
   pk <- any(grepl("pharmacokinetic", names_of, ignore.case = TRUE))
@@ -140,27 +142,29 @@ needed_columns <- function(study = current_study()) {
   group <- if (cross) "TRTSEQP" else "TRTA"
   visits <- c("AVISITN", "AVISIT")
   out <- list(
-    adsl = c("USUBJID", "SITEID", if (single) "ENRLFL" else "RANDFL", "SFREAS",
-             if (cross) "TRTSEQP" else c("TRT01P", "TRT01A"), if (single) "STAGE",
-             "AGE", "SEX", "RACE", if (!single) "HEIGHTBL", "WEIGHTBL", "BMIBL", if (single) c("ECOGBL", "PRIORLN"),
-             if (design != "dose_escalation") "FASFL", if (single) "RESPFL",
-             if (design %in% c("parallel", "crossover")) "PPROTFL", "SAFFL", if (pk) "PKFL",
-             if (single) "DCTREAS" else "EOSSTT", "DCSREAS", if (single) c("DTHFL", "DTHCAUS", "LDDTHGR1")),
+    adsl = c("USUBJID", "SITEID", entry(study)$flag, "SFREAS", if (cluster) "CLUSTID", if (type == "time_to_event") "STRAT1R",
+             if (cross) "TRTSEQP" else c("TRT01P", "TRT01A"), if (tumour) "STAGE",
+             "AGE", "SEX", "RACE", if (!tumour) "HEIGHTBL", "WEIGHTBL", "BMIBL", if (tumour) c("ECOGBL", "PRIORLN"),
+             if (design != "dose_escalation") "FASFL", if (tumour) "RESPFL",
+             if (design != "dose_escalation" && !tumour) "PPROTFL", "SAFFL", if (pk) "PKFL",
+             if (tumour) "DCTREAS" else "EOSSTT", "DCSREAS", if (tumour) c("DTHFL", "DTHCAUS", "LDDTHGR1")),
     adtrt = c("USUBJID", "TRTA"),
-    adeff = switch(design, parallel = c("USUBJID", "SITEID", "TRTP", visits, "BASE", "AVAL", "CHG", "RESCFL"),
-                   crossover = c("USUBJID", "TRTSEQP", "APERIOD", "TRTP", "ATPTN", "ATPT", "BASE", "AVAL", "CHG", "RESCFL")),
-    adrs = if (single) c("USUBJID", "TRT01A", "STAGE", "AVALC", "PCHGBEST", "DCRFL"),
-    adtte = if (single) c("USUBJID", "TRT01A", "PARAMCD", "AVAL", "CNSR", "EVNTDESC"),
-    admark = if (single) c("USUBJID", "AVAL", "EVENT"),
-    adae = c("USUBJID", "TRTA", "AEBODSYS", "AEDECOD", "ASTDY", "AENDY", if (single) "AETOXGR" else "AESEV",
+    adeff = if (cross) c("USUBJID", "TRTSEQP", "APERIOD", "TRTP", "ATPTN", "ATPT", "BASE", "AVAL", "CHG", "RESCFL") else
+      if (type %in% c("continuous", "binary")) c("USUBJID", "SITEID", if (cluster) "CLUSTID", "TRTP", visits, "BASE", "AVAL",
+                                                 if (type == "binary") "AVALC" else "CHG", "RESCFL"),
+    adrs = if (tumour) c("USUBJID", "TRT01A", "STAGE", "AVALC", "PCHGBEST", "DCRFL"),
+    adtte = if (tumour) c("USUBJID", "TRT01A", "PARAMCD", "AVAL", "CNSR", "EVNTDESC") else
+      if (type == "time_to_event") c("USUBJID", "SITEID", "STRAT1R", "TRTP", "AVAL", "CNSR", "EVNTDESC"),
+    admark = if (tumour) c("USUBJID", "AVAL", "EVENT"),
+    adae = c("USUBJID", "TRTA", "AEBODSYS", "AEDECOD", "ASTDY", "AENDY", if (tumour) "AETOXGR" else "AESEV",
              "AEREL", "AESER", "AEACN", "AEOUT", "TRTEMFL"),
     adlb = c("USUBJID", group, "PARAMCD", "PARAM", visits, "AVAL", "CHG",
-             if (single) c("BTOXGR", "ATOXGR", "WORSTFL") else c("BNRIND", "ANRIND")),
+             if (tumour) c("BTOXGR", "ATOXGR", "WORSTFL") else c("BNRIND", "ANRIND")),
     advs = c("USUBJID", "TRTA", "PARAMCD", "PARAM", visits, "AVAL", "CHG"),
     adcm = c("USUBJID", group, "CMCLAS", "CMDECOD"),
     admh = c("USUBJID", group, "MHBODSYS", "MHDECOD"),
     addv = c("USUBJID", if (cross) "TRTSEQP" else "TRTP", "DVCAT", "DVTERM"),
-    adex = c("USUBJID", "TRTA", if (single) c("TRTDURM", "ONGOFL", "NCYCLE", "AVGDOSE", "RDI", "NINTER", "NREDUC") else c("TRTDURD", "COMPL")),
+    adex = c("USUBJID", "TRTA", if (tumour) c("TRTDURM", "ONGOFL", "NCYCLE", "AVGDOSE", "RDI", "NINTER", "NREDUC") else c("TRTDURD", "COMPL")),
     adpc = if (pk) c("USUBJID", "TRTA", "ATPTN", "AVAL", "BLQFL"),
     adpp = if (pk) c("USUBJID", "TRTA", "PARAM", "AVAL", if (design == "dose_escalation") "DOSE")
   )
@@ -192,9 +196,11 @@ report_codes <- list(
   adrs = list(AVALC = c("CR", "PR", "SD", "PD", "NE"))
 )
 
-unknown_codes <- function(x, name) {
+unknown_codes <- function(x, name, endpoint = "continuous") {
   known <- report_codes[[name]]
   known[grep("FL$", names(x), value = TRUE)] <- list(c("Y", "N"))
+  # A response; other endpoints need no text value
+  if (name == "adeff" && endpoint == "binary") known$AVALC <- c("Y", "N")
   out <- character()
   for (v in intersect(names(known), names(x))) {
     other <- setdiff(unique(as.character(x[[v]])), c(known[[v]], NA))

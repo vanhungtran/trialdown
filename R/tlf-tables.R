@@ -595,10 +595,16 @@ finish_header <- function(ft) {
 #'   `upper`.
 #' @param contrasts Data frame with the columns `arm` (compared with the
 #'   control), `estimate`, `lower`, `upper` and, if a test is planned, `p`.
-#' @param digits Decimal places.
+#' @param digits Decimal places; one if `percent` is `TRUE`.
 #' @param ratio Are the comparisons ratios?
+#' @param percent Are the values proportions? They are printed in percent, and their
+#'   differences in percentage points.
+#' @param margin Non-inferiority margin in the units of `contrasts`, or `NULL` for none.
+#'   With `NA` the row holds a placeholder.
+#' @param label Label of the first rows.
 #' @param level Confidence level, for the row labels.
-#' @param test Print the p-value?
+#' @param test Print the p-value? By default not if there is a margin: the confidence
+#'   interval is then compared with it.
 #' @param notes Footnotes, for example the model.
 #' @inheritParams cover_page
 #' @return A flextable.
@@ -609,21 +615,28 @@ finish_header <- function(ft) {
 #' # An odds ratio from another program
 #' odds <- data.frame(arm = "Product X", estimate = 2.1, lower = 1.2, upper = 3.7, p = 0.01)
 #' tlf_effect(contrasts = odds, ratio = TRUE)
-tlf_effect <- function(means = NULL, contrasts = NULL, digits = 2, ratio = FALSE,
-                       level = 0.95, test = TRUE, notes = NULL, study = current_study()) {
+#' # A difference between two proportions with a non-inferiority margin of 10 points
+#' cured <- data.frame(arm = "Product X", estimate = -0.013, lower = -0.071, upper = 0.045)
+#' tlf_effect(contrasts = cured, percent = TRUE, margin = -0.10)
+tlf_effect <- function(means = NULL, contrasts = NULL, digits = if (percent) 1 else 2, ratio = FALSE,
+                       percent = FALSE, margin = NULL, label = if (percent) "Proportion" else "Model mean",
+                       level = 0.95, test = is.null(margin), notes = NULL, study = current_study()) {
   if (is_single(study)) stop2("A single-arm trial has no control to compare with. See tlf_response() and tlf_survival().")
   shell <- is.null(means) && is.null(contrasts)
   arms <- arm_labels(study)
   control <- control_arm(study)
   ci <- paste0(format(100 * level), "% confidence interval")
-  what <- paste(if (ratio) "Ratio to" else "Difference from", control)
-  labels <- c("n", "Model mean (standard error)", ci)
-  labels2 <- c("Estimate", ci, if (test) "p-value")
+  what <- paste0(if (ratio) "Ratio to " else "Difference from ", control, if (percent) " (percentage points)")
+  labels <- c("n", paste0(label, if (percent) ", %", " (standard error)"), paste0(ci, if (percent) " (%)"))
+  labels2 <- c("Estimate", ci, if (!is.null(margin)) "Non-inferiority margin", if (test) "p-value")
+  scale <- if (percent) 100 else 1
+  limit <- if (!is.null(margin)) if (is.na(margin)) "[margin]" else fmt_num(scale * margin, digits)
   if (shell) {
     v <- xx(digits)
+    if (!is.null(margin) && is.na(margin)) limit <- v
     top <- sapply(arms, function(k) c("XX", paste0(v, " (", v, ")"), paste(v, "to", v)))
     low <- sapply(arms, function(k) if (k == control) rep("", length(labels2)) else
-      c(v, paste(v, "to", v), if (test) "0.XXX"))
+      c(v, paste(v, "to", v), limit, if (test) "0.XXX"))
   } else {
     if (!is.null(means)) {
       need(means, c("arm", "n", "mean", "se", "lower", "upper"))
@@ -632,7 +645,9 @@ tlf_effect <- function(means = NULL, contrasts = NULL, digits = 2, ratio = FALSE
     if (!is.null(contrasts)) {
       need(contrasts, c("arm", "estimate", "lower", "upper", if (test) "p"))
       contrasts$arm <- as.character(as_arm(contrasts$arm, study))
+      for (v in c("estimate", "lower", "upper")) contrasts[[v]] <- scale * contrasts[[v]]
     }
+    if (!is.null(means)) for (v in c("mean", "se", "lower", "upper")) means[[v]] <- scale * means[[v]]
     arms <- arms[arms %in% c(means$arm, contrasts$arm)]
     range_text <- function(r) paste(fmt_num(r$lower, digits), "to", fmt_num(r$upper, digits))
     top <- if (!is.null(means)) sapply(arms, function(k) {
@@ -642,7 +657,7 @@ tlf_effect <- function(means = NULL, contrasts = NULL, digits = 2, ratio = FALSE
     low <- if (!is.null(contrasts)) sapply(arms, function(k) {
       r <- contrasts[contrasts$arm == k, ]
       if (!nrow(r)) return(rep("", length(labels2)))
-      c(fmt_num(r$estimate, digits), range_text(r), if (test) fmt_p(r$p))
+      c(fmt_num(r$estimate, digits), range_text(r), limit, if (test) fmt_p(r$p))
     })
   }
   x <- rbind(if (shell || !is.null(means)) table_rows(labels, 1, top),

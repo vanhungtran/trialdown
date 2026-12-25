@@ -7,7 +7,7 @@
 arm_means(fit, arm = "TRTP", control = control_arm(), level = 0.95)
 }
 \arguments{
-\item{fit}{A fitted model of class \code{lm} or \code{lme}.}
+\item{fit}{A fitted model of class \code{lm}, \code{lme}, \code{glm} or \code{coxph}.}
 
 \item{arm}{Name of the treatment factor in the model.}
 
@@ -17,25 +17,46 @@ arm_means(fit, arm = "TRTP", control = control_arm(), level = 0.95)
 }
 \value{
 A list with the data frames \code{means} (\code{arm}, \code{n}, \code{mean}, \code{se}, \code{df},
-\code{lower}, \code{upper}) and \code{contrasts} (\code{arm}, \code{estimate}, \code{se}, \code{df}, \code{lower},
-\code{upper}, \code{p}); \code{n} counts the values used. \code{\link[=tlf_effect]{tlf_effect()}} prints them.
+\code{lower}, \code{upper}; \code{NULL} for a Cox model) and \code{contrasts} (\code{arm}, \code{estimate}, \code{se},
+\code{df}, \code{lower}, \code{upper}, \code{p}); \code{n} counts the values used. The standard error of a
+hazard ratio is that of its logarithm. \code{\link[=tlf_effect]{tlf_effect()}} prints them.
 }
 \description{
-Least-squares means of the arms and their differences from the control, from a
-linear model (\code{\link[stats:lm]{stats::lm()}}, for example an analysis of covariance) or a
-linear mixed model fitted with \code{\link[nlme:lme]{nlme::lme()}} (for example for a cross-over
-trial). Covariates are set to their mean and factors get equal weight, as in
-the package emmeans; the tests of this package compare the results with it.
-Confidence intervals and p-values are not adjusted for the number of
-comparisons.
+What the primary analysis of a trial reports, from the fitted model: a value for each
+arm, and the comparison of each arm with the control. Confidence intervals and
+p-values are not adjusted for the number of comparisons.
 }
-\details{
-For a mixed model the degrees of freedom are the smallest of those that
-\code{\link[nlme:lme]{nlme::lme()}} assigns to the coefficients involved.
+\section{Means}{
+
+For a linear model (\code{\link[stats:lm]{stats::lm()}}, for example an analysis of covariance) or a
+linear mixed model fitted with \code{\link[nlme:lme]{nlme::lme()}} (for example for a cross-over
+trial or a trial with randomised clusters) the results are least-squares means and
+their differences. Covariates are set to their mean and factors get equal weight, as in
+the package emmeans; the tests of this package compare the results with it. For a mixed
+model the degrees of freedom are the smallest of those that \code{\link[nlme:lme]{nlme::lme()}} assigns to the
+coefficients involved.
 
 Compute transformed covariates as columns of the data before the model is
 fitted; terms such as \code{log(BASE)} in the formula are not supported.
 }
+
+\section{Proportions}{
+
+For a logistic regression (\code{glm(..., family = binomial)} with an outcome of 0 and 1)
+the results are the proportions that the model predicts if all participants were in
+one arm, and the differences between these proportions (standardisation, also called
+g-computation). The standard errors come from the influence values of the
+participants: they do not need the logistic model to be right, and they count the
+covariates as sampled (Ye and others 2023). The intervals use the normal distribution;
+those of single arms are calculated on the logit scale.
+}
+
+\section{Hazard ratios}{
+
+For a Cox model (\code{\link[survival:coxph]{survival::coxph()}}) there are no means. The contrasts are hazard
+ratios to the control with the interval and the p-value of Wald.
+}
+
 \examples{
 study <- read_study(example_study())
 d <- example_trial_data(study)$adeff
@@ -44,4 +65,14 @@ d$TRTP <- factor(d$TRTP, c("Vehicle", "Product X"))
 fit <- lm(CHG ~ TRTP + BASE, data = d)
 est <- arm_means(fit, "TRTP", control = "Vehicle")
 tlf_effect(est$means, est$contrasts)
+
+# Proportions of participants who improved by at least half
+d$HALF <- as.numeric(d$AVAL <= d$BASE / 2)
+fit <- glm(HALF ~ TRTP + BASE, family = binomial, data = d)
+arm_means(fit, control = "Vehicle")$contrasts
+}
+\references{
+Ye T, Bannick M, Yi Y, Shao J (2023). Robust variance estimation for covariate-adjusted
+unconditional treatment effect in randomized clinical trials with binary outcomes.
+\emph{Statistical Theory and Related Fields} 7, 159-163. \doi{10.1080/24754269.2023.2205802}
 }

@@ -160,9 +160,16 @@ tlf_response <- function(data = NULL, value = "AVALC", arm = "TRT01A", id = "USU
 #' of participants. The intervals are those of Clopper and Pearson; they do not take
 #' the two stages into account.
 #'
+#' With a `goal` the table also has the one-sided p-value of the exact binomial test
+#' against this rate. It is below 0.025 exactly if the lower limit of the 95% confidence
+#' interval is above the goal.
+#'
 #' @inheritParams tlf_response
 #' @param analyses Named character vector: columns with `"Y"` and `"N"`, with the
 #'   labels to print as names.
+#' @param goal Performance goal between 0 and 1, or `NULL` for none. With `NA` the row
+#'   holds a placeholder.
+#' @param label What a `"Y"` is, for the row with the numbers.
 #' @return A flextable.
 #' @export
 #' @examples
@@ -172,17 +179,20 @@ tlf_response <- function(data = NULL, value = "AVALC", arm = "TRT01A", id = "USU
 #' x <- merge(d$adrs, d$adsl[c("USUBJID", "RESPFL")])
 #' x$RESPEVAL <- ifelse(x$RESPFL == "Y", ifelse(x$AVALC %in% c("CR", "PR"), "Y", "N"), NA)
 #' tlf_rates(x, c("Response-evaluable set" = "RESPEVAL"))
-tlf_rates <- function(data = NULL, analyses, arm = "TRT01A", id = "USUBJID", level = 0.95,
-                      notes = NULL, study = current_study()) {
+tlf_rates <- function(data = NULL, analyses, arm = "TRT01A", id = "USUBJID", level = 0.95, goal = NULL,
+                      label = "With a response", notes = NULL, study = current_study()) {
   if (is.null(names(analyses))) names(analyses) <- analyses
   shell <- is.null(data)
-  labels <- c("Participants", "With a response, n (%)", paste0(format(100 * level), "% confidence interval (%)"))
+  open <- is.null(goal) || is.na(goal)
+  if (!open && (goal <= 0 || goal >= 1)) stop2("goal is a proportion between 0 and 1.")
+  labels <- c("Participants", paste0(label, ", n (%)"), paste0(format(100 * level), "% confidence interval (%)"),
+              if (!is.null(goal)) paste("p-value, rate above", if (open) "[performance goal]" else short_pct(goal)))
   note <- c("n (%): number of participants (% of the participants in the analysis). Intervals of Clopper and Pearson.",
             notes)
   block <- function(z, columns, cells) rbind(heading_row(z, columns), table_rows(labels, 1, cells))
   if (shell) {
     arms <- arm_labels(study)
-    cells <- sapply(arms, function(k) c("XX", "XX (XX.X)", "XX.X to XX.X"))
+    cells <- sapply(arms, function(k) c("XX", "XX (XX.X)", "XX.X to XX.X", if (!is.null(goal)) "0.XXX"))
     x <- do.call(rbind, lapply(names(analyses), block, columns = arms, cells = cells))
     return(output_ft(x, shell_n(arms), shell = TRUE, notes = note))
   }
@@ -196,10 +206,11 @@ tlf_rates <- function(data = NULL, analyses, arm = "TRT01A", id = "USUBJID", lev
     if (!all(v %in% c("Y", "N", NA))) stop2(analyses[[z]], " holds values other than Y, N and missing.")
     cells <- sapply(arms, function(k) {
       n <- sum(a == k & !is.na(v))
-      if (n == 0) return(c("0", "-", "-"))
+      if (n == 0) return(c("0", "-", "-", if (!is.null(goal)) "-"))
       x <- sum(v[a == k] %in% "Y")
       e <- 100 * exact_interval(x, n, level)
-      c(as.character(n), n_pct(x, n), limits_text(e[1], e[2]))
+      c(as.character(n), n_pct(x, n), limits_text(e[1], e[2]),
+        if (!is.null(goal)) if (open) "[p-value]" else fmt_p(stats::pbinom(x - 1, n, goal, lower.tail = FALSE)))
     })
     block(z, arms, cells)
   })

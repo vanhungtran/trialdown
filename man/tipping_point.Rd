@@ -16,7 +16,7 @@ tipping_point(
   seed = 1
 )
 
-tlf_tipping(x, digits = 2)
+tlf_tipping(x, digits = 2, margin = 0)
 }
 \arguments{
 \item{data}{Data frame with one row per participant.}
@@ -42,6 +42,9 @@ restored afterwards.}
 \item{x}{Result of \code{tipping_point()}.}
 
 \item{digits}{Decimal places of the estimates.}
+
+\item{margin}{Non-inferiority margin. The note under the table then says at which shift
+the confidence interval first includes the margin instead of zero.}
 }
 \value{
 \code{tipping_point()} returns a data frame with one row per comparison and

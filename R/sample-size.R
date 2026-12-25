@@ -4,24 +4,51 @@
 #' protocol, the synopsis and the analysis plan then print the same numbers, and
 #' [check_study()] reports a planned number that is too small for them.
 #'
-#' Two kinds of endpoint are covered. `type: continuous` compares means with a
-#' t-test ([stats::power.t.test()]): two-sample for a parallel design, paired for
-#' a cross-over design, where `sd` is the standard deviation of the
-#' within-participant differences. `type: binary` compares two proportions
-#' ([stats::power.prop.test()]). With `type: none` the text states the planned
-#' number and the reason given under `rationale`. For anything else (unequal
-#' allocation, non-inferiority, events, clusters) use a dedicated program, set
-#' `type: none`, and describe the calculation under `rationale`.
-#'
-#' `type: two_stage` is for a single-arm trial (`design: single_arm`) whose
-#' endpoint is a response rate. Each cohort gets the design that [two_stage()]
-#' finds for the rates `p0` and `p1`, the one-sided `alpha`, `power` and the
-#' `criterion` (`optimal` or `minimax`). A design that is already chosen is typed
-#' as `stages: "2/18 6/29"`: the numbers of responses with which the first stage
-#' and the whole trial miss the criterion, each with the number of participants.
+#' @section Comparison of two arms:
+#' * `type: continuous` compares means with a t-test ([stats::power.t.test()]):
+#'   two-sample for a parallel design, paired for a cross-over design, where `sd` is
+#'   the standard deviation of the within-participant differences. `delta` is the
+#'   difference to detect.
+#' * `type: binary` compares two proportions, `p_control` and `p_test`
+#'   ([stats::power.prop.test()]).
+#' * `type: time_to_event` gives the number of events for a log-rank test (Schoenfeld
+#'   1983) from `hazard_ratio`, and the number of participants from `event_control`, the
+#'   proportion of the control group that has an event during follow-up. The proportion
+#'   in the other arm follows from proportional hazards.
 #'
 #' With more than two arms the number per arm is that for one comparison with
 #' the control, at the `alpha` stated.
+#'
+#' @section Non-inferiority:
+#' With `comparison: noninferiority` in `study.yml` a `margin` is needed. It is the
+#' difference test product minus control that the confidence interval has to exclude:
+#' below zero if a high value is good, above zero if a low value is good. For a time to
+#' event it is a hazard ratio, above 1 if the event is bad. The test has one side, so
+#' `sides` is 1 and `alpha` usually 0.025, which agrees with a two-sided 95% confidence
+#' interval. `delta` is then the true difference that is assumed, often 0. For two
+#' proportions the variance is that of the assumed proportions.
+#'
+#' @section Clusters:
+#' If groups of participants are randomised, `cluster_size` (participants per cluster),
+#' `icc` (intracluster correlation) and, if the sizes differ, `cluster_cv` (their
+#' coefficient of variation) are needed. The number of clusters per arm is that of a
+#' t-test of the cluster means, whose variance contains the design effect
+#' 1 + ((1 + cv^2) m - 1) icc (Eldridge and others 2006).
+#'
+#' @section One arm:
+#' * `type: two_stage` is for a tumour response. Each cohort gets the design that
+#'   [two_stage()] finds for the rates `p0` and `p1`, the one-sided `alpha`, `power` and
+#'   the `criterion` (`optimal` or `minimax`). A design that is already chosen is typed
+#'   as `stages: "2/18 6/29"`: the numbers of responses with which the first stage
+#'   and the whole trial miss the criterion, each with the number of participants.
+#' * `type: performance_goal` compares the success rate with a fixed rate `p0` by an exact
+#'   one-sided binomial test. The number is the smallest one that has the `power` if the
+#'   true rate is `p1`.
+#'
+#' @section Other calculations:
+#' With `type: none` the text states the planned number and the reason given under
+#' `rationale`. For anything else (unequal allocation, counts, several looks at the data)
+#' use a dedicated program, set `type: none`, and describe the calculation there.
 #'
 #' In a cross-over trial the sequences decide how many participants a comparison
 #' needs. If all of them hold every arm, each participant counts for each
@@ -32,15 +59,30 @@
 #' @inheritParams cover_page
 #' @return `sample_size()` returns a list with `per_arm` (parallel design, or
 #'   cohort of a single-arm trial), `per_comparison` (cross-over design),
-#'   `evaluable`, `randomised` (in a single-arm trial: enrolled) and `planned`, and
-#'   with `stages`, the two-stage design; the numbers are `NA` if an assumption is
-#'   still a placeholder.
+#'   `evaluable`, `randomised` (in a single-arm trial: enrolled) and `planned`; the
+#'   numbers are `NA` if an assumption is still a placeholder. Further elements depend on
+#'   the type: `events` (in the two arms of a comparison), `clusters` (per arm) and
+#'   `design_effect`, `successes` (needed to meet a performance goal), and `stages`, the
+#'   two-stage design.
 #'   `sample_size_text()` returns a character string.
+#' @references
+#' Schoenfeld DA (1983). Sample-size formula for the proportional-hazards regression
+#' model. *Biometrics* 39, 499-503. \doi{10.2307/2531021}
+#'
+#' Eldridge SM, Ashby D, Kerry S (2006). Sample size for cluster randomized trials: effect
+#' of coefficient of variation of cluster size and analysis method. *International Journal
+#' of Epidemiology* 35, 1292-1300. \doi{10.1093/ije/dyl129}
 #' @export
 #' @examples
 #' study <- read_study(example_study())
 #' str(sample_size())
 #' writeLines(strwrap(sample_size_text()))
+#'
+#' # The same trial with a time to an event
+#' study$primary_endpoint <- "time_to_event"
+#' study$sample_size <- list(type = "time_to_event", hazard_ratio = 0.65, event_control = 0.5,
+#'                           alpha = 0.05, power = 0.9, dropout = 0.1)
+#' writeLines(strwrap(sample_size_text(study)))
 sample_size <- function(study = current_study()) {
   s <- study$sample_size %||% list()
   type <- tolower(s$type %||% "none")
@@ -60,39 +102,74 @@ sample_size <- function(study = current_study()) {
   empty <- list(type = type, per_arm = NA_integer_, per_comparison = NA_integer_, evaluable = NA_integer_,
                 randomised = NA_integer_, planned = planned, crossover = crossover, arms = k)
   if (type == "none") return(empty)
-  if (!type %in% c("continuous", "binary", "two_stage")) {
-    stop2("type is '", type, "'; use continuous, binary, two_stage or none")
+  one_arm <- c("two_stage", "performance_goal")
+  two_arms <- c("continuous", "binary", "time_to_event")
+  if (!type %in% c(one_arm, two_arms)) {
+    stop2("type is '", type, "'; use ", paste(c(two_arms, one_arm), collapse = ", "), " or none")
   }
-  if (single != (type == "two_stage")) {
-    stop2("type two_stage belongs to design: single_arm, which otherwise has type none")
+  if (single != (type %in% one_arm)) {
+    stop2("type ", type, if (single) " needs a control; for design: single_arm use two_stage, performance_goal or none" else
+      " belongs to design: single_arm")
   }
-  if (single) return(two_stage_size(s, num, empty))
+  if (type == "two_stage") return(two_stage_size(s, num, empty))
+  if (type == "performance_goal") return(goal_size(num, empty))
 
-  a <- list(alpha = num("alpha", 0.05), power = num("power"), sides = num("sides", 2),
-            dropout = num("dropout", 0), delta = num("delta"), sd = num("sd"),
-            p_control = num("p_control"), p_test = num("p_test"))
+  inferiority <- is_noninferiority(study)
+  cluster <- is_cluster(study)
+  a <- list(alpha = num("alpha", if (inferiority) 0.025 else 0.05), power = num("power"),
+            sides = num("sides", if (inferiority) 1 else 2), dropout = num("dropout", 0),
+            delta = num("delta", if (inferiority) 0 else NA), sd = num("sd"), p_control = num("p_control"), p_test = num("p_test"),
+            hazard_ratio = num("hazard_ratio", if (inferiority) 1 else NA), event_control = num("event_control"),
+            margin = num("margin"), cluster_size = num("cluster_size"), icc = num("icc"), cluster_cv = num("cluster_cv", 0))
   needed <- c("alpha", "power", "sides", "dropout",
-              if (type == "continuous") c("delta", "sd") else c("p_control", "p_test"))
-  out <- c(empty, a)
-  if (anyNA(unlist(a[needed]))) return(out)
-  if (!a$sides %in% 1:2) stop2("sides is 1 or 2")
-  if (a$dropout < 0 || a$dropout >= 1) stop2("dropout is a proportion below 1")
-  if (a$power <= 0 || a$power >= 1) stop2("power is a proportion between 0 and 1")
-  alternative <- if (a$sides == 2) "two.sided" else "one.sided"
-
-  if (type == "continuous") {
-    n <- stats::power.t.test(
-      delta = abs(a$delta), sd = a$sd, sig.level = a$alpha, power = a$power,
-      type = if (crossover) "paired" else "two.sample", alternative = alternative
-    )$n
-  } else {
-    if (crossover) stop2("a binary endpoint in a cross-over design is not covered; use type: none")
-    n <- stats::power.prop.test(
-      p1 = a$p_control, p2 = a$p_test, sig.level = a$alpha, power = a$power,
-      alternative = alternative
-    )$n
+              switch(type, continuous = c("delta", "sd"), binary = c("p_control", "p_test"),
+                     time_to_event = c("hazard_ratio", "event_control")),
+              if (inferiority) "margin", if (cluster) c("cluster_size", "icc", "cluster_cv"))
+  out <- c(empty, a, list(inferiority = inferiority))
+  if (inferiority && is_blank(s$margin)) stop2("a non-inferiority trial needs a margin")
+  if (type == "time_to_event" && (crossover || cluster)) {
+    stop2("a time to event is covered for a parallel trial that randomises participants; use type: none")
   }
-  n <- ceiling(n - 1e-6)
+  if (crossover && type == "binary") stop2("a binary endpoint in a cross-over design is not covered; use type: none")
+  if (crossover && cluster) stop2("clusters are covered for a parallel trial only; use type: none")
+  if (anyNA(unlist(a[needed]))) return(out)
+  check_assumptions(a, type, inferiority, cluster)
+
+  # Distance between the true value that is assumed and the value of the null hypothesis
+  gap <- abs(switch(type,
+    continuous = a$delta - if (inferiority) a$margin else 0,
+    binary = a$p_test - a$p_control - if (inferiority) a$margin else 0,
+    time_to_event = log(a$hazard_ratio) - if (inferiority) log(a$margin) else 0
+  ))
+  z <- stats::qnorm(1 - a$alpha / a$sides) + stats::qnorm(a$power)
+  alternative <- if (a$sides == 2) "two.sided" else "one.sided"
+  whole <- function(x) as.integer(ceiling(x - 1e-6))
+
+  if (cluster) {
+    m <- a$cluster_size * (1 - a$dropout)
+    out$design_effect <- 1 + ((1 + a$cluster_cv^2) * m - 1) * a$icc
+    spread <- if (type == "continuous") a$sd else sqrt(mean(c(a$p_test * (1 - a$p_test), a$p_control * (1 - a$p_control))))
+    out$clusters <- whole(stats::power.t.test(delta = gap, sd = spread * sqrt(out$design_effect / m), sig.level = a$alpha,
+                                              power = a$power, alternative = alternative)$n)
+    out$per_arm <- as.integer(round(out$clusters * m))
+    out$evaluable <- out$per_arm * k
+    out$randomised <- as.integer(out$clusters * k * a$cluster_size)
+    return(out)
+  }
+  if (type == "time_to_event") {
+    out$events <- whole(4 * z^2 / gap^2)
+    out$event_test <- 1 - (1 - a$event_control)^a$hazard_ratio
+    n <- out$events / (a$event_control + out$event_test)
+  } else if (type == "continuous") {
+    n <- stats::power.t.test(delta = gap, sd = a$sd, sig.level = a$alpha, power = a$power,
+                             type = if (crossover) "paired" else "two.sample", alternative = alternative)$n
+  } else if (inferiority) {
+    n <- z^2 * (a$p_test * (1 - a$p_test) + a$p_control * (1 - a$p_control)) / gap^2
+  } else {
+    n <- stats::power.prop.test(p1 = a$p_control, p2 = a$p_test, sig.level = a$alpha, power = a$power,
+                                alternative = alternative)$n
+  }
+  n <- whole(n)
   if (crossover) {
     # Whole blocks of sequences
     q <- max(2L, length(study$sequences))
@@ -101,11 +178,47 @@ sample_size <- function(study = current_study()) {
     out$per_comparison <- as.integer(round(out$evaluable * share))
     out$randomised <- as.integer(ceiling(n / share / (1 - a$dropout) / q - 1e-9) * q)
   } else {
-    out$per_arm <- as.integer(n)
-    out$evaluable <- as.integer(n * k)
+    out$per_arm <- n
+    out$evaluable <- n * k
     out$randomised <- as.integer(ceiling(n / (1 - a$dropout) - 1e-9) * k)
   }
   out
+}
+
+# What the study file says about the comparison. Files from before version 0.2 have no
+# such entries and are superiority trials that randomise participants.
+is_noninferiority <- function(study) identical(tolower(study$comparison %||% ""), "noninferiority")
+is_cluster <- function(study) !is_blank(study$cluster)
+
+check_assumptions <- function(a, type, inferiority, cluster) {
+  between <- function(f) if (any(a[[f]] <= 0 | a[[f]] >= 1)) stop2(f, " is a proportion between 0 and 1")
+  if (!a$sides %in% 1:2) stop2("sides is 1 or 2")
+  if (a$dropout < 0 || a$dropout >= 1) stop2("dropout is a proportion below 1")
+  between("power")
+  between("alpha")
+  if (type == "binary") for (f in c("p_control", "p_test")) between(f)
+  if (type == "time_to_event") {
+    between("event_control")
+    if (a$hazard_ratio <= 0) stop2("hazard_ratio is above 0")
+    if (!inferiority && a$hazard_ratio == 1) stop2("hazard_ratio is 1, which leaves nothing to detect")
+  }
+  if (type == "continuous" && a$sd <= 0) stop2("sd is above 0")
+  if (cluster) {
+    if (a$cluster_size * (1 - a$dropout) < 1) stop2("cluster_size is the number of participants per cluster")
+    if (a$icc < 0 || a$icc >= 1) stop2("icc is a proportion below 1")
+    if (a$cluster_cv < 0) stop2("cluster_cv is not below 0")
+  }
+  if (!inferiority) return(invisible())
+  if (a$sides != 1) stop2("a non-inferiority test has one side: use sides: 1 with alpha: 0.025")
+  ratio <- type == "time_to_event"
+  none <- if (ratio) 1 else 0
+  if (ratio && a$margin <= 0) stop2("the margin of a time to event is a hazard ratio, above 1 if the event is bad")
+  if (a$margin == none) stop2("the margin is ", none, ", which is no difference; that is a test of superiority")
+  assumed <- switch(type, continuous = a$delta, binary = a$p_test - a$p_control, time_to_event = a$hazard_ratio)
+  if ((a$margin < none && assumed <= a$margin) || (a$margin > none && assumed >= a$margin)) {
+    stop2("the assumed ", if (ratio) "hazard ratio" else "difference", " of ", format(assumed),
+          " is not better than the margin of ", format(a$margin))
+  }
 }
 
 # The two-stage design of each cohort of a single-arm trial
@@ -128,6 +241,31 @@ two_stage_size <- function(s, num, empty) {
   out$evaluable <- out$randomised <- as.integer(d$n * out$arms)
   out
 }
+
+# One arm in one stage against a fixed rate: the smallest number of participants for
+# which an exact binomial test has the power
+goal_size <- function(num, empty) {
+  a <- list(alpha = num("alpha", 0.025), power = num("power"), p0 = num("p0"), p1 = num("p1"), dropout = num("dropout", 0))
+  out <- c(empty, a)
+  if (anyNA(unlist(a))) return(out)
+  for (f in c("alpha", "power", "p0", "p1")) if (a[[f]] <= 0 || a[[f]] >= 1) stop2(f, " is a proportion between 0 and 1")
+  if (a$dropout < 0 || a$dropout >= 1) stop2("dropout is a proportion below 1")
+  if (a$p1 <= a$p0) stop2("p1, the rate that is assumed, has to be above the goal p0")
+  n <- seq_len(5000)
+  r <- successes_needed(n, a$p0, a$alpha)
+  enough <- which(stats::pbinom(r - 1, n, a$p1, lower.tail = FALSE) >= a$power)
+  if (!length(enough)) stop2("p0 and p1 are too close: more than 5000 participants would be needed")
+  out$per_arm <- n[enough[1]]
+  out$successes <- as.integer(r[enough[1]])
+  out$type1 <- stats::pbinom(out$successes - 1, out$per_arm, a$p0, lower.tail = FALSE)
+  out$reached <- stats::pbinom(out$successes - 1, out$per_arm, a$p1, lower.tail = FALSE)
+  out$evaluable <- as.integer(out$per_arm * out$arms)
+  out$randomised <- as.integer(ceiling(out$per_arm / (1 - a$dropout) - 1e-9) * out$arms)
+  out
+}
+
+# Fewest successes with a one-sided p-value of at most alpha
+successes_needed <- function(n, p0, alpha) stats::qbinom(alpha, n, p0, lower.tail = FALSE) + 1
 
 # Share of the sequences that hold both an arm and the control; the smallest one
 # over the arms. It is 1 if every participant receives every treatment.
@@ -164,46 +302,140 @@ sample_size_text <- function(study = current_study()) {
   }
   if (n$type == "two_stage") return(paste(c(two_stage_text(n, show), rationale), collapse = " "))
 
-  unit <- if (is_blank(s$unit)) "" else paste0(" ", s$unit)
-  sides <- if (isTRUE(n$sides == 1)) "one-sided" else "two-sided"
-  if (n$type == "continuous") {
-    test <- if (n$crossover) "paired t-test" else "two-sample t-test"
-    effect <- paste0("a mean difference of ", raw("delta", "difference"), unit)
-    spread <- paste0("the standard deviation is ", raw("sd", "SD"), unit)
-    if (n$crossover) {
-      spread <- paste0("the standard deviation of the within-participant differences is ", raw("sd", "SD"), unit)
-    }
-  } else {
-    test <- "comparison of two proportions"
-    effect <- paste0("a difference between ", show("p_test", "proportion"), " and ",
-                     show("p_control", "proportion"))
-    spread <- NULL
-  }
   known <- !is.na(n$evaluable)
   count <- function(x) if (known) x else "[number]"
-  who <- if (n$crossover && known && n$per_comparison < n$evaluable) {
-    paste0(n$per_comparison, " evaluable participants for each comparison with ",
-           in_text(control_arm(study)), " (", n$evaluable, " in total)")
+  cluster <- is_cluster(study)
+  text <- if (n$type == "performance_goal") goal_text(n, show, count) else
+    comparison_text(study, n, raw, show, count, cluster)
+  dropout <- n$dropout
+  if (!cluster && (is.na(dropout) || dropout > 0)) {
+    total <- if (n$crossover || (n$type == "performance_goal" && n$arms == 1)) paste(count(n$randomised), "participants") else
+      paste0(count(n$randomised / n$arms), " per ", if (n$type == "performance_goal") "cohort" else "arm",
+             " (", count(n$randomised), " in total)")
+    who <- if (n$type == "time_to_event") " of participants who leave the trial early without an event, " else
+      " of participants without a value for the primary endpoint, "
+    text <- paste0(text, " To allow for ", show("dropout", "10%"), who, total, " are to be ", entry(study)$text, ".")
+  }
+  if (!is.na(n$planned) && known && n$planned > n$randomised) text <- paste(text, plan)
+  paste(c(text, rationale), collapse = " ")
+}
+
+# Test, effect and numbers of a comparison of two arms
+comparison_text <- function(study, n, raw, show, count, cluster) {
+  s <- study$sample_size
+  unit <- if (is_blank(s$unit)) "" else paste0(" ", s$unit)
+  sides <- if (isTRUE(n$sides == 1)) "one-sided" else "two-sided"
+  known <- !is.na(n$evaluable)
+  test <- switch(n$type, continuous = if (n$crossover) "paired t-test" else "two-sample t-test",
+                 binary = "comparison of two proportions", time_to_event = "log-rank test")
+  if (cluster) test <- paste("t-test of the cluster", if (n$type == "binary") "proportions" else "means")
+  proportions <- paste0(show("p_test", "proportion"), " under the test product and ", show("p_control", "proportion"), " under the control")
+  effect <- if (n$inferiority) {
+    # No difference is assumed unless the study file says otherwise
+    usual <- function(f, value) if (is_blank(s[[f]])) value else raw(f, value)
+    assumed <- switch(n$type,
+      continuous = paste0("the true difference is ", minus(usual("delta", "0")), unit),
+      binary = paste0("the true proportions are ", proportions),
+      time_to_event = paste0("the true hazard ratio is ", usual("hazard_ratio", "1")))
+    paste0("show that the test product is not inferior to the control with a margin of ", margin_label(study),
+           if (n$type == "time_to_event") " for the hazard ratio", " if ", assumed)
+  } else {
+    paste0("detect ", switch(n$type,
+      continuous = paste0("a mean difference of ", raw("delta", "difference"), unit),
+      binary = paste0("a difference between ", show("p_test", "proportion"), " and ", show("p_control", "proportion")),
+      time_to_event = paste0("a hazard ratio of ", raw("hazard_ratio", "hazard ratio"))))
+  }
+  spread <- if (n$type == "continuous") paste0(
+    if (n$inferiority) " and " else " if ", "the standard deviation ",
+    if (n$crossover) "of the within-participant differences ", "is ", raw("sd", "SD"), unit)
+  who <- if (cluster) {
+    paste0(count(n$clusters), " clusters per arm with ", raw("cluster_size", "number"), " participants each")
+  } else if (n$type == "time_to_event") {
+    paste0(count(n$events), " events", if (n$arms > 2) " in the two arms of a comparison")
+  } else if (n$crossover && known && n$per_comparison < n$evaluable) {
+    paste0(n$per_comparison, " evaluable participants for each comparison with ", in_text(control_arm(study)), " (", n$evaluable, " in total)")
   } else if (n$crossover) {
     paste(count(n$evaluable), "evaluable participants")
   } else {
     paste(count(n$per_arm), "evaluable participants per arm")
   }
-  text <- paste0(
-    "With ", who, ", a ", sides, " ", test, " at the ", show("alpha", "5%"),
-    " level has ", show("power", "power"), " power to detect ", effect,
-    if (!is.null(spread)) paste0(" if ", spread), "."
-  )
-  dropout <- n$dropout
-  if (is.na(dropout) || dropout > 0) {
-    total <- if (n$crossover) paste(count(n$randomised), "participants") else
-      paste0(count(n$randomised / n$arms), " per arm (", count(n$randomised), " in total)")
-    text <- paste0(text, " To allow for ", show("dropout", "10%"),
-                   " of participants without a value for the primary endpoint, ", total,
-                   " are to be randomised.")
+  text <- paste0("With ", who, ", a ", sides, " ", test, " at the ", show("alpha", if (n$inferiority) "2.5%" else "5%"),
+                 " level has ", show("power", "power"), " power to ", effect, spread, ".")
+  if (n$type == "time_to_event") {
+    alike <- n$inferiority && isTRUE(n$hazard_ratio == 1)
+    text <- paste0(text, " If ", show("event_control", "percentage"), " of the control group ",
+                   if (alike) "and of the other arm have an event during follow-up, " else paste0(
+                     "have an event during follow-up and the hazards are proportional, ",
+                     if (known) short_pct(n$event_test) else "[percentage]", " have one under the test product, and "),
+                   count(n$per_arm), " participants per arm are needed.")
   }
-  if (!is.na(n$planned) && known && n$planned > n$randomised) text <- paste(text, plan)
-  paste(c(text, rationale), collapse = " ")
+  if (cluster) {
+    text <- paste0(text, " The intracluster correlation is taken as ", raw("icc", "ICC"),
+                   if (isTRUE(n$cluster_cv > 0)) paste0(" and the coefficient of variation of the cluster size as ", raw("cluster_cv", "CV")),
+                   if (is.na(n$dropout) || n$dropout > 0) paste0(", and ", show("dropout", "10%"), " of the participants of a cluster have no value for the primary endpoint"),
+                   ", which gives a design effect of ", if (known) fmt_num(n$design_effect, 2) else "[number]", ". The trial needs ",
+                   count(n$clusters * n$arms), " clusters with ", count(n$randomised), " participants.")
+  }
+  text
+}
+
+goal_text <- function(n, show, count) {
+  who <- if (n$arms > 1) "evaluable participants per cohort" else "evaluable participants"
+  paste0("With ", count(n$per_arm), " ", who, ", an exact one-sided binomial test at the ", show("alpha", "2.5%"),
+         " level has ", if (is.na(n$evaluable)) show("power", "power") else short_pct(n$reached),
+         " power to show that the success rate is above the performance goal of ", show("p0", "performance goal"),
+         " if the true rate is ", show("p1", "rate"), ". The goal is met if ", count(n$successes), " or more of ",
+         count(n$per_arm), " participants have a success.")
+}
+
+# The margin with its unit: "-2 points", "-10 percentage points", "1.3"
+margin_label <- function(study) {
+  s <- study$sample_size
+  v <- s$margin
+  if (is_blank(v)) return("[margin]")
+  v <- as.character(v)
+  if (is_placeholder(v)) return(v)
+  type <- tolower(s$type %||% primary_type(study))
+  if (type == "binary") {
+    x <- as.numeric(sub("%$", "", v)) * if (grepl("%$", v)) 1 else 100
+    return(paste(minus(format(x, drop0trailing = TRUE, trim = TRUE)), "percentage points"))
+  }
+  if (type == "continuous" && !is_blank(s$unit)) paste(minus(v), s$unit) else minus(v)
+}
+
+#' Hypotheses and decision rule of a non-inferiority trial
+#'
+#' Two sentences for the protocol and the analysis plan, from `margin` under
+#' `sample_size:` in `study.yml`. The sign of the margin says which limit of the
+#' confidence interval decides: a margin below zero is compared with the lower limit
+#' (a high value is good), a margin above zero with the upper one. For a time to event the
+#' margin is a hazard ratio: above 1 it is compared with the upper limit.
+#'
+#' @inheritParams cover_page
+#' @return A character string.
+#' @seealso [sample_size()]
+#' @export
+#' @examples
+#' study <- read_study(example_study())
+#' study$comparison <- "noninferiority"
+#' study$sample_size$margin <- 2
+#' noninferiority_text(study)
+noninferiority_text <- function(study = current_study()) {
+  type <- primary_type(study)
+  ratio <- type == "time_to_event"
+  v <- study$sample_size$margin
+  x <- if (is_blank(v) || is_placeholder(v)) NA else suppressWarnings(as.numeric(sub("%$", "", as.character(v))))
+  low <- if (is.na(x)) !ratio else x < if (ratio) 1 else 0
+  effect <- switch(type, continuous = "\\mu_T - \\mu_C", binary = "\\pi_T - \\pi_C", time_to_event = "\\mathrm{HR}")
+  sides <- if (low) c("\\leq", ">") else c("\\geq", "<")
+  level <- suppressWarnings(100 * (1 - 2 * as.numeric(study$sample_size$alpha %||% 0.025)))
+  if (is.na(level)) level <- 95
+  paste0(
+    "The null hypothesis $H_0: ", effect, " ", sides[1], " \\Delta$ is tested against the alternative $H_1: ", effect, " ", sides[2],
+    " \\Delta$, where $\\Delta$ is the margin of ", margin_label(study), ". The test product is not inferior to the control if the ",
+    if (low) "lower" else "upper", " limit of the two-sided ", format(level), "% confidence interval of the ",
+    if (ratio) "hazard ratio" else "difference (test product minus control)", " is ", if (low) "above" else "below", " the margin."
+  )
 }
 
 two_stage_text <- function(n, show) {

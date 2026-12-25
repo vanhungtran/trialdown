@@ -15,8 +15,18 @@
 #' `adeff`. In a cross-over trial `adsl`, `adcm`, `admh`, `addv` and `adlb` hold
 #' the treatment sequence in `TRTSEQP`.
 #'
-#' A single-arm trial has no `adeff`. Its cohorts are in `TRT01A` and `TRTA`, the
-#' stage of the design in `STAGE`, and the enrolled participants have `ENRLFL`.
+#' The data follow `primary_endpoint:` in the study file. If it is `binary`, `adeff` has
+#' the response as `"Y"` or `"N"` in `AVALC` and as 1 or 0 in `AVAL`. If it is
+#' `time_to_event`, `adtte` takes the place of `adeff`: the time in `AVAL`, 0 for an
+#' event and 1 for a censored time in `CNSR`, the kind of event or the reason for
+#' censoring in `EVNTDESC`, and the stratum of the randomisation in `STRAT1R`. In a trial
+#' that randomises clusters, `CLUSTID` holds the cluster, and the included participants
+#' have `ENRLFL`.
+#'
+#' A single-arm trial has its cohorts in `TRT01A` and `TRTA`, and the enrolled
+#' participants have `ENRLFL`. With a success rate as endpoint it has `adeff` with the
+#' success in `AVALC`. With a tumour response there is no `adeff`, and `STAGE` holds the
+#' stage of the design.
 #' `adsl` has the flag `DTHFL` of participants who died, with the cause in
 #' `DTHCAUS` and the time after the last dose in `LDDTHGR1`. In place of the
 #' primary endpoint there are `adrs` (best overall response, best change in tumour
@@ -45,16 +55,21 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
   }
   set.seed(seed)
   design <- study$design %||% "parallel"
-  if (design == "single_arm") {
+  if (is_tumour(study)) {
     out <- sim_single(study)
     the$simulated <- TRUE
     return(out)
   }
+  # One arm with a success rate has the visits of a trial with parallel groups
+  if (design == "single_arm") design <- "parallel"
   adsl <- sim_participants(study, design)
   adtrt <- sim_treatments(adsl, study, design)
   out <- list(adsl = adsl, adtrt = adtrt)
-  if (design != "dose_escalation") {
-    out$adeff <- if (design == "crossover") sim_crossover(adtrt, study) else sim_parallel(adsl, study)
+  if (design == "crossover") out$adeff <- sim_crossover(adtrt, study)
+  if (design == "parallel") {
+    type <- primary_type(study)
+    out[[if (type == "time_to_event") "adtte" else "adeff"]] <-
+      switch(type, continuous = sim_parallel, binary = sim_responses, time_to_event = sim_times)(adsl, study)
   }
   treated <- adtrt[adtrt$TRTA != "", ]
   out <- c(out, list(
@@ -68,6 +83,8 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
     adex = sim_exposure(treated, design)
   ), sim_pk(treated, study))
   out$adsl$PKFL <- ifelse(adsl$USUBJID %in% out$adpc$USUBJID, "Y", "N")
+  # Who is not randomised as a person is enrolled
+  names(out$adsl)[names(out$adsl) == "RANDFL"] <- entry(study)$flag
   the$simulated <- TRUE
   out
 }
@@ -81,6 +98,12 @@ sim_participants <- function(study, design) {
   if (is.na(n)) n <- planned$randomised
   if (is.na(n)) n <- if (design == "parallel") 60 * length(arms) else 32
   n <- as.integer(n)
+  cluster <- is_cluster(study)
+  if (cluster) {
+    per_arm <- if (is.null(planned$clusters) || is.na(planned$clusters)) 8L else planned$clusters
+    k <- per_arm * length(arms)
+    n <- max(n, 4L * k)
+  }
   n_fail <- max(2L, round(0.14 * n))
   total <- n + n_fail
   sites <- if (design == "parallel") sprintf("%02d", 1:8) else "01"
@@ -92,7 +115,15 @@ sim_participants <- function(study, design) {
   adsl$SFREAS <- NA_character_
   adsl$SFREAS[!rand] <- pick(c("Eligibility criteria not met", "Withdrawal of consent", "Other"), sum(!rand), c(6, 2, 1))
   adsl$TRT01P <- adsl$TRT01A <- NA_character_
-  if (design == "crossover") {
+  if (primary_type(study) == "time_to_event") adsl$STRAT1R <- pick(c("Stratum 1", "Stratum 2"), total, c(3, 2))
+  if (cluster) {
+    # The clusters are randomised, and all participants of a cluster have its treatment
+    ids <- sprintf("C%02d", seq_len(k))
+    trt <- sample(rep(arms, per_arm))
+    of <- sample(rep_len(seq_len(k), total))
+    adsl$CLUSTID <- ids[of]
+    adsl$TRT01P[rand] <- trt[of][rand]
+  } else if (design == "crossover") {
     seqs <- unlist(study$sequences) %||% paste(arms[1:2], collapse = " then ")
     if (any(is_placeholder(seqs)) || !all(unlist(strsplit(seqs, "\\s+then\\s+")) %in% c(arms, arm_ids(study)))) {
       seqs <- c(paste(arms[1], "then", arms[2]), paste(arms[2], "then", arms[1]))
@@ -169,6 +200,16 @@ sim_treatments <- function(adsl, study, design) {
   out
 }
 
+# Effect of the cluster of each participant, as a multiple of the standard deviation
+# between the participants of a cluster
+cluster_effect <- function(d, study) {
+  if (is.null(d$CLUSTID)) return(0)
+  icc <- suppressWarnings(as.numeric(study$sample_size$icc %||% NA))
+  if (is.na(icc)) icc <- 0.05
+  ids <- unique(d$CLUSTID)
+  rnorm(length(ids), 0, sqrt(icc / (1 - icc)))[match(d$CLUSTID, ids)]
+}
+
 sim_parallel <- function(adsl, study) {
   d <- adsl[adsl$FASFL == "Y", ]
   s <- tryCatch(sample_size(study), error = function(e) list())
@@ -184,6 +225,7 @@ sim_parallel <- function(adsl, study) {
   base <- round(pmin(21, pmax(7, rnorm(n, 14, 3.5))), 1)
   person <- rnorm(n, 0, 0.72 * sdev)
   site <- rnorm(length(unique(d$SITEID)), 0, 0.08 * sdev)[match(d$SITEID, unique(d$SITEID))]
+  site <- site + 0.5 * sdev * cluster_effect(d, study)
   leave <- ifelse(is.na(d$DCSREAS), Inf, pick(c(2, 6, 10), n))
   rescue <- ifelse(runif_flag(n, ifelse(d$TRT01P == control, 0.12, 0.05)), pick(c(6, 10), n), Inf)
   rescue[rescue >= leave] <- Inf
@@ -199,7 +241,65 @@ sim_parallel <- function(adsl, study) {
   }))
   out$AVISIT <- factor(out$AVISIT, c("Baseline", paste("Week", weeks[-1])))
   out$CHG <- ifelse(out$AVISITN == 0, NA, round(out$AVAL - out$BASE, 2))
+  out$CLUSTID <- d$CLUSTID[match(out$USUBJID, d$USUBJID)]
   out[order(out$USUBJID, out$AVISITN), ]
+}
+
+# A response, yes or no, at each visit. It becomes less frequent with a high baseline.
+sim_responses <- function(adsl, study) {
+  d <- adsl[adsl$FASFL == "Y", ]
+  s <- tryCatch(sample_size(study), error = function(e) list())
+  single <- is_single(study)
+  p <- as.numeric(if (single) c(s$p1 %||% NA, NA) else c(s$p_test %||% NA, s$p_control %||% NA))
+  if (is.na(p[1])) p <- if (single) c(0.85, NA) else c(0.55, 0.35)
+  test <- d$TRT01P != control_arm(study)
+  weeks <- c(4, 8, 12)
+  n <- nrow(d)
+  base <- round(pmin(21, pmax(7, rnorm(n, 14, 3.5))), 1)
+  person <- 0.4 * (base - 14) / 3.5 + rnorm(n, 0, sqrt(0.7)) + (shared <- cluster_effect(d, study))
+  spread <- sqrt(1.16 + if (length(shared) > 1) stats::var(shared) else 0)
+  leave <- ifelse(is.na(d$DCSREAS), Inf, pick(c(2, 6, 10), n))
+  rescue <- ifelse(runif_flag(n, ifelse(test, 0.05, 0.12)), pick(c(6, 10), n), Inf)
+  if (single) rescue[] <- Inf
+  rescue[rescue >= leave] <- Inf
+  out <- do.call(rbind, lapply(weeks, function(w) {
+    rate <- ifelse(test, p[1], p[2]) * c(0.45, 0.8, 1)[match(w, weeks)]
+    y <- as.numeric(person + rnorm(n, 0, sqrt(0.3)) < stats::qnorm(rate) * spread)
+    y[w >= leave] <- NA
+    data.frame(USUBJID = d$USUBJID, SITEID = d$SITEID, TRTP = d$TRT01P, PARAMCD = "PRIM",
+               PARAM = if (single) "Success" else "Response", AVISITN = w, AVISIT = paste("Week", w),
+               AVAL = y, AVALC = ifelse(y == 1, "Y", "N"), BASE = base, RESCFL = ifelse(w >= rescue, "Y", "N"))
+  }))
+  out$AVISIT <- factor(out$AVISIT, paste("Week", weeks))
+  out$CLUSTID <- d$CLUSTID[match(out$USUBJID, d$USUBJID)]
+  out <- out[order(out$USUBJID, out$AVISITN), ]
+  rownames(out) <- NULL
+  out
+}
+
+# Time to an event in months. The follow-up ends for all on one day, and those who leave
+# the trial are censored on their last day.
+sim_times <- function(adsl, study) {
+  d <- adsl[adsl$FASFL == "Y", ]
+  s <- tryCatch(sample_size(study), error = function(e) list())
+  hr <- s$hazard_ratio %||% NA
+  share <- s$event_control %||% NA
+  if (is.na(hr)) hr <- 0.65
+  if (is.na(share)) share <- 0.5
+  n <- nrow(d)
+  end <- stats::runif(n, 12, 24)
+  stratum <- ifelse(d$STRAT1R == "Stratum 2", 1.5, 1)
+  hazard <- -log(1 - share) / 18 * ifelse(d$TRT01P == control_arm(study), 1, hr) * stratum / 1.2
+  event <- stats::rexp(n, hazard)
+  gone <- ifelse(is.na(d$DCSREAS), Inf, stats::runif(n, 0.5, 0.9 * end))
+  gone[d$SAFFL != "Y"] <- 0
+  time <- pmin(event, gone, end)
+  out <- data.frame(USUBJID = d$USUBJID, SITEID = d$SITEID, STRAT1R = d$STRAT1R, TRTP = d$TRT01P, PARAMCD = "PRIM",
+                    PARAM = "Time to the event (months)", AVAL = round(time, 2), CNSR = ifelse(event == time, 0, 1),
+                    EVNTDESC = ifelse(event == time, "Event", ifelse(gone == time, d$DCSREAS, "End of the trial")))
+  out <- out[order(out$USUBJID), ]
+  rownames(out) <- NULL
+  out
 }
 
 runif_flag <- function(n, p) stats::runif(n) < p

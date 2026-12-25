@@ -32,8 +32,18 @@ parameters) cover all arms except the control. A dose escalation has no
 \code{adeff}. In a cross-over trial \code{adsl}, \code{adcm}, \code{admh}, \code{addv} and \code{adlb} hold
 the treatment sequence in \code{TRTSEQP}.
 
-A single-arm trial has no \code{adeff}. Its cohorts are in \code{TRT01A} and \code{TRTA}, the
-stage of the design in \code{STAGE}, and the enrolled participants have \code{ENRLFL}.
+The data follow \verb{primary_endpoint:} in the study file. If it is \code{binary}, \code{adeff} has
+the response as \code{"Y"} or \code{"N"} in \code{AVALC} and as 1 or 0 in \code{AVAL}. If it is
+\code{time_to_event}, \code{adtte} takes the place of \code{adeff}: the time in \code{AVAL}, 0 for an
+event and 1 for a censored time in \code{CNSR}, the kind of event or the reason for
+censoring in \code{EVNTDESC}, and the stratum of the randomisation in \code{STRAT1R}. In a trial
+that randomises clusters, \code{CLUSTID} holds the cluster, and the included participants
+have \code{ENRLFL}.
+
+A single-arm trial has its cohorts in \code{TRT01A} and \code{TRTA}, and the enrolled
+participants have \code{ENRLFL}. With a success rate as endpoint it has \code{adeff} with the
+success in \code{AVALC}. With a tumour response there is no \code{adeff}, and \code{STAGE} holds the
+stage of the design.
 \code{adsl} has the flag \code{DTHFL} of participants who died, with the cause in
 \code{DTHCAUS} and the time after the last dose in \code{LDDTHGR1}. In place of the
 primary endpoint there are \code{adrs} (best overall response, best change in tumour

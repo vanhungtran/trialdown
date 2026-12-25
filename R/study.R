@@ -144,9 +144,24 @@ arm_ids <- function(study = current_study()) {
 # Without a control the entries under `arms:` are cohorts with one treatment
 is_single <- function(study) identical(study$design, "single_arm")
 
+# Kind of the primary endpoint. Files from before version 0.2 have no entry for it.
+endpoint_types <- list(parallel = c("continuous", "binary", "time_to_event"), crossover = "continuous",
+                       single_arm = c("tumour_response", "binary"))
+primary_type <- function(study) {
+  known <- endpoint_types[[study$design %||% "parallel"]]
+  type <- tolower(study$primary_endpoint %||% "")
+  if (type %in% known) return(type)
+  size <- tolower(study$sample_size$type %||% "")
+  if (size == "performance_goal") "binary" else if (size %in% known) size else known[1] %||% "none"
+}
+
+# A single-arm trial with a tumour response has cohorts with two stages and graded
+# events; one with a success rate is compared with a performance goal
+is_tumour <- function(study) is_single(study) && primary_type(study) == "tumour_response"
+
 # Words for the entry into the trial, and the flag of ADaM for it
 entry <- function(study = current_study()) {
-  if (is_single(study)) {
+  if (is_single(study) || is_cluster(study)) {
     list(yes = "Enrolled", no = "Not enrolled", text = "enrolled", flag = "ENRLFL")
   } else {
     list(yes = "Randomised", no = "Not randomised", text = "randomised", flag = "RANDFL")
@@ -207,6 +222,13 @@ check_study <- function(study = current_study()) {
     add("error", "product_type", "is '", study$product_type, "'; use drug or device")
   }
   if (is_blank(study$sponsor$name)) add("error", "sponsor: name", "is empty")
+  kinds <- endpoint_types[[study$design %||% "parallel"]]
+  if (!is_blank(study$primary_endpoint) && !is.null(kinds) && !study$primary_endpoint %in% kinds) {
+    add("error", "primary_endpoint", "is '", study$primary_endpoint, "'; for this design use ", paste(kinds, collapse = " or "))
+  }
+  if (!is_blank(study$comparison) && !study$comparison %in% c("superiority", "noninferiority")) {
+    add("error", "comparison", "is '", study$comparison, "'; use superiority or noninferiority")
+  }
   files <- documents_beside(study)
   fields <- fields_of(files)
   for (f in c("design_text", "centres", "duration")) {
@@ -307,6 +329,14 @@ check_study <- function(study = current_study()) {
   }
 
   # Sample size
+  size <- tolower(study$sample_size$type %||% "none")
+  fits <- switch(size, two_stage = "tumour_response", performance_goal = "binary", none = NULL, size)
+  if (!is.null(fits) && !is_blank(study$primary_endpoint) && study$primary_endpoint %in% kinds && fits != study$primary_endpoint) {
+    add("error", "sample_size", "type is ", size, ", but the primary endpoint is ", study$primary_endpoint)
+  }
+  if (!is_blank(study$sample_size$margin) && !is_noninferiority(study)) {
+    add("error", "sample_size", "a margin is given, but the comparison is not noninferiority")
+  }
   n <- tryCatch(sample_size(study), error = function(e) e)
   if (inherits(n, "error")) {
     add("error", "sample_size", conditionMessage(n))
