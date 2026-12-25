@@ -1,0 +1,122 @@
+---
+output:
+  trialdown::trial_docx:
+    document: report
+    study: study.yml
+<!-- if: mode == "guided" -->
+    guidance: true
+<!-- end -->
+---
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "report")
+<!-- if: mode != "minimal" -->
+source("simulate-data.R", local = TRUE)
+source("analysis.R", local = TRUE)
+source("figures.R", local = TRUE)
+labels <- setNames(arm_labels(study), vapply(study$arms, function(a) a$id, ""))
+data <- simulate_allergy(study)
+results <- analyse_allergy(data, labels)
+plots <- allergy_plots(results, labels, setNames(unname(arm_colours(study)), names(labels)))
+<!-- end -->
+```
+
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+<!-- if: mode == "minimal" -->
+# Participants
+
+# Nasal symptom scores
+
+# Safety
+<!-- end -->
+<!-- if: mode != "minimal" -->
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+**Tables**
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+**Figures**
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+## Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+\newpage
+
+# Participants
+
+<!-- if: mode == "guided" -->
+::: guidance
+Edit the labels in study.yml and the page settings in theme.yml. Replace the simulation in the setup chunk with your data import. Check participation flags and visit dates before using the analysis functions.
+:::
+<!-- end -->
+
+All `r nrow(data$people)` participants in this simulated study received their first assigned treatment. Their median age was `r median(data$people$age)` years. Each sequence included all three treatments.
+
+```{r disposition, tab.id="tbl-disposition", tab.cap="Participation by analysis set"}
+trial_ft(results$disposition, widths = c(3, 1))
+```
+
+All randomised participants belong to the intention-to-treat (ITT) population. The full analysis set (FAS) includes participants who completed all three periods. The per-protocol (PP) set excludes `r sum(data$people$deviation)` participants with simulated protocol deviations from the FAS.
+
+# Nasal symptom scores
+
+The total nasal symptom score (TNSS) sums four symptoms, each scored from 0 to 3. We averaged 13 measurements per participant and period, taken every 15 minutes from 0 to 180 minutes. Lower scores indicate fewer symptoms.
+
+<!-- if: mode == "guided" -->
+::: guidance
+Choose the analysis set and subtraction order before fitting a model. Use the number of complete pairs for each contrast. Review incomplete visits in simulate-data.R.
+:::
+<!-- end -->
+
+```{r paired-results, tab.id="tbl-pairs", tab.cap="Paired differences in mean TNSS with 95% confidence intervals"}
+tab <- results$contrasts
+tab$Difference <- sprintf("%.2f", tab$estimate)
+tab$Interval <- sprintf("%.2f to %.2f", tab$lower, tab$upper)
+trial_ft(tab[c("Set", "Spray", "Pairs", "Difference", "Interval")],
+         widths = c(0.65, 1.55, 0.7, 1.15, 1.45))
+```
+
+Each difference equals the score for `r labels[["C"]]` minus the score for the named spray. Positive differences favour the spray. The paired t intervals use only observed pairs. The ITT row therefore describes available pairs within the ITT population. The intervals omit period and sequence effects and have no adjustment for multiple comparisons.
+
+\newpage
+
+## Symptom profiles
+
+```{r fig-time, fig.height=3.45, fig.cap="Mean TNSS over three hours by treatment in the full analysis set."}
+plots$profile
+```
+
+Each point in the profile averages `r sum(data$people$fas)` participants. The simulation specifies different symptom trajectories for the three treatments.
+
+```{r fig-pairs, fig.height=3.45, fig.cap="Mean TNSS in each treatment period. Each line joins one participant's scores."}
+plots$paired
+```
+
+\newpage
+
+# Safety and nasal airflow
+
+Only observed treatment periods contribute to the denominators. No outcomes were generated after withdrawal. Nasal airflow is the mean simulated flow in mL/s during each treatment.
+
+```{r exposure, tab.id="tbl-exposure", tab.cap="Participants with an adverse event and mean nasal airflow by treatment"}
+x <- results$exposure
+names(x) <- c("Treatment", "Exposed", "With event", "Event (%)", "Flow (mL/s)")
+trial_ft(x, widths = c(1.7, 1, 1.1, 1.1, 1.25))
+```
+
+Each participant contributed at most one visit per treatment. The same participant may contribute to several rows.
+<!-- end -->

@@ -12,6 +12,7 @@
 #' @examples
 #' trial_palette("teal")
 trial_palette <- function(style = NULL) {
+  if (is.null(style) && !is.null(page_theme())) return(page_theme()$palette)
   style <- style %||% the$study$style %||% "navy"
   palettes <- list(
     navy = list(main = "#1A4A78", dark = "#16324F", line = "#D9E4F0",
@@ -47,6 +48,11 @@ page_width <- function(orientation = "portrait", study = the$study) {
   if (!orientation %in% c("portrait", "landscape")) stop2("orientation is 'portrait' or 'landscape'.")
   own <- word_template(study)
   if (!is.null(own)) return(own_width(own)[[orientation]])
+  t <- page_theme(study)
+  if (!is.null(t)) {
+    mm <- t$page_mm[if (orientation == "portrait") 1 else 2]
+    return((mm - t$margins$left - t$margins$right) / 25.4)
+  }
   if (orientation == "portrait") 6.5 else if (trial_paper(study) == "letter") 9.2 else 9.9
 }
 
@@ -86,7 +92,7 @@ trial_ft <- function(x, type = c("grid", "form", "output"), widths = NULL,
   type <- match.arg(type)
   pal <- trial_palette()
   if (!inherits(x, "flextable")) x <- flextable::flextable(as.data.frame(x))
-  size <- size %||% switch(type, grid = 9.5, form = 10, output = 9)
+  size <- size %||% page_theme()$table_size %||% switch(type, grid = 9.5, form = 10, output = 9)
   n_row <- flextable::nrow_part(x, "body")
   n_col <- length(x$col_keys)
   rule <- function(color, width) officer::fp_border(color = color, width = width)
@@ -132,6 +138,8 @@ trial_ft <- function(x, type = c("grid", "form", "output"), widths = NULL,
     x <- flextable::padding(x, padding.top = 1.5, padding.bottom = 1.5, part = "body")
   }
 
+  pad <- page_theme()$table_padding
+  if (!is.null(pad)) x <- flextable::padding(x, padding.top = pad, padding.bottom = pad, part = "all")
   widths <- widths %||% rep(1, n_col)
   if (length(widths) != n_col) stop2("widths needs ", n_col, " values, not ", length(widths), ".")
   x <- flextable::width(x, width = widths / sum(widths) * page_width(orientation))

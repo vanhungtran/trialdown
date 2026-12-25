@@ -1,0 +1,50 @@
+id: ALLERGY-DEMO
+title: Nasal symptoms during three treatment periods
+short_title: Allergy crossover study
+theme: theme.yml
+design: crossover
+design_text: Three treatments in three periods, with one treatment per period
+product_type: drug
+indication: Seasonal allergic rhinitis
+centres: One simulated centre
+duration: Three visits
+sponsor:
+  name: Fictional Study Group
+confidentiality: "Simulated data. All participants and outcomes are fictional."
+page_mark: Simulated data
+seed: 2024
+# Keep identifiers stable when editing the labels.
+arms:
+  - {id: A, label: Study spray}
+  - {id: B, label: Placebo}
+  - {id: C, label: No treatment, control: true}
+sequences: [ABC, BCA, CAB]
+objectives:
+  - type: primary
+    objective: Describe differences in nasal symptoms between treatments
+    endpoint: Mean total nasal symptom score over the first three hours
+    estimand:
+      population: Participants with complete scores for the treatments compared
+      treatment: Each spray compared with no treatment
+      variable: Mean of the 13 scores in each period
+      summary: Mean within-participant difference
+      intercurrent_events:
+        - event: Withdrawal before the next visit
+          strategy: while on treatment
+          detail: Summarise observed visits and state the number of complete pairs
+sample_size: {type: none, planned: 44}
+documents:
+  protocol: {version: "1.0", date: "2025-01-06"}
+  sap: {version: "1.0", date: "2025-02-04"}
+  report:
+    title: Tables and figures
+    version: "1.0"
+    date: "2025-06-30"
+    status: Simulated example
+    history:
+      - {version: "1.0", date: "2025-06-30", author: Study team, changes: Worked example}
+abbreviations:
+  TNSS: Total nasal symptom score
+  FAS: Full analysis set
+  PP: Per-protocol set
+  ITT: Intention to treat

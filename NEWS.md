@@ -1,5 +1,8 @@
 # trialdown 0.1.0
 
+* `use_allergy_report()` creates an editable three-period crossover report in example, guided or minimal form. A clinical teal theme controls page geometry, typography, table defaults and treatment colours.
+* `report_document()` provides standalone Word output for R Markdown files without a study file.
+
 First version.
 
 * `create_trial()`, `use_protocol()`, `use_sap()` and `use_report()` write the documents of a trial for a parallel, cross-over or dose escalation design, for a drug or a device, and for a single-arm trial of a drug.

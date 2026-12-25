@@ -78,12 +78,13 @@ edit_part <- function(dir, part, edit) {
 unpack_reference <- function(study, dir) {
   officer::unpack_folder(pkg_file("docx", "reference.docx"), dir)
   from <- trial_palette("navy")
-  to <- trial_palette(study$style %||% "navy")
+  to <- page_theme(study)$palette %||% trial_palette(study$style %||% "navy")
   font <- gsub("\"", "&quot;", xml_escape(trial_font(study)), fixed = TRUE)
   parts <- c("styles.xml", "header1.xml", "footer1.xml", "theme/theme1.xml")
   for (part in file.path("word", parts)) {
     edit_part(dir, part, function(x) {
-      for (k in names(from)) x <- gsub(sub("#", "", from[[k]]), sub("#", "", to[[k]]), x, fixed = TRUE)
+      for (k in names(from)) x <- gsub(sub("#", "", from[[k]]), paste0("__trial_", k, "__"), x, fixed = TRUE)
+      for (k in names(from)) x <- gsub(paste0("__trial_", k, "__"), sub("#", "", to[[k]]), x, fixed = TRUE)
       gsub("\"Calibri\"", paste0("\"", font, "\""), x, fixed = TRUE)
     })
   }
@@ -94,6 +95,7 @@ unpack_reference <- function(study, dir) {
            "\\1w:top=\"1440\" w:right=\"1440\" w:bottom=\"1300\" w:left=\"1440\"", x, perl = TRUE)
     })
   }
+  if (!is.null(page_theme(study))) apply_page_theme(dir, page_theme(study))
   invisible(dir)
 }
 

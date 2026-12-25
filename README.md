@@ -25,6 +25,52 @@ From a copy of the folder: `remotes::install_local("trialdown")`.
 
 `render_trial()` needs pandoc 2.19 or later. RStudio and Quarto bring it, and the package looks for it in their folders.
 
+## Try the allergy report
+
+Create a three-period crossover report with simulated data in an empty folder.
+The two-period asthma example remains available through `use_report(design = "crossover", example = TRUE)` in a separate folder.
+
+```r
+library(trialdown)
+use_allergy_report("allergy")
+render_trial("allergy")
+```
+
+Open the generated RStudio project to edit `report.Rmd`. Inside that project run
+`render_trial()`. Change labels, the seed and the report date in `study.yml`.
+Keep the treatment IDs A, B and C. They identify the study spray, placebo and
+untreated control. The simulation and the two paired comparisons use these IDs.
+The report shows who contributed to each comparison. The intervals describe
+observed pairs without adjustment for multiplicity, period or sequence.
+
+For writing instructions choose `mode = "guided"`. Hide them with
+`render_trial("allergy", guidance = FALSE)`. For a cover and headings only,
+choose `mode = "minimal"`. Use a separate folder for each mode.
+
+### Change the page layout
+
+The allergy project includes `theme.yml`. Set paper to A4 or letter. Set margins
+in millimetres, font sizes and cell padding in points, and colours in quoted
+six-digit hex values. At 25 mm side margins on A4, tables and default plots use
+160 mm. Explicit chunk sizes still take precedence. The theme controls the
+first three heading levels. The same theme works in other projects by adding
+`theme: clinical_teal` to `study.yml`, or copying the complete theme file and
+adding `theme: theme.yml`. A theme takes precedence over style, font and paper.
+Use either a theme or a custom Word template.
+
+For an existing R Markdown document that needs only Word page styles, use
+the following header. No study file is needed.
+
+```yaml
+output:
+  trialdown::report_document:
+    theme: clinical_teal
+```
+
+To keep an existing Word reference, replace the theme line with
+`reference_docx: format.docx`. This passes the reference to officedown directly.
+Existing analysis code, table styles and plot themes remain under your control.
+
 ## Write an analysis plan
 
 ```r

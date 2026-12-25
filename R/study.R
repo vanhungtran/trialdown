@@ -39,6 +39,11 @@ read_study <- function(file = "study.yml") {
   )
   if (!is.list(study)) stop2("'", file, "' holds no fields.")
   study <- structure(study, class = "trial_study", file = normalizePath(file))
+  if (!is_blank(study[["theme"]])) {
+    theme <- study[["theme"]]
+    if (!identical(theme, "clinical_teal")) theme <- file_of_study("theme", study, c("yml", "yaml"))
+    study <- themed_study(study, theme)
+  }
   the$study <- study
   study
 }

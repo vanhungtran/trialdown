@@ -22,7 +22,8 @@ earlier render. Warnings of the code are not printed in the document;
 \code{\link[=render_trial]{render_trial()}} lists them.
 }
 \details{
-Figures are 6.4 inches wide. A figure of this package gets the height that suits its
+Figures default to 6.4 inches wide, or to the text width of a selected page theme.
+A figure of this package gets the height that suits its
 content (see \code{\link[=fig_height]{fig_height()}}), any other figure is 3.8 inches high. A \code{fig.height} in the
 chunk goes first.
 }

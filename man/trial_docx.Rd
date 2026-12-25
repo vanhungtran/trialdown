@@ -33,6 +33,9 @@ portrait and on landscape pages. The cover has neither header nor footer.
 
 These entries of \code{study.yml} hold for all documents of a trial. Each may be left out.
 \itemize{
+\item \verb{theme:} use \code{clinical_teal} or a complete YAML file such as the one
+written by \code{\link[=use_allergy_report]{use_allergy_report()}}. This overrides style, font and paper.
+For a report without study metadata see \code{\link[=report_document]{report_document()}}.
 \item \verb{style:} colours of headings, tables and figures: \code{navy} (default), \code{teal} or
 \code{grey}; see \code{\link[=trial_palette]{trial_palette()}}.
 \item \verb{font:} font of the text, the tables and the figures; default \code{Calibri}. It has to

@@ -7,6 +7,9 @@
 #'
 #' @section Look of the documents:
 #' These entries of `study.yml` hold for all documents of a trial. Each may be left out.
+#' * `theme:` use `clinical_teal` or a complete YAML file such as the one
+#'   written by [use_allergy_report()]. This overrides style, font and paper.
+#'   For a report without study metadata see [report_document()].
 #' * `style:` colours of headings, tables and figures: `navy` (default), `teal` or
 #'   `grey`; see [trial_palette()].
 #' * `font:` font of the text, the tables and the figures; default `Calibri`. It has to
@@ -160,7 +163,8 @@ finish_docx <- function(file, document, study) {
 #' earlier render. Warnings of the code are not printed in the document;
 #' [render_trial()] lists them.
 #'
-#' Figures are 6.4 inches wide. A figure of this package gets the height that suits its
+#' Figures default to 6.4 inches wide, or to the text width of a selected page theme.
+#' A figure of this package gets the height that suits its
 #' content (see [fig_height()]), any other figure is 3.8 inches high. A `fig.height` in the
 #' chunk goes first.
 #'
@@ -176,17 +180,19 @@ trial_setup <- function(study = "study.yml", document = c("protocol", "sap", "re
   s <- read_study(study)
   the$document <- document
   the$simulated <- FALSE
+  t <- page_theme(s)
   # NA passes warnings on to the caller. FALSE would hide that a model did not
   # converge, or that a figure left out values.
   knitr::opts_chunk$set(
     echo = FALSE, message = FALSE, warning = NA, comment = NA,
-    fig.width = 6.4, fig.height = structure(3.8, auto = TRUE), dpi = 220, dev = "png",
+    fig.width = if (is.null(t)) 6.4 else page_width(study = s),
+    fig.height = structure(3.8, auto = TRUE), dpi = t$figure_dpi %||% 220, dev = "png",
     # The standard device of Windows draws sloping lines in steps
     dev.args = if (.Platform$OS.type == "windows" && capabilities("cairo")) list(type = "cairo")
   )
   knitr::opts_hooks$set(fig.cap = fit_height)
   flextable::set_flextable_defaults(
-    font.family = trial_font(s), font.size = 9.5, padding = 3, digits = 2,
+    font.family = trial_font(s), font.size = t$table_size %||% 9.5, padding = t$table_padding %||% 3, digits = 2,
     big.mark = "", na_str = "", table.layout = "fixed"
   )
   ggplot2::theme_set(theme_trial())

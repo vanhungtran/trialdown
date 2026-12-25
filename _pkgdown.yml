@@ -51,6 +51,8 @@ reference:
   contents:
   - create_trial
   - use_protocol
+  - use_allergy_report
+  - report_document
   - render_trial
   - trial_docx
   - trial_setup

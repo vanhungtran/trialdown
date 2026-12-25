@@ -1,0 +1,21 @@
+# Page dimensions in mm. Text, paragraph spacing and cell padding in points.
+paper: A4
+margins: {top: 25, right: 25, bottom: 25, left: 25, header: 12.5, footer: 12.5}
+font: Calibri
+body_size: 12
+line_spacing: 1.15
+space_after: 6
+heading_sizes: [16, 16, 14]
+heading_colour: "#16324F"
+palette:
+  main: "#1A7F8E"
+  dark: "#0F4A54"
+  line: "#D3E5E8"
+  label: "#E3F0F2"
+  zebra: "#F5FAFB"
+  accent: "#D4860B"
+table_size: 9
+table_padding: 2
+figure_dpi: 300
+# Stable treatment IDs keep colours independent of display names and order.
+arm_colours: {A: "#C0392B", B: "#1A7F8E", C: "#D4860B"}

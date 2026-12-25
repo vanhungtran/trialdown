@@ -42,6 +42,9 @@ arm_colours <- function(study = current_study()) {
     }
     out <- arm_hues[seq_along(arms)]
   }
+  colours <- page_theme(study)$arm_colours
+  matched <- intersect(arm_ids(study), names(colours))
+  if (length(matched)) out[match(matched, arm_ids(study))] <- unlist(colours[matched])
   setNames(out, arms)
 }
 
