@@ -1,13 +1,16 @@
 Activity,Screening,Period 1 baseline,Period 1 treatment,Washout,Period 2 baseline,Period 2 treatment,Follow-up
-Visit number,1,2,3,,4,5,6
+Visit number,1,2,2,,3,3,4
+Study day,-21 to -3,1,1,2 to 14,8 to 15,8 to 15,15 to 22
 Eligibility and consent,,,,,,,
 Informed consent,X,,,,,,
-Inclusion and exclusion criteria,X,X,,,X,,
+Inclusion and exclusion criteria,X,X,,,,,
+Conditions for the dose,,X,,,X,,
 Demographic data and medical history,X,,,,,,
 Prior and concomitant medication,X,X,X,X,X,X,X
 Randomisation to a sequence,,X,,,,,
 Treatment,,,,,,,
-Administration of investigational product,,,X,,,X,
+Training in the use of the inhaler,X,X,,,X,,
+Inhalation of the study treatment,,,X,,,X,
 Efficacy,,,,,,,
 Spirometry (FEV1),X,X,X,,X,X,
 Safety,,,,,,,
@@ -15,4 +18,4 @@ Physical examination,X,,,,,,X
 Vital signs,X,X,X,,X,X,X
 Clinical laboratory,X,,,,,,X
 Pregnancy test (if applicable),X,X,,,X,,
-Adverse events,,X,X,X,X,X,X
+Adverse events,X,X,X,X,X,X,X

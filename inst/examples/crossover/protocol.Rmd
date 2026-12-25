@@ -2,10 +2,14 @@
 output:
   trialdown::trial_docx:
     document: protocol
-    study: study.yml
 bibliography: references.bib
 link-citations: true
 ---
+
+<!--
+Protocol of the invented trial DEMO-02. Facts that the documents share stand in study.yml
+and are printed from there. render_trial() writes the Word file.
+-->
 
 ```{r setup, include=FALSE}
 library(trialdown)
@@ -24,9 +28,13 @@ cover_page()
 contacts_table()
 ```
 
+Serious adverse events and pregnancies are reported to Drug safety within 24 hours (section \@ref(sae)). The medical monitor answers medical questions about the trial at any time of the day.
+
+\newpage
+
 # Signatures {.unnumbered}
 
-The undersigned have read this protocol and approve it. They will conduct the trial in accordance with it, with [Good Clinical Practice as in ICH E6(R3)] and with the applicable law.
+The undersigned have read this protocol and approve it. They will conduct the trial in accordance with it, with Good Clinical Practice as in ICH E6(R3) and with the applicable law.
 
 ```{r signatures}
 signature_page()
@@ -46,8 +54,6 @@ version_history()
 synopsis_table()
 ```
 
-\newpage
-
 # Contents {.unnumbered .unlisted}
 
 <!---BLOCK_TOC--->
@@ -58,51 +64,105 @@ synopsis_table()
 abbreviation_table()
 ```
 
-\newpage
-
 # Background
 
 ## Disease and need for the trial
 
-[Condition, frequency, course, present treatment and what is missing. Two or three paragraphs with references.]
+Asthma is one of the most common chronic diseases that are not infectious. Its mark is an obstruction of the airflow that varies over time and causes wheeze and shortness of breath. Most patients can reach good control of the disease, but undertreatment is still common [@porsbjerg2023].
 
-## Previous data
+The basis of the treatment is an inhaled corticosteroid. The Global Initiative for Asthma advises against treating adults with a short-acting agonist of the beta-2 adrenoceptor alone, because of the risks of such a treatment and of its overuse. For mild asthma it names two ways: a low dose of an inhaled corticosteroid together with formoterol as needed, which is preferred, or a low dose of an inhaled corticosteroid every day with a short-acting bronchodilator as needed [@reddel2022]. The participants of this trial are treated in the second way.
 
-[Nonclinical data in brief. Clinical data: trials, number of participants exposed, highest dose, main results.]
+Agonists of the beta-2 adrenoceptor relax the smooth muscle of the airways. They can cause a faster heart rate, palpitations, tremor and a short fall of the oxygen pressure in the blood. During regular use the receptors become less sensitive, which can weaken the effect [@cazzola2013]. A new substance of this class first has to show that it widens the airways at a dose that causes few of these effects.
+
+## The product and previous data {#previous}
+
+Product Y is an inhaled agonist of the beta-2 adrenoceptor for the relief of symptoms. It is given with a pressurised metered-dose inhaler.
+
+In animals, inhalation for up to 13 weeks caused the known effects of this class: a faster heart rate, a fall of potassium and a growth of skeletal and heart muscle. The highest dose without these effects gave an exposure 40 times that after 100 micrograms in humans. The substance was not genotoxic. Studies on embryonic and fetal development showed no malformations. There are no data on its use in pregnant or breast-feeding women.
+
+Two clinical trials have been completed (Table \@ref(tab:tbl-previous)). In all, 48 people have inhaled single doses of Product Y, 400 micrograms at most. After inhalation the highest concentration in plasma was reached within 20 minutes, and the half-life was about 4 hours.
+
+```{r previous, tab.id="tbl-previous", tab.cap="Previous clinical trials of Product Y"}
+text_table(widths = c(0.5, 1.3, 1.7, 3), "
+Trial | Participants | Treatment | Main results
+101 | 40 healthy adults, 30 of them with Product Y | Single dose of 25, 50, 100, 200 or 400 micrograms or placebo, five groups of 8 (6 Product Y, 2 placebo) | No clear change of heart rate, potassium and glucose up to 200 micrograms. At 400 micrograms the mean heart rate rose by 9 beats per minute, potassium fell by 0.4 mmol/L, and 2 of 6 participants had tremor
+102 | 18 adults with mild asthma | Single doses of 50, 100 and 200 micrograms and placebo in random order, 3 to 7 days apart | FEV1 highest between 1 and 2 hours after the dose. At 2 hours it had risen more than after placebo, by 0.09 L (50 micrograms), 0.15 L (100) and 0.16 L (200), standard deviation of the difference 0.25 L. No difference from placebo after 24 hours. Tremor in 0, 1, 4 and 0 participants
+")
+```
+
+Trial 102 was small, and its purpose was to compare doses. Whether 100 micrograms of Product Y raise the forced expiratory volume in one second (FEV1) more than placebo has to be shown in a trial that is planned for this question.
 
 ## Benefits and risks
 
-[Expected benefit for the participants or for later patients.] [Known and possible risks of the product and of the trial procedures.] [Measures that reduce these risks.] [Why the risks are acceptable.]
+Two single inhalations have no lasting benefit for the participants. They receive a careful examination of their asthma and of their inhaler technique, and the results can help later patients. Placebo on one of the two days is acceptable: the asthma is mild, the inhaled corticosteroid is continued, the lung function is measured several times a day, and salbutamol is at hand.
+
+Table \@ref(tab:tbl-risks) lists the risks and the measures against them. The risks are small and short, and they can be recognised at once because the participants stay at the centre for 6 hours after each dose. The benefits for later patients are therefore judged to outweigh the risks.
+
+```{r risks, tab.id="tbl-risks", tab.cap="Risks and measures"}
+text_table(widths = c(1.9, 1.8, 2.8), "
+Risk | Source | Measure
+Tremor, palpitations, faster heart rate | Known effects of the class; trials 101 and 102 | One dose of 100 micrograms; no inclusion with a relevant heart disease; vital signs before the dose and 2 and 6 hours after it
+Fall of potassium | Known effect of the class; trial 101 at 400 micrograms | No inclusion with a low value; a dose at which potassium did not change in trial 101
+Tightening of the airways after the inhalation | Can happen with any inhaled product, also with placebo | Dose under supervision; first spirometry after 30 minutes; salbutamol and oxygen at hand
+Symptoms because a bronchodilator is withheld | Design of the trial | Short-acting bronchodilators withheld for 6 hours only; no dose with an FEV1 below 65% of the predicted value; salbutamol at any time if it is needed
+Dizziness or headache from forced breathing | Spirometry | Measurement in a sitting position; breaks between the manoeuvres; at most eight manoeuvres
+Harm to an unborn child | No data in humans | Contraception; pregnancy test before each dose
+Bruising or fainting after blood sampling | Trial procedure | Two samples of about 10 mL; trained staff
+Loss of confidentiality | Data processing | Data under a participant number; list of names only at the centre
+")
+```
 
 ## Reasons for the design, the dose and the comparator
 
-[Reasons for the design and its duration.] [Reasons for the dose and the regimen.] [Reasons for the comparator.]
+**Cross-over.** The FEV1 differs much more between two people than between two days of the same person. When both treatments are compared within each participant, 36 participants are enough. The design needs a stable disease and an effect that ends before the second period (ICH E9 3.1.2). Mild asthma without a recent exacerbation changes little within a few weeks. The order of the treatments is allocated at random, so that a change over time does not favour one of them.
+
+**Washout.** The effect of a single dose of Product Y lasts less than `r study$facts$effect_hours` hours, and at least 7 days lie between the doses. No effect of the first dose is therefore expected in the second period. In trial 102 the FEV1 before a dose did not depend on the dose before it, although the doses were only 3 to 7 days apart. The washout ends after 14 days at the latest, so that both treatment days fall into the same phase of the disease.
+
+**Dose.** In trial 102, 100 micrograms had more effect than 50 micrograms, while 200 micrograms added little to the effect and caused tremor more often.
+
+**Comparator.** The FEV1 changes over the day also without a drug: in a published trial it rose by about 7% within 2 hours, both after a placebo inhaler and without any treatment [@wechsler2011]. Only a comparison with placebo under the same conditions shows what the drug adds. How Product Y compares with salbutamol is a question for a later trial.
+
+**Blinding.** Spirometry depends on the effort of the participant and on the instructions of the staff. The trial is therefore double-blind.
+
+**Endpoints.** The FEV1 is the usual measure of the effect of a bronchodilator, and an international standard describes how to measure it [@graham2019]. In trial 102 it was highest between 1 and 2 hours after the dose, so the primary endpoint is the change to 2 hours. The later measurements show how long the effect lasts within the treatment day. In a published trial of a daily treatment, patients who noticed a minimal improvement of their asthma had a mean rise of the FEV1 of `r study$facts$relevant_change` L [@santanello1999].
+
+**Population.** Adults with an FEV1 of at least 70% of the predicted value can do without a bronchodilator safely for the time of the measurements. A rise of the FEV1 after a bronchodilator that was documented before shows that an effect can be seen.
 
 # Details of the trial
 
-## Objectives, endpoints and estimands
+## Objectives, endpoints and estimands {#objectives}
+
+Table \@ref(tab:tbl-objectives) gives the objectives with their endpoints.
 
 ```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
 objectives_table()
 ```
 
-Table \@ref(tab:tbl-estimand) states precisely what is to be estimated for the primary objective.
+Table \@ref(tab:tbl-estimand) states precisely what is to be estimated for the primary objective. The secondary endpoint has the same attributes, with its time points in place of 2 hours.
 
 ```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
 estimand_table()
 ```
 
+The question is what a single dose does to the lung function when no other bronchodilator acts. Values after salbutamol would show the effect of salbutamol, and a dose that was not given has no effect to measure. Both intercurrent events therefore have the hypothetical strategy.
+
 ## Design
 
-`r study$design_text`. The trial is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The trial ends with the last visit of the last participant [or: other definition].
+`r study$design_text`. The trial is designed to show that Product Y is superior to placebo. Each participant receives Product Y in one period and placebo in the other. The two sequences are allocated in the ratio 1:1. Figure \@ref(fig:fig-schema) shows the course of the trial.
 
-```{r fig-schema, fig.cap="Design of the trial", fig.height=fig_height(fig_schema())}
+```{r fig-schema, fig.cap="Design of the trial"}
 fig_schema()
 ```
 
+The trial is conducted in `r study$centres` in a Member State of the European Union (EU). The planned duration for one participant is `r study$duration`. The whole trial is planned to last from `r study$planned_period`. It ends with the last visit of the last participant.
+
+After the trial participants go on with their usual treatment. The inhaler is not supplied after the trial, because its benefit is not yet established.
+
+Two members of a patient group commented on the visit plan and on the information for participants. At their request a light lunch and a quiet room for work or rest are provided on the treatment days.
+
 ## Study population
 
-[Number and source of the participants. How they are recruited.]
+`r study$sample_size$planned` adults with mild asthma are randomised. About 45 people have to be screened for this. They are recruited in the outpatient clinic of the centre, through referring physicians and by notices that the ethics committee has approved.
 
 ### Inclusion criteria
 
@@ -110,106 +170,206 @@ Participants must meet all of the following criteria:
 
 `r eligibility_list("inclusion")`
 
+In this trial a low dose of an inhaled corticosteroid is at most 400 micrograms of budesonide a day or an equivalent dose of another substance. The predicted value of the FEV1 comes from the equations of the Global Lung Function Initiative [@quanjer2012].
+
 ### Exclusion criteria
 
 Participants who meet any of the following criteria are not included:
 
 `r eligibility_list("exclusion")`
 
+An exacerbation is a worsening of the asthma that needs a systemic corticosteroid, an unplanned visit to a physician or a stay in hospital.
+
 ### Contraception and restrictions
 
-[Contraception for participants who can become pregnant or father a child, with the duration.] [Restrictions on food, alcohol, smoking and exercise.]
+Women who can become pregnant use an effective method of contraception from screening to the follow-up visit (\@ref(contraception)). A pregnancy test in urine is done at screening and before each dose. Men need no additional contraception, because very little of the substance reaches the blood after a single dose.
+
+On treatment days participants
+
+- take no short-acting bronchodilator for 6 hours before the dose, unless symptoms need it; the visit is then postponed;
+- take their inhaled corticosteroid only after the last measurement;
+- drink nothing with caffeine before the last measurement, and no alcohol from 8 hours before the first one;
+- do no hard exercise from 1 hour before the first measurement to the last one;
+- eat the same light meals on both treatment days, not within 1 hour before a measurement.
 
 ### Screening failures
 
-Participants who sign the consent form but are not randomised are screening failures. Demographic data, the reason and any serious adverse event are recorded. [They may be screened again once.]
+Participants who sign the consent form but are not randomised are screening failures. Demographic data, the reason and any serious adverse event are recorded. They may be screened once more under a new number if the reason has passed, for example an infection of the airways.
 
-## Trial procedures
+## Trial procedures {#procedures}
 
-[Describe each visit briefly, in the order of Table \@ref(tab:tbl-schedule).]
+The visits are described here in their order. Table \@ref(tab:tbl-schedule) shows which assessment is done at which visit.
 
-<!---BLOCK_LANDSCAPE_START--->
+**Screening (visit 1, 3 to 21 days before the first dose).** The investigator explains the trial and obtains written consent before any other procedure and before a medicine is withheld for the trial. The eligibility criteria are checked, and medical history and medication are recorded. Height, weight, vital signs, a physical examination, a blood sample and, if applicable, a pregnancy test follow. The participant practises the forced expiration and the use of the inhaler; the training inhaler contains no active substance. The FEV1 is measured at least 6 hours after the last use of a short-acting bronchodilator. If this is not possible on the same day, the measurement is done on another day of the screening period.
+
+**First treatment day (visit 2, day 1).** The eligibility criteria and the conditions for the dose (section \@ref(conditions)) are checked. If all of them are met, the participant is randomised, inhales the first dose and stays at the centre for 6 hours. Table \@ref(tab:tbl-day) gives the times.
+
+**Washout (7 to 14 days).** The participant takes the usual medicines and salbutamol as needed. The centre calls 1 to 3 days before the second treatment day, asks for symptoms and medicines, and reminds the participant of the restrictions.
+
+**Second treatment day (visit 3, day 8 to 15).** The conditions for the dose are checked again. The participant inhales the other treatment at the same time of day as in the first period (plus or minus 1 hour). The measurements are those of the first treatment day.
+
+**Follow-up (visit 4, 7 days after the last dose, plus or minus 2 days).** Adverse events and medication are recorded. A physical examination, vital signs and a blood sample follow.
+
+**Additional visits** are possible at any time, for example if the asthma becomes worse.
 
 ```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
-schedule_table("schedule.csv")
+schedule_table("schedule.csv", orientation = "portrait")
 ```
 
-<!---BLOCK_LANDSCAPE_STOP--->
+```{r day, tab.id="tbl-day", tab.cap="Course of a treatment day"}
+text_table(widths = c(1.5, 3, 2), "
+Time after the dose | What is done | Time limits
+About 1 hour before | Questions on symptoms, medicines and adverse events; pregnancy test, if applicable; vital signs | None
+10 to 30 minutes before | Spirometry: baseline of the period; decision on the dose | Before the dose
+0 (8 to 10 o'clock) | First puff; second puff after 30 to 60 seconds | Same time of day in both periods, plus or minus 1 hour
+0.5 hours | Spirometry | Plus or minus 10 minutes
+1 hour | Spirometry | Plus or minus 10 minutes
+2 hours | Vital signs, then spirometry (primary endpoint) | Plus or minus 10 minutes
+4 hours | Spirometry | Plus or minus 15 minutes
+6 hours | Vital signs, then spirometry; afterwards the inhaled corticosteroid | Plus or minus 15 minutes
+")
+```
+
+Adverse events are asked for at each of these times. The investigator sees the participant before the end of the day. Nobody goes home with an FEV1 below 65% of the predicted value or with symptoms that need treatment.
 
 ## Assessments
 
 ### Efficacy
 
-[Method, instrument, time and assessor of each efficacy variable. Training and calibration. For a questionnaire: version, language and scoring.]
+**FEV1.** The FEV1 is the volume that a person breathes out in the first second of a forced expiration after a full inspiration. It is measured as described by the American Thoracic Society and the European Respiratory Society [@graham2019]; \@ref(spirometry) gives the rules. At each time the participant makes at least three acceptable manoeuvres and at most eight, and the largest FEV1 of the acceptable ones is recorded. If no manoeuvre is acceptable, the value is missing.
 
-### Safety
+All measurements of a participant are made with the same spirometer. The staff who measure lung function have passed the training of the sponsor, which consists of a course of 3 hours and a test with 10 recorded curves. A second trained person of the centre checks the curves of every measurement within 3 working days without knowledge of the treatment.
 
-Adverse events are recorded as described in section \@ref(ae). Physical examination, vital signs [and electrocardiogram] are done [method, position, resting time]. The laboratory tests are listed in the appendix. The investigator judges each value outside the reference range as clinically significant or not.
+### Safety {#safety-assessments}
+
+Adverse events are recorded as described in section \@ref(ae).
+
+- **Vital signs:** systolic and diastolic blood pressure and heart rate, measured in a sitting position after 5 minutes of rest and before the spirometry, because a forced expiration can change them.
+- **Physical examination:** lungs, heart, nose and throat, skin and abdomen.
+- **Laboratory tests:** the tests of \@ref(laboratory), done by a central laboratory. The results of screening have to be known before the first dose.
+
+The investigator judges each value outside the reference range as clinically significant or not, and signs and dates the report. A clinically significant value is repeated and followed until it is normal or its cause is known.
 
 # Investigational products
 
-## Description and dose
+## Description and dose {#dose}
+
+Table \@ref(tab:tbl-arms) gives the two treatments.
 
 ```{r arms, tab.id="tbl-arms", tab.cap="Investigational products"}
 arms_table()
 ```
 
-[Manufacturer, composition, appearance.] [Instructions for use.] [Rules for changing the dose or interrupting treatment.]
+Example Pharma makes both products according to Good Manufacturing Practice (GMP). Product Y is a pressurised metered-dose inhaler that delivers 50 micrograms of the active substance per puff, dissolved in the propellant with small amounts of ethanol and citric acid. Placebo is the same inhaler with the propellant and the other excipients only. Both look and taste the same.
+
+**Use.** The dose is 2 puffs, that is 100 micrograms of Product Y, once in the period. The staff shake the inhaler and release 2 puffs into the air before the first use. The participant breathes out, breathes in slowly and deeply while pressing the inhaler once, and holds the breath for 10 seconds. The second puff follows after 30 to 60 seconds. The staff watch both puffs and record their number and the time of the first one, from which all measurements are timed.
+
+The dose is not changed. A dose that was not inhaled completely is not repeated.
+
+### Conditions for the dose {#conditions}
+
+Before each dose the investigator checks that
+
+- no short-acting bronchodilator was taken within 6 hours;
+- no exacerbation of asthma and no infection of the airways has occurred since the last visit;
+- the FEV1 is at least 65% of the predicted value;
+- the pregnancy test is negative, if applicable;
+- before the second dose: the baseline FEV1 differs from that of the first period by no more than `r study$facts$baseline_limit`% of the larger value.
+
+If a condition is not met, the visit is postponed. The first dose is given at most 21 days after screening began, the second at most 14 days after the first. If the conditions are not met until then, the dose is not given.
 
 ## Packaging, labelling and storage
 
-The product is packed and labelled by [organisation] according to [Annex VI of Regulation (EU) No 536/2014].
-It is stored at [temperature] in a locked place with access for authorised staff only. The temperature is recorded [daily].
+Each participant is given two inhalers, one for each period, in one box. Example Pharma packs and labels them according to Annex VI of Regulation (EU) No 536/2014. The label carries the numbers of the participant and the period and does not tell the treatment.
+
+The centre stores the inhalers at 15 °C to 25 °C in a locked room with access for authorised staff only. They must not freeze. The temperature is recorded every working day with the lowest and highest value since the last reading. If it was outside the range, the inhalers are set aside until the sponsor has decided.
 
 ## Accountability
 
-The investigator keeps records of all products received, dispensed, returned and destroyed. [Unused products are returned or destroyed after written release by the sponsor.]
+The inhalers stay at the centre. The investigator keeps records of all inhalers received, used, returned and destroyed. A second person confirms the number of the inhaler before each dose. Used and unused inhalers are destroyed at the centre after written release by the sponsor.
 
 ## Randomisation {#randomisation}
 
-Participants who meet all criteria are randomised in the ratio [1:1] to the treatment sequences.
-The list is generated by [person or group] with [program]. [How the allocation is concealed until the participant is enrolled.] [Who enrols and who assigns participants.] The block sizes are kept in a separate document.
+Participants who meet all criteria are randomised in the ratio 1:1 to the treatment sequences in blocks of random size. The list is generated by a statistician of Example Statistics who has no other task in the trial, with R, version 4.6.1, and the package blockrand, version 1.5.
 
-## Blinding and disclosure of the treatment
+The list is stored in the system of the electronic case report form (eCRF) and can be seen only by the statistician who made it, by the administrator of the system and by the person at Example Pharma who labels the inhalers. The investigator enrols a participant by confirming the eligibility criteria in the eCRF on the first treatment day. Only then does the system give the next randomisation number, and the participant receives the two inhalers with this number. The block sizes are kept in a separate document, which the centre does not receive.
 
-[Who is blinded: participants, investigators, assessors, analysts.] [How the products are made to look, smell and taste alike.] The code of one participant may be opened in an emergency if the treatment has to be known for medical care. The investigator documents the time and the reason and informs the sponsor [within 24 hours], without giving the treatment.
+## Blinding and disclosure of the treatment {#blinding}
+
+Participants, investigators, the staff who measure lung function, monitors, data managers and the trial statistician are blinded. The inhalers of Product Y and placebo look and taste the same. Tremor or a faster heart rate can give a hint of the treatment. Therefore the person who measures lung function does not ask for adverse events and does not measure the vital signs of the same participant.
+
+The investigator may open the code of one participant in the eCRF at any time of the day if the treatment has to be known for medical care. If possible, the medical monitor is called first. The investigator documents the time and the reason and informs the sponsor within 24 hours, without giving the treatment. A participant whose code was opened receives no further dose and comes to the follow-up visit. The centre tests the access before its first participant is randomised.
+
+Drug safety opens the code of a participant if a suspected unexpected serious adverse reaction has to be reported to the authorities. The trial team stays blinded. All codes are opened after the database lock.
 
 ## Compliance
 
-[How compliance is measured and from which value it is regarded as sufficient.]
+The doses are inhaled under supervision. Compliance is the number of puffs inhaled divided by the two planned for the period, in percent. Fewer than two puffs in a period are an important protocol deviation.
 
 # Concomitant medication
 
-All medication taken from [30 days] before screening to the end of the trial is recorded with substance, dose, reason and dates.
+All medication taken from 30 days before screening to the last visit is recorded with substance, dose, reason and dates. For salbutamol and other short-acting bronchodilators the last use before each treatment day is recorded with its time.
 
 ## Permitted medication
 
-[Substances that may be continued, with a stable dose since ...]
+Participants can use
 
-## Prohibited medication
+- their inhaled corticosteroid in an unchanged dose; on treatment days it is taken after the last measurement;
+- salbutamol or another short-acting bronchodilator as needed, but not from 6 hours before a dose to the last measurement of the day, except as rescue medication;
+- antihistamines and nasal corticosteroids for rhinitis in an unchanged dose;
+- contraceptives and all medication for other diseases that is not named in section \@ref(prohibited).
 
-[Substances that affect the endpoints or are unsafe with the product, with the time before the first dose for which they are stopped.]
+## Prohibited medication {#prohibited}
 
-## Rescue medication
+The treatments of Table \@ref(tab:tbl-prohibited) are not allowed from the stated time before the first treatment day to the 6-hour measurement of the second one. No participant stops a medicine for this trial that he or she needs; a person who depends on one of them is not included.
 
-[Substance, dose, when it may be used, and whether assessments continue afterwards.]
+```{r prohibited, tab.id="tbl-prohibited", tab.cap="Treatments that are not allowed"}
+text_table(widths = c(4.7, 1.8), "
+Treatment | Before the first treatment day
+Long-acting bronchodilators, alone or together with an inhaled corticosteroid | 2 weeks
+Theophylline and leukotriene receptor antagonists | 2 weeks
+Systemic corticosteroids | 6 weeks
+Monoclonal antibodies for asthma | 16 weeks
+Beta-blockers, also as eye drops | 2 weeks
+Monoamine oxidase inhibitors and tricyclic antidepressants, which can increase the effects of beta-2 agonists on the heart | 2 weeks
+Other investigational products | 4 weeks
+")
+```
+
+A participant who needs such a treatment receives it, and this is recorded. If the second dose has not been given yet, the investigator decides with the medical monitor whether it can still be given in time.
+
+## Rescue medication {#rescue}
+
+If symptoms need treatment on a treatment day, the investigator gives `r study$facts$rescue` as rescue bronchodilator, 2 to 4 puffs, and repeats this after 20 minutes if necessary. The time of the first puff and the number of puffs are recorded. The FEV1 is measured before the first puff if the condition of the participant allows it.
+
+All later measurements of the day go on as planned. The primary analysis does not use the values after a rescue bronchodilator, but they are needed for a supplementary analysis. A rescue bronchodilator in the first period does not exclude the participant from the second dose.
 
 # Completion, discontinuation and withdrawal {#withdrawal}
 
-A participant completes the trial with the last planned visit. Two situations are kept apart:
+A participant completes the trial with both treatment days and the follow-up visit. Two situations are kept apart:
 
-- **Discontinuation of treatment.** The participant stops the product but stays in the trial, and the visits continue as planned.
-- **Withdrawal from the trial.** The participant withdraws consent or cannot be followed. A final examination is offered.
+- **Second dose not given.** The participant stays in the trial and comes to the follow-up visit 7 days after the first dose (plus or minus 2 days).
+- **Withdrawal from the trial.** The participant withdraws consent or can no longer be followed. A final examination with the assessments of the follow-up visit is offered.
 
-Treatment is discontinued if [the participant wishes so; an adverse event makes it necessary; the participant becomes pregnant; other reasons]. The reason and the date are recorded. Participants who withdraw are [not replaced].
+The second dose is not given if
 
-The sponsor may stop the trial or close a centre for [reasons]. The investigators, the ethics committees and the authorities are informed at once.
+- the participant wishes so;
+- an adverse event makes it necessary;
+- the conditions for the dose are not met within 14 days after the first dose, for example because of an exacerbation of asthma or an infection of the airways;
+- the participant becomes pregnant;
+- the code of the participant was opened.
+
+Date and main reason are recorded: adverse event, decision of the participant, pregnancy, loss to follow-up, withdrawal of consent or other.
+
+A participant counts as lost to follow-up after two telephone calls and one letter without an answer. Participants who withdraw are not replaced, because the sample size allows for them.
+
+The sponsor may stop the trial if new data change the balance of benefits and risks, if too few participants are recruited, or if the centre does not follow the protocol. If a participant has a serious adverse reaction, no further dose is given to anyone until the data have been reviewed. The investigators, the ethics committee and the authorities are informed at once.
 
 # Adverse events {#ae}
 
 ## Definitions
 
-An **adverse event** (AE) is any untoward medical occurrence in a participant who has received an investigational product. It does not need to have a causal relationship with the treatment. Abnormal laboratory values are adverse events if they are clinically significant.
+An **adverse event** (AE) is any untoward medical occurrence in a participant who takes part in the trial. It does not need to have a causal relationship with the treatment. Abnormal laboratory values are adverse events if they are clinically significant and are not explained by another adverse event.
 
 An **adverse drug reaction** is an adverse event for which a causal relationship with the product is at least a reasonable possibility.
 
@@ -221,11 +381,13 @@ A **serious adverse event** (SAE) is an adverse event that, at any dose,
 - results in persistent or significant disability or incapacity, or
 - is a congenital anomaly or birth defect.
 
-Other important medical events may be judged serious if they put the participant at risk or need treatment to prevent one of these outcomes.
+Other important medical events may be judged serious if they put the participant at risk or need treatment to prevent one of these outcomes. A stay in hospital that was planned before the trial for a condition that has not become worse is not an SAE.
 
-A **suspected unexpected serious adverse reaction** (SUSAR) is a serious adverse reaction whose nature, severity or outcome does not agree with the reference safety information in [section of the investigator's brochure].
+A **suspected unexpected serious adverse reaction** (SUSAR) is a serious adverse reaction whose nature, severity or outcome does not agree with the reference safety information in the investigator's brochure. This information names mild and moderate tremor, palpitations, a faster heart rate and a fall of potassium only. Every serious adverse reaction is therefore unexpected.
 
-[Adverse events of special interest for this product, with their definitions, or: none.]
+**Symptoms of asthma.** The usual symptoms between the visits, which the participant treats with salbutamol as before, are not adverse events. An exacerbation is an adverse event, and so are symptoms on a treatment day that need a rescue bronchodilator. A fall of the FEV1 without symptoms is not an adverse event.
+
+There are no events of special interest.
 
 ## Severity and causality
 
@@ -235,52 +397,76 @@ The investigator grades the severity as
 - **moderate**: daily activities are affected;
 - **severe**: daily activities are not possible.
 
-[Or: grades of the Common Terminology Criteria for Adverse Events (CTCAE), version ...]
-
-The causal relationship with the product is judged as **related**, if there is a reasonable possibility that the product caused the event, or **not related**. Time course, known effects of the product, other causes and the course after stopping are considered.
+The causal relationship with the product is judged as **related**, if there is a reasonable possibility that the product caused the event, or **not related**. Time course, known effects of the product, other causes and the course after the dose are considered. The investigator judges without knowledge of the treatment, as if the participant had received Product Y.
 
 ## Recording
 
-Adverse events are recorded from [the signature of the consent form] to [the last visit]. At each visit the participant is asked an open question such as "How have you been since the last visit?". Diagnosis, onset, end, severity, causality, seriousness, action taken and outcome are recorded. Events that continue at the last visit are followed until they are resolved or stable [for at most 30 days].
+Adverse events are recorded from the signature of the consent form to the follow-up visit. At each visit, and at each measurement of a treatment day, the participant is asked an open question such as "How have you been since the last visit?". Diagnosis, onset, end, severity, causality, seriousness, action taken and outcome are recorded. For events on a treatment day the time of onset and end is recorded as well.
 
-## Reporting of serious adverse events
+An SAE is followed to its end, also after the follow-up visit. Related events that continue at the last visit are followed until they are resolved or stable, for at most 30 days.
 
-The investigator reports every SAE to [contact of the sponsor] within 24 hours of becoming aware of it, and sends further information as soon as it is available. SAEs that the investigator learns of after the end of the trial and regards as related are reported as well.
+## Reporting of serious adverse events {#sae}
 
-The sponsor reports SUSARs to EudraVigilance: fatal or life-threatening ones within 7 days, all others within 15 days of first knowledge. Investigators [and ethics committees] are informed as the law requires. A safety report is sent once a year.
+The investigator reports every SAE to Drug safety of Example Pharma within 24 hours of becoming aware of it, on the form in the eCRF or, if it is not available, by e-mail. Further information follows as soon as it is available. SAEs that the investigator learns of after the end of the trial and regards as related are reported as well.
+
+The sponsor reports SUSARs to EudraVigilance: fatal or life-threatening ones within 7 days, all others within 15 days of first knowledge. The investigators are informed of each of them. A safety report is submitted once a year through the Clinical Trials Information System of the EU. If participants have to be protected at once, sponsor and investigators take the necessary measures without waiting for an approval, and the sponsor informs the authorities within 7 days.
 
 ## Pregnancy
 
-A pregnancy [of a participant or of a participant's partner] is reported to the sponsor within 24 hours. Treatment is stopped, and the pregnancy is followed to its outcome.
+A pregnancy of a participant is reported to Drug safety within 24 hours. No further dose is given, and the pregnancy is followed to its outcome and the health of the child to 3 months after birth.
 
 # Data management
 
-Data are entered at the centre into an electronic case report form (eCRF) with [system and version]. Entries are checked by automatic rules and by the data manager; questions are answered by the centre in the system, and each change is recorded with time, person and reason. [Data that come from other sources: laboratory, diaries, devices.]
+Data are entered at the centre into the eCRF of Example Data within 5 working days after a visit. Entries are checked by automatic rules and by the data manager; questions are answered by the centre in the system, and each change is recorded with time, person and reason. Two kinds of data reach the database in another way:
+
+- the values and curves of the spirometer with their time stamps, every night;
+- the results of the central laboratory, every week.
+
+The data manager compares these data with the eCRF each month. All systems are validated, and access is personal.
 
 Participants are identified by a number. The list that links numbers and names stays at the centre.
 
 Medical history and adverse events are coded with the Medical Dictionary for Regulatory Activities (MedDRA), medication with the WHO Drug Dictionary; the versions are given in the data management plan (DMP).
 
-The database is locked after all questions are answered, coding is complete, serious adverse events agree with the safety database, and deviations have been classified.
-The treatment codes are opened after the lock.
+The database is locked after all questions are answered, coding is complete, serious adverse events agree with the safety database, and deviations and analysis sets have been decided in a blinded review of the data. The treatment codes are opened after the lock.
 
-# Quality control and monitoring
+# Quality control and monitoring {#quality}
 
-The trial is monitored by [organisation]. Monitoring is based on the risks of the trial and is described in the monitoring plan. Monitors compare entries with source documents [for all primary endpoints, consent forms and serious adverse events, and for a sample of the other data]. The investigator gives monitors, auditors and authorities access to the source documents.
+The trial is monitored by Example Monitoring. Monitoring is based on the risks of the trial (ICH E6(R3)) and is described in the monitoring plan. Table \@ref(tab:tbl-quality) names the factors that decide on the quality of the results, how they are watched and when action is taken.
 
-A deviation from the protocol is recorded with its reason. A deviation is allowed without prior approval only to remove an immediate hazard to a participant. Serious breaches are reported as the law requires.
+```{r quality, tab.id="tbl-quality", tab.cap="Factors that are critical to quality"}
+text_table(widths = c(1.5, 3.1, 1.9), "
+Factor | How it is watched | Action if
+Consent | All consent forms are checked at the centre | a form is missing or was signed late
+Eligibility | Diagnosis, response to a bronchodilator, FEV1 and medication of all participants are compared with the source documents | a participant was included by mistake
+FEV1 | Training and test before the first participant; check of all curves by a second person, blinded; monthly list of measurements without an acceptable manoeuvre | more than 5% of the measurements are not acceptable
+Conditions for the dose | Last use of a bronchodilator and both baselines are compared with the limits before the second dose and by the monitor | a dose was given although a condition was not met
+Time of the measurements | Time stamps of the spirometer are compared with the time of the dose each month | more than 5% of the values are outside the limits
+Missing values at 2 hours | Monthly list of missing values, doses not given and rescue bronchodilators, blinded | more than 10% of the values are missing
+Order of the treatments and blinding | Numbers of the inhalers of all participants; log of all codes opened | a wrong inhaler was used, or a code was opened without a medical reason
+Safety | All SAEs are compared with the source documents | an SAE was reported later than 24 hours
+")
+```
 
-[Composition, tasks and charter of the data monitoring committee, or the reason why there is none.]
+The centre is visited before its first participant, after its first two participants, then about every 8 weeks, and at the end. Visits become more frequent if the monthly data show a problem. Consent, eligibility, the FEV1 before the dose and at 2 hours, and SAEs are compared with the source documents for all participants, all other data in a sample of 20%. The investigator gives monitors, auditors and authorities access to the source documents.
+
+A deviation from the protocol is recorded with its reason. A deviation is allowed without prior approval only to remove an immediate hazard to a participant. The sponsor reports a serious breach of the protocol or of the Regulation to the authorities within 7 days of becoming aware of it.
+
+The medical monitor reviews the blinded safety data once a month. There is no data monitoring committee: each participant receives two single doses under supervision, the asthma is mild, and no interim analysis is planned.
 
 # Statistics
 
-A statistical analysis plan (SAP) with the details of the analyses is finalised before the database lock.
+A statistical analysis plan (SAP) with the details of the analyses is finalised before the first participant is included and may be amended until the database lock.
 
 ## Sample size
 
 `r sample_size_text()`
 
+A difference of `r study$sample_size$delta` L between two single doses was regarded as large enough to justify the further development of the inhaler. It is smaller than the `r study$facts$relevant_change` L named in the background [@santanello1999]. That value describes the change of patients under a daily treatment, not the difference between two treatments after a single dose.
+
 ## Analysis sets
+
+Table \@ref(tab:tbl-sets) defines the analysis sets.
 
 ```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
 analysis_sets_table()
@@ -290,68 +476,128 @@ analysis_sets_table()
 
 `r study$statistics`
 
-The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level. Intercurrent events are handled as stated in Table \@ref(tab:tbl-estimand). The primary analysis assumes that missing values are missing at random; sensitivity analyses examine other assumptions.
+The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level. Both baselines are in the model, because the comparison can be biased with the baseline of the period alone [@kenward2010]. Intercurrent events are handled as stated in Table \@ref(tab:tbl-estimand): values after a rescue bronchodilator are set to missing, and a participant without a second dose contributes the first period. The primary analysis assumes that values are missing at random given the variables of the model.
+
+There is no preliminary test for carry-over. An analysis that changes to the first period alone after such a test does not keep its error rate [@freeman1989].
+
+Three sensitivity analyses examine other assumptions: the primary model only with the participants who have a value at 2 hours in both periods, the primary model without the two baselines, and a tipping point analysis with multiple imputation, in which the imputed values after Product Y are made worse step by step. Two supplementary analyses use the per-protocol set, and the treatment policy strategy for the rescue bronchodilator. No subgroup is analysed, because `r study$sample_size$planned` participants are too few.
 
 ## Secondary analyses
 
-[Effect measure and method for each secondary endpoint, and which of the tests are confirmatory, with the procedure for multiplicity.] [Subgroups.]
+The change in the FEV1 at 0.5, 1, 4 and 6 hours is analysed with the primary model, separately for each time. The trial has one primary comparison. All other p-values are descriptive, and no adjustment for multiplicity is made.
 
 ## Safety
 
-Adverse events are summarised by treatment with the number and percentage of participants and the number of events. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done.
+An adverse event is assigned to the treatment received last before its onset; an event that begins in the washout belongs to the treatment of the first period. Adverse events are summarised by treatment with the number and percentage of the participants who received it and the number of events. Vital signs are summarised by treatment with the change from the baseline of the period, laboratory values by sequence with the change from screening. No tests are done.
 
 ## Interim analysis
 
-[None is planned.] [Or: purpose, time, who sees the results, and stopping rules.]
+None is planned.
 
 # Ethics and regulatory aspects
 
 ## Applicable rules
 
-The trial is conducted in accordance with this protocol, the Declaration of Helsinki, ICH E6(R3) Good Clinical Practice (GCP), Regulation (EU) No 536/2014 and national law [other regions].
+The trial is conducted in accordance with this protocol, the Declaration of Helsinki, ICH E6(R3) Good Clinical Practice (GCP), Regulation (EU) No 536/2014 and the national law.
 
 ## Approval and amendments
 
-The trial starts after the approval of the competent authorities and the ethics committees. Substantial changes to the protocol need their approval before they are applied, except where an immediate hazard has to be removed. All changes are listed in the version history.
+The trial starts after its approval by the Member State, which includes the opinion of the ethics committee. Substantial changes to the protocol need the same approval before they are applied, except where an immediate hazard has to be removed. All changes are listed in the version history.
 
 ## Informed consent
 
-The investigator explains the trial to each participant in plain language, orally and in writing, and gives time for questions and for a decision. Consent is given in writing before any trial procedure. Participants can withdraw at any time without giving a reason and without disadvantage. [Participants who cannot consent themselves.] [Separate consent for stored samples.]
+The investigator explains the trial to each participant in plain language, orally and in writing, and gives at least 24 hours for questions and for a decision. Consent is given in writing before any trial procedure. Participants can withdraw at any time without giving a reason and without disadvantage. Only adults who can consent for themselves are included. No samples are stored for later research. If new information could influence the decision to take part, participants are informed and asked again.
 
 ## Data protection
 
-Personal data are processed according to Regulation (EU) 2016/679 (GDPR). Participants are told which data are collected, who receives them and what their rights are. [Transfer outside the European Economic Area.] [Procedure after a data breach.]
+Personal data are processed according to Regulation (EU) 2016/679, the General Data Protection Regulation (GDPR). Participants are told which data are collected, who receives them and what their rights are. The sponsor receives data under the participant number only and does not send them to countries outside the European Economic Area. A data breach is reported to the supervisory authority within 72 hours, and the participants concerned are informed if it is a high risk for them.
 
 ## Insurance and compensation
 
-[Insurer, policy number and scope.] [Compensation for time and travel.]
+Example Pharma has taken out an insurance that covers damage to the health of participants caused by the trial. Insurer, policy number and conditions are part of the information for participants. Participants are paid their travel expenses, 120 euros for each treatment day and 40 euros for each other visit. They do not pay for study treatment, rescue medication or examinations.
+
+## Funding and conflicts of interest
+
+Example Pharma pays for the trial. The centre is paid for each visit, whatever the result. All investigators and the trial statistician declare their financial interests before the trial starts; the declarations are kept in the trial master file.
 
 ## Registration, publication and data sharing
 
-The trial is registered in [registry] before the first participant is included. The results are published in the registry within [12 months] of the end of the trial and submitted to a journal whatever they are. [Authorship.] [Where the protocol, the SAP and the data can be accessed.]
+The trial is registered in the two registries named on the cover page before the first participant is included. A summary of the results, and one in plain language, are published in the EU registry within 12 months of the end of the trial.
+
+The results are submitted to a journal whatever they are, in a report that follows CONSORT 2025 and the items that its extension adds for cross-over trials [@dwan2019]. Authorship follows the recommendations of the International Committee of Medical Journal Editors. The investigators can see all data of the trial after the database lock, and the sponsor cannot forbid a publication.
+
+Protocol and SAP are published with the results. Data without names can be requested from the sponsor for scientific purposes from 6 months after the publication.
 
 ## Records
 
-The trial master file and the investigator site file are kept for at least [25 years] after the end of the trial.
+The trial master file and the investigator site file are kept for at least 25 years after the end of the trial.
 
 # References {.unnumbered}
 
 ::: {#refs}
 :::
 
-# Laboratory tests {.appendix}
+# Laboratory tests {#laboratory .appendix}
 
-```{r laboratory, tab.id="tbl-laboratory", tab.cap="Laboratory tests"}
+The central laboratory does the tests of Table \@ref(tab:tbl-laboratory) at screening and at the follow-up visit, each time from one blood sample of about 10 mL. The values at screening are the baseline values. The centre does the pregnancy test itself.
+
+```{r laboratory-tests, tab.id="tbl-laboratory", tab.cap="Laboratory tests"}
 text_table(widths = c(1.5, 5), "
 Group | Tests
-Haematology | Haemoglobin, haematocrit, erythrocytes, leucocytes with differential count, platelets
-Chemistry | Sodium, potassium, creatinine, urea, bilirubin, ALT, AST, GGT, alkaline phosphatase, albumin, glucose
-Urinalysis | pH, protein, glucose, blood, leucocytes, nitrite
-Pregnancy | [Test in serum or urine]
-Other | [Tests]
+Haematology | Haemoglobin, leucocytes, neutrophils, eosinophils, platelets
+Metabolism | Potassium, glucose
+Kidney | Creatinine
+Liver | Alanine aminotransferase, aspartate aminotransferase, alkaline phosphatase, total bilirubin
+Pregnancy | Human chorionic gonadotrophin in urine: screening and before each dose
 ")
 ```
 
-# Scales and questionnaires {.appendix}
+The panel is short because each participant receives one dose of Product Y. Potassium and glucose are not measured in the hours after the dose, because they did not change after 100 micrograms in trial 101. If a value is clinically significant, the test is repeated and other tests are added as the investigator thinks necessary.
 
-[Copy of each instrument, with the permission to use it.]
+# Spirometry {#spirometry .appendix}
+
+The rules of this appendix are those of the American Thoracic Society and the European Respiratory Society [@graham2019], as far as the FEV1 of adults is concerned.
+
+**The device.** The spirometer is checked every morning with a 3-litre syringe, with at least three strokes at different speeds. Each volume has to lie within 3% of the volume of the syringe. If it does not, the device is not used until the cause has been found. Temperature and air pressure are entered, so that the volumes refer to the conditions in the body.
+
+**The participant** sits upright and wears a nose clip. Position, chair and time of day are the same on both treatment days.
+
+**The manoeuvre** has four steps:
+
+1. Breathe in quickly until the lungs are completely full.
+2. Without a pause of more than 2 seconds, blow out as hard and as fast as possible.
+3. Go on until no more air comes.
+4. Breathe in again as deeply as possible.
+
+The staff show the manoeuvre, encourage the participant loudly during it and watch the curves on the screen. Between two manoeuvres the participant rests until he or she feels ready.
+
+**Acceptable manoeuvres.** Table \@ref(tab:tbl-acceptable) gives the criteria for the FEV1.
+
+```{r acceptable, tab.id="tbl-acceptable", tab.cap="Criteria for an acceptable FEV1"}
+text_table(widths = c(1.7, 4.8), "
+Part of the manoeuvre | Criterion
+Start | The volume breathed out before the start of the forced expiration (back-extrapolated volume) is at most 5% of the forced vital capacity or 0.100 L, whichever is greater
+First second | No cough and no closure of the glottis
+Mouthpiece and device | No leak, no obstruction, correct zero of the flow
+")
+```
+
+**Number and end of the series.** The participant makes at least three acceptable manoeuvres. If the two largest FEV1 differ by more than 0.150 L, further manoeuvres follow, up to eight in all. If they still differ by more after eight, the largest acceptable FEV1 is used and the difference is recorded. The series ends early if the FEV1 of an acceptable manoeuvre falls below 80% of the first one, or if the participant feels unwell.
+
+**The value** is the largest FEV1 of all acceptable manoeuvres of the series, in L with two decimals. The predicted value follows from age, height, sex and ethnic group [@quanjer2012].
+
+**Check of the curves.** All curves are stored. The second person judges each of them by the criteria of Table \@ref(tab:tbl-acceptable) and sees neither the treatment nor the values of the other period. If the two judgements differ, a physician of the centre with experience in lung function decides.
+
+# Contraception {#contraception .appendix}
+
+A woman can become pregnant from her first menstruation until she is postmenopausal, unless she is permanently sterile. She is postmenopausal after 12 months without menstruation for which there is no other medical reason. She is permanently sterile after removal of the uterus, of both ovaries or of both fallopian tubes.
+
+The following methods count as effective in this trial:
+
+- hormonal contraception that prevents ovulation, taken by mouth, by injection, as an implant, as a ring or as a patch;
+- an intrauterine device or an intrauterine system that releases a hormone;
+- closure of both fallopian tubes;
+- a partner who had a vasectomy with confirmed success, if he is the only partner;
+- sexual abstinence, if this is the usual way of life of the participant.
+
+A condom alone, withdrawal and the calendar method are not sufficient. The method is discussed at screening and is recorded at every visit. It is used until the follow-up visit, at least 5 days after the last dose. By then more than 20 half-lives of the substance have passed.
