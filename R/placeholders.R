@@ -191,6 +191,9 @@ quoted <- function(x, line) {
 #' report. The guidance to the writer is left out, and so are citations, footnotes,
 #' reference numbers such as `[12]` and intervals such as `[1.2, 3.4]`.
 #'
+#' Brackets inside brackets are not looked into, so write a citation behind the
+#' placeholder: `[Method.] [@key]`, not `[Method [@key].]`.
+#'
 #' @param file An R Markdown file, or a folder made by [create_trial()] for all
 #'   documents in it.
 #' @param study The study to use. Default: the `study.yml` in the same folder.

@@ -23,6 +23,10 @@ prints. A plan, for example, needs neither the contacts nor the version of the
 report. The guidance to the writer is left out, and so are citations, footnotes,
 reference numbers such as \verb{[12]} and intervals such as \verb{[1.2, 3.4]}.
 }
+\details{
+Brackets inside brackets are not looked into, so write a citation behind the
+placeholder: \verb{[Method.] [@key]}, not \verb{[Method [@key].]}.
+}
 \examples{
 old <- setwd(tempdir())
 create_trial("placeholders")
