@@ -7,18 +7,23 @@
 fig_height(plot)
 }
 \arguments{
-\item{plot}{Figure made by \code{\link[=fig_schema]{fig_schema()}}, \code{\link[=fig_flow]{fig_flow()}}, \code{\link[=fig_forest]{fig_forest()}},
-\code{\link[=fig_survival]{fig_survival()}}, \code{\link[=fig_waterfall]{fig_waterfall()}} or \code{\link[=fig_swimmer]{fig_swimmer()}}.}
+\item{plot}{Figure made by a \code{fig_} function of this package, for example \code{\link[=fig_flow]{fig_flow()}},
+\code{\link[=fig_forest]{fig_forest()}} or \code{\link[=fig_survival]{fig_survival()}}.}
 }
 \value{
-Height in inches for a figure 6.4 inches wide, at most 8.2.
+Height in inches, at most 8.2, which fills a page, or 5.4 for a chunk that is wider
+than 7 inches, which fills a landscape page.
 }
 \description{
-The design, the participant flow, the forest plot and the figures of tumour
-response and survival grow with the number of arms, periods, rows and
-participants. \code{fig_height()} gives their height for the chunk
-option \code{fig.height}, so that the text stays inside the boxes and rows do not
-run into each other.
+The figures of this package grow with their content: the number of arms, periods, rows
+and participants, and the lines of their notes and legends. \code{fig_height()} gives their
+height for the chunk option \code{fig.height}, so that text stays inside the boxes and rows
+do not run into each other. In a document of a trial it is used without being asked for;
+see \code{\link[=trial_setup]{trial_setup()}}.
+}
+\details{
+The height is made for the width of the chunk (\code{fig.width}, 6.4 inches in the templates)
+and for the font of the document as far as this computer has it.
 }
 \examples{
 read_study(example_study("crossover"))

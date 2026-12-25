@@ -20,7 +20,7 @@ fig_individual(
 }
 \arguments{
 \item{data}{Data frame with one row per participant and time point, or \code{NULL}
-for the layout.}
+for the shell.}
 
 \item{value, time, arm}{Names of the columns with the value, the time point and
 the treatment. A numeric \code{time} gives a continuous axis; a factor or
@@ -35,12 +35,12 @@ character gives one step per level.}
 
 \item{xlab, ylab}{Axis titles.}
 
-\item{shell_times}{Time points drawn in the layout.}
+\item{shell_times}{Time points drawn in the shell.}
 
 \item{study}{The study to use.}
 }
 \value{
-A ggplot.
+A ggplot. \code{\link[=fig_height]{fig_height()}} gives the height that suits it.
 }
 \description{
 One thin line per participant, one panel per arm. With \code{log = TRUE} the

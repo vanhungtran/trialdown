@@ -4,18 +4,46 @@
 \alias{theme_trial}
 \title{ggplot2 theme for trial documents}
 \usage{
-theme_trial(base_size = 10)
+theme_trial(base_size = 10, base_family = figure_font())
 }
 \arguments{
-\item{base_size}{Text size in points.}
+\item{base_size}{Text size in points. Axes, legend and labels have 0.9 of it, notes 0.8.}
+
+\item{base_family}{Font; the default is the font of the document, if it is installed.}
 }
 \value{
 A ggplot2 theme.
 }
 \description{
-White ground, thin horizontal grid lines, legend above the plot.
+White ground, thin horizontal grid lines, legend above the plot, notes below it.
+The text has the font of the document (\verb{font:} in \code{study.yml}, Calibri if nothing
+is set). A computer without this font takes its standard font.
 }
+\section{Change the look of a figure}{
+
+Every \code{fig_} function returns a ggplot. Add to it what should be different:
+\code{+ labs()} for titles, axis titles and the note (\code{caption}), \code{+ theme()} for text,
+lines and legend, \code{+ scale_colour_manual()} and the other scales for colours and axes.
+ggplot2 then says that a scale is replaced, which is what you want. Another font for
+all figures goes into \verb{font:} in \code{study.yml}; only text and labels inside the plots
+take the font set with \code{ggplot2::update_geom_defaults("text", list(family = "Arial"))},
+and the theme follows it. To change all figures of a document, write a function that
+adds your changes and call it around each figure.
+
+Notes, labels and legends are broken into lines for the font and for the width of the
+chunk (\code{fig.width}, 6.4 inches in the templates). After a change to a larger text give
+the chunk a \code{fig.height} of its own.
+}
+
 \examples{
 library(ggplot2)
 ggplot(mtcars, aes(wt, mpg)) + geom_point() + theme_trial()
+
+# Change a figure of the package
+read_study(example_study())
+fig_profile() +
+  labs(y = "Mean change in the EASI") +
+  scale_colour_manual(values = c("black", "grey50")) +
+  scale_fill_manual(values = c("black", "grey50")) +
+  theme(legend.position = "bottom", panel.grid.major.y = element_blank())
 }

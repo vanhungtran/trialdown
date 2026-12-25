@@ -41,7 +41,8 @@ test_that("the forest plot prints what it draws", {
   study <- read_study(example_study())
   est <- data.frame(label = c("A", "B"), estimate = c(-4.125, 1), lower = c(-6, -1), upper = c(-2, 3))
   p <- fig_forest(est)
-  expect_true(all(c("-4.13 (-6.00 to -2.00)", "1.00 (-1.00 to 3.00)") %in% labels_of(p)))
+  # With a true minus, as in the tables
+  expect_true(all(c("\u22124.13 (\u22126.00 to \u22122.00)", "1.00 (\u22121.00 to 3.00)") %in% labels_of(p)))
   expect_equal(levels(p$data$row), c("B", "A"))
   draws(fig_forest(transform(est, estimate = exp(estimate), lower = exp(lower), upper = exp(upper)), ratio = TRUE,
                    margin = 1.5, favours = c("Favours test", "Favours control")))
@@ -104,35 +105,52 @@ test_that("several comparisons get a panel each", {
   expect_gt(fig_height(p), fig_height(fig_forest(est[1:2, ])))
   many <- data.frame(label = seq_len(60), estimate = 1, lower = 0, upper = 2)
   expect_equal(fig_height(fig_forest(many)), 8.2)
-  expect_error(fig_height(fig_profile()), "fig_height() takes figures", fixed = TRUE)
+  expect_error(fig_height(ggplot2::ggplot()), "fig_height() takes figures", fixed = TRUE)
 })
 
-# Measured by a graphics device: at the height that fig_height() gives, every
-# text of a figure with boxes lies inside its box, and no two boxes overlap
+# The size of a text in inches, measured by the png device in the font of the figure
+on_device <- function(code) {
+  file <- withr::local_tempfile(fileext = ".png")
+  grDevices::png(file, 6.4, 6, units = "in", res = 220)
+  withr::defer(grDevices::dev.off())
+  force(code)
+}
+inches <- function(u) grid::convertWidth(u, "in", valueOnly = TRUE)
+text_size <- function(text, points, bold = FALSE) {
+  t <- grid::textGrob(text, gp = grid::gpar(fontsize = points, lineheight = 1, fontfamily = figure_font(),
+                                            fontface = if (bold) "bold" else "plain"))
+  c(wide = inches(grid::grobWidth(t)), high = grid::convertHeight(grid::grobHeight(t), "in", valueOnly = TRUE))
+}
+
+# At the height that fig_height() gives, one unit of a figure with boxes is an inch, every
+# text lies inside its box, and no two boxes overlap
 expect_text_inside <- function(p, info) {
-  withr::local_pdf(NULL)
-  inches <- function(u) grid::convertHeight(u, "in", valueOnly = TRUE)
-  g <- ggplot2::ggplotGrob(p)
-  fixed <- g$heights[grid::unitType(g$heights) != "null"]
-  units <- diff(p$coordinates$limits$y)
-  expect_equal((fig_height(p) - inches(sum(fixed))) / units, 1, tolerance = 0.03, info = info)
-  d <- ggplot2::ggplot_build(p)$data
-  box <- Filter(function(l) all(c("xmin", "ymax") %in% names(l)), d)[[1]]
-  text <- Filter(function(l) "label" %in% names(l), d)[[1]]
-  wide <- (6.4 - 8 / 72) / 6.4
-  for (i in seq_len(nrow(box))) {
-    t <- grid::textGrob(text$label[i], gp = grid::gpar(fontsize = text$size[i] * ggplot2::.pt, lineheight = 1))
-    w <- grid::convertWidth(grid::grobWidth(t), "in", valueOnly = TRUE)
-    left <- text$x[i] * wide - text$hjust[i] * w
-    expect_gt(left, box$xmin[i] * wide)
-    expect_lt(left + w, box$xmax[i] * wide)
-    expect_lt(inches(grid::grobHeight(t)), box$ymax[i] - box$ymin[i])
-    for (j in seq_len(i - 1)) {
-      apart <- box$xmin[i] >= box$xmax[j] || box$xmin[j] >= box$xmax[i] ||
-        box$ymin[i] >= box$ymax[j] || box$ymin[j] >= box$ymax[i]
-      expect_true(apart, info = paste(info, text$label[i], text$label[j]))
-    }
+  boxes <- Filter(function(l) all(c("xmin", "head") %in% names(l$data)), p$layers)[[1]]$data
+  texts <- Filter(function(l) "box" %in% names(l$data), p$layers)
+  on_device({
+    g <- ggplot2::ggplotGrob(p)
+    fixed <- function(u) inches(sum(u[grid::unitType(u) != "null"]))
+    limits <- p$coordinates$limits
+    expect_equal((fig_height(p) - fixed(g$heights)) / diff(limits$y), 1, tolerance = 0.03, info = info)
+    expect_equal((6.4 - fixed(g$widths)) / diff(limits$x), 1, tolerance = 0.001, info = info)
+    place <- do.call(rbind, lapply(texts, function(l) {
+      bold <- identical(l$aes_params$fontface, "bold")
+      z <- vapply(l$data$label, text_size, c(wide = 0, high = 0), l$aes_params$size * ggplot2::.pt, bold)
+      left <- l$data$x - l$data$hjust * z["wide", ]
+      data.frame(box = l$data$box, bold = bold, left = left, right = left + z["wide", ],
+                 low = l$data$y - z["high", ] / 2, high = l$data$y + z["high", ] / 2)
+    }))
+  })
+  b <- boxes[place$box, ]
+  band <- ifelse(is.na(b$band), 0, 0.06)
+  expect_true(all(place$left > b$xmin + band & place$right < b$xmax & place$low > b$ymin & place$high < b$ymax), info = info)
+  both <- merge(place[place$bold, ], place[!place$bold, ], by = "box")
+  expect_true(all(both$low.x > both$high.y), info = info)
+  apart <- function(i, j) {
+    boxes$xmin[i] >= boxes$xmax[j] | boxes$xmin[j] >= boxes$xmax[i] | boxes$ymin[i] >= boxes$ymax[j] | boxes$ymin[j] >= boxes$ymax[i]
   }
+  pairs <- utils::combn(nrow(boxes), 2)
+  expect_true(all(apart(pairs[1, ], pairs[2, ])), info = info)
 }
 
 arms_named <- function(study, labels, dose = "Twice daily for 12 weeks") {
@@ -194,12 +212,16 @@ for (design in designs) {
   test_that(paste("every figure is drawn with and without data:", design), {
     x <- example_of(design)
     for (p in list(fig_schema(), fig_flow(), fig_profile(), fig_individual(), fig_forest(), fig_box())) draws(p)
-    expect_match(fig_profile()$labels$caption, "Layout only")
+    for (p in list(fig_flow(), fig_profile(), fig_individual(), fig_forest(), fig_box())) {
+      expect_match(p$labels$caption, "Shell: .*XX stands for a number\\.$")
+      expect_equal(p$labels$title, "SHELL")
+    }
     draws(fig_flow(x$adsl, arm = if (design == "crossover") "TRTSEQP" else "TRT01P"))
     draws(fig_individual(x$adpc, arm = "TRTA", log = TRUE, centre = "geomean"))
     draws(fig_box(x$adpp, arm = "TRTA", panel = "PARAM", log = TRUE))
-    p <- fig_box(x$adpp, arm = "TRTA")
-    expect_match(p$labels$caption, "Simulated data")
+    # The design of the trial has no data that could be simulated
+    for (p in list(fig_box(x$adpp, arm = "TRTA"), fig_flow(x$adsl))) expect_match(p$labels$caption, "Simulated data")
+    expect_no_match(paste("", fig_schema()$labels$caption), "Simulated|Shell")
   })
 }
 
@@ -248,4 +270,210 @@ test_that("the simulated parameters follow from the simulated concentrations", {
   expect_equal(p$AVAL[p$PARAM == "Tmax (h)"], z$ATPTN[which.max(z$AVAL)])
   # A pure exponential has a known area
   expect_equal(trapezoid(0:10, exp(-0.3 * 0:10)), (1 - exp(-3)) / 0.3)
+})
+
+test_that("the flow names its four phases and those who were not treated", {
+  phases <- function(p) Filter(function(l) identical(l$aes_params$angle, 90), p$layers)[[1]]$data$label
+  x <- example_of("parallel")
+  p <- fig_flow(x$adsl)
+  expect_equal(phases(p), c("Enrolment", "Allocation", "Follow-up", "Analysis"))
+  text <- gsub("\\s+", " ", gsub("\u00a0", " ", paste(labels_of(p), collapse = " ")))
+  left <- table(factor(x$adsl$TRT01P[x$adsl$RANDFL == "Y" & x$adsl$SAFFL != "Y"], x$arms))
+  for (n in left[left > 0]) expect_match(text, paste0("Did not receive treatment (n = ", n, ")"), fixed = TRUE)
+  expect_equal(lengths(regmatches(text, gregexpr("Did not receive", text))), sum(left > 0))
+  example_of("single_arm")
+  expect_equal(phases(fig_flow())[2], "Treatment")
+})
+
+test_that("text is broken where its width asks for it", {
+  read_study(example_study())
+  note <- paste("Participants who stop the treatment early are followed until the last planned visit,",
+                "unless they withdraw their consent to the trial.")
+  for (width in c(0.9, 2.5, 6)) for (even in c(FALSE, TRUE)) {
+    lines <- strsplit(wrap(note, width, even = even), "\n", fixed = TRUE)[[1]]
+    expect_equal(paste(lines, collapse = " "), note)
+    expect_true(all(text_width(lines, look$note) <= width))
+    # A line ends only where the next word has no place
+    if (!even) {
+      more <- paste(head(lines, -1), sub(" .*", "", tail(lines, -1)))
+      expect_true(all(text_width(more, look$note) > width - 0.02))
+    }
+  }
+  expect_equal(lines_of(wrap(note, 2.5, even = TRUE)), lines_of(wrap(note, 2.5)))
+  expect_equal(wrap(c("One line", "", "Two\nlines"), 6), c("One line", "", "Two\nlines"))
+  # Later lines hang, and a word that is longer than the line is cut without a loss
+  expect_match(wrap(note, 2.5, hang = "\u00a0\u00a0"), "\n\u00a0\u00a0[a-z]")
+  long <- "Hydroxychloroquine-sulphate/placebo"
+  expect_equal(gsub("\n", "", wrap(long, 0.6)), long)
+  expect_true(all(text_width(wrap(long, 0.6), look$note) <= 0.6))
+  # A device needs no more room than was counted
+  width <- text_width(c(note, long), look$note)
+  real <- on_device(vapply(c(note, long), text_size, c(wide = 0, high = 0), look$note)["wide", ])
+  expect_true(all(real <= width * 1.005))
+})
+
+test_that("a figure has the font of the document, or the standard font without a word", {
+  study <- read_study(example_study())
+  withr::defer(read_study(example_study()))
+  here <- unique(systemfonts::system_fonts()$family)
+  use <- function(font) {
+    file <- withr::local_tempfile(fileext = ".yml")
+    write_lines(c(paste("font:", font), grep("^font:", read_lines(example_study()), value = TRUE, invert = TRUE)), file)
+    read_study(file)
+  }
+  use(here[1])
+  expect_equal(figure_font(), here[1])
+  expect_equal(theme_trial()$text$family, here[1])
+  use("No Such Font At All")
+  expect_equal(figure_font(), "")
+  for (device in list(grDevices::png, grDevices::pdf)) for (p in list(fig_schema(), fig_flow(), fig_profile(n = TRUE), fig_forest())) {
+    file <- withr::local_tempfile(fileext = ".out")
+    device(file)
+    expect_no_warning(print(p))
+    grDevices::dev.off()
+  }
+  # A font for the labels of all figures goes first
+  withr::defer(ggplot2::update_geom_defaults("text", list(family = "")))
+  ggplot2::update_geom_defaults("text", list(family = here[1]))
+  expect_equal(figure_font(), here[1])
+})
+
+test_that("notes and legends stay on the page also in a wide font", {
+  wide <- intersect(c("Verdana", "DejaVu Sans"), systemfonts::system_fonts()$family)
+  skip_if(!length(wide), "a wide font")
+  withr::defer(ggplot2::update_geom_defaults("text", list(family = "")))
+  x <- example_of("single_arm")
+  narrow <- list(fig_schema(), fig_waterfall(x$adrs), fig_box(), fig_forest())
+  ggplot2::update_geom_defaults("text", list(family = wide[1]))
+  figures <- list(fig_schema(), fig_waterfall(x$adrs), fig_box(), fig_forest())
+  room <- 6.4 - sum(look$side) / 72
+  for (i in seq_along(figures)) {
+    lines <- strsplit(figures[[i]]$labels$caption, "\n", fixed = TRUE)[[1]]
+    expect_true(all(on_device(vapply(lines, text_size, c(wide = 0, high = 0), look$note)["wide", ]) <= room))
+    expect_gte(fig_height(figures[[i]]), fig_height(narrow[[i]]))
+  }
+  expect_gt(lines_of(figures[[3]]$labels$caption), lines_of(narrow[[3]]$labels$caption))
+  # The text of the boxes too
+  expect_text_inside(figures[[1]], "design in a wide font")
+  expect_text_inside(fig_flow(), "flow in a wide font")
+})
+
+five_arms <- function() {
+  arms_named(read_study(example_study("parallel")),
+             c("Product X 10 mg once every day", "Product X 20 mg once every day", "Product X 40 mg once every day",
+               "Comparator twice daily, tablet", "Placebo, matching all products"))
+}
+
+test_that("the ticks of a time axis are planned times or even steps, with 0 if there is room", {
+  read_study(example_study())
+  expect_equal(time_ticks(c(4, 8, 12), 5), c(4, 8, 12))
+  expect_equal(time_ticks(c(0.5, 1, 2, 4, 6, 8, 12, 24), 2.7), c(0, 6, 12, 18, 24))
+  expect_equal(time_ticks(c(28, 29, 30, 31, 32, 56), 1), c(36, 48))
+  shown <- function(p) ggplot2::ggplot_build(p)$layout$panel_params[[1]]$x$get_labels()
+  expect_equal(shown(fig_individual()), c("0", "6", "12", "18", "24"))
+})
+
+test_that("a legend gets as many rows as its labels need", {
+  study <- five_arms()
+  rows <- function(p) p$guides$guides$colour$params$nrow
+  p <- fig_profile(study = study)
+  expect_equal(rows(p), 3)
+  expect_equal(rows(fig_profile(study = arms_named(study, c("A", "B", "C", "D", "E")))), 1)
+  expect_gt(fig_height(p), fig_height(fig_profile(study = arms_named(study, c("A", "B", "C", "D", "E")))))
+  # Two labels and their keys side by side, measured by the device
+  labels <- on_device(vapply(arm_labels(study), text_size, c(wide = 0, high = 0), look$text)["wide", ])
+  expect_lt(2 * max(labels) + (2 * 31.5 + 10) / 72, 6.4 - sum(look$side) / 72)
+  draws(p)
+})
+
+test_that("the numbers under the axis are those of the participants with a value", {
+  x <- example_of("parallel")
+  p <- fig_profile(x$adeff, n = TRUE)
+  below <- p$layers[[length(p$layers)]]$data
+  expect_equal(nrow(below), 6)
+  for (i in seq_len(nrow(below))) {
+    v <- x$adeff$CHG[x$adeff$AVISIT == below$at[i] & x$adeff$TRTP == below$arm[i]]
+    expect_identical(below$text[i], as.character(sum(!is.na(v))))
+  }
+  expect_true(all(c("Participants", x$arms) %in% labels_of(p)))
+  expect_gt(fig_height(p), fig_height(fig_profile(x$adeff)))
+  expect_false("Participants" %in% labels_of(fig_profile(x$adeff)))
+  expect_setequal(fig_profile(n = TRUE)$layers[[length(p$layers)]]$data$text, "XX")
+  # With times on a continuous axis the numbers stand at the ticks
+  d <- transform(x$adeff, WEEK = as.numeric(sub("\\D+", "", AVISIT)))
+  p <- fig_profile(d, time = "WEEK", n = TRUE)
+  expect_setequal(p$layers[[length(p$layers)]]$data$at, c(4, 8, 12))
+  draws(p)
+  draws(fig_profile(n = TRUE, study = five_arms(), xlab = NULL, ylab = NULL))
+})
+
+test_that("the forest plot has heads, directions and headings of groups", {
+  read_study(example_study())
+  est <- data.frame(label = c("All", "Women", "Men"), group = c("Trial", "Sex", "Sex"),
+                    estimate = c(0.8, 0.7, 0.9), lower = c(0.6, 0.5, 0.6), upper = c(1.1, 1, 1.3))
+  expect_true(all(c("Analysis", "Estimate (95% CI)") %in% labels_of(fig_forest(est))))
+  expect_false("Analysis" %in% labels_of(fig_forest(est, heads = NULL)))
+  expect_lt(fig_height(fig_forest(est, heads = NULL)), fig_height(fig_forest(est)))
+  # No direction unless it is given, and then beside the reference line, also of a ratio
+  expect_false(any(grepl("Favours", labels_of(fig_forest(est)))))
+  numbers <- c("estimate", "lower", "upper")
+  for (ratio in c(FALSE, TRUE)) {
+    d <- est
+    if (!ratio) d[numbers] <- log(est[numbers])
+    p <- fig_forest(d, group = "group", ratio = ratio, favours = c("Favours A", "Favours B"))
+    expect_true(all(c("Trial", "Sex", "Favours A", "Favours B") %in% labels_of(p)))
+    b <- Filter(function(d) "Favours A" %in% d$label, ggplot2::ggplot_build(p)$data)[[1]]
+    expect_equal(b$x, c(0, 0))
+    expect_equal(sign(b$dx), c(-1, 1))
+    expect_equal(as.integer(b$PANEL), c(2, 2))
+    draws(p)
+  }
+  expect_error(fig_forest(est, favours = "Favours A"), "favours needs two texts")
+  expect_error(fig_forest(est, heads = "Subgroup"), "heads needs two texts")
+})
+
+test_that("a figure can be changed like any other ggplot and keeps its height", {
+  for (design in c("parallel", "single_arm")) {
+    x <- example_of(design)
+    figures <- list(fig_schema(), fig_flow(), fig_profile(n = TRUE), fig_individual(), fig_forest(), fig_box(),
+                    fig_survival(), fig_waterfall(), fig_swimmer(), fig_residuals(lm(mpg ~ wt, mtcars)))
+    for (p in figures) {
+      h <- fig_height(p)
+      expect_true(h > 1 && h <= 8.2)
+      q <- p + ggplot2::labs(caption = "Another note", x = NULL, y = NULL) +
+        ggplot2::theme(plot.caption = ggplot2::element_text(colour = "black"), legend.position = "bottom")
+      expect_equal(q$labels$caption, "Another note")
+      expect_equal(fig_height(q), h)
+      draws(q)
+    }
+  }
+})
+
+test_that("a figure on a wide page uses its width", {
+  study <- five_arms()
+  expect_equal(figure_width(), 6.4)
+  narrow <- fig_schema(study)
+  old <- knitr::opts_current$get("fig.width")
+  withr::defer(knitr::opts_current$set(fig.width = old))
+  withr::local_options(knitr.in.progress = TRUE)
+  knitr::opts_current$set(fig.width = 9.9)
+  expect_equal(figure_width(), 9.9)
+  expect_equal(diff(fig_schema(study)$coordinates$limits$x), 9.9 - sum(diagram_side) / 72)
+  expect_lte(fig_height(fig_schema(study)), fig_height(narrow))
+  expect_equal(fig_profile(study = study)$guides$guides$colour$params$nrow, 2)
+  # A landscape page is lower
+  many <- data.frame(label = seq_len(60), estimate = 1, lower = 0, upper = 2)
+  expect_equal(fig_height(fig_forest(many)), 5.4)
+})
+
+test_that("each arm can be told from the paper and, without colour, from the other arms", {
+  light <- function(colour) {
+    v <- grDevices::col2rgb(colour) / 255
+    drop(c(0.2126, 0.7152, 0.0722) %*% ifelse(v <= 0.03928, v / 12.92, ((v + 0.055) / 1.055)^2.4))
+  }
+  for (study in list(five_arms(), read_study(example_study("dose_escalation")))) {
+    expect_true(all(1.05 / (light(arm_colours(study)) + 0.05) >= 3))
+    expect_equal(anyDuplicated(arm_symbols(study)), 0)
+    expect_equal(anyDuplicated(arm_dashes(study)), 0)
+  }
 })

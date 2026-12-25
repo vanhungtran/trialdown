@@ -1,28 +1,36 @@
-# Box-and-arrow figures. Coordinates are inches on a 6.4 inch wide figure.
+# Box-and-arrow figures. Coordinates are inches: x runs from 0 to diagram_width(), and
+# the height follows from the boxes.
 
-diagram <- function(boxes, arrows, text = NULL, size = 8, height = NULL, caption = NULL) {
-  pt <- size / ggplot2::.pt
+diagram_side <- c(3, 4)
+diagram_width <- function() figure_width() - sum(diagram_side) / 72
+
+# Height of a line of text in a box
+line_height <- function() 1.2 * look$note / 72
+
+# boxes, arrows: rows of box() and line(). text: heads above the boxes. phases: names at
+# the left edge, with ymin and ymax.
+diagram <- function(boxes, arrows, text = NULL, phases = NULL, notes = NULL, shell = FALSE, numbers = "none") {
+  segments <- function(data, ...) {
+    ggplot2::geom_segment(data = data, ggplot2::aes(x = .data$x, y = .data$y, xend = .data$xend, yend = .data$yend),
+                          colour = look$rule, linewidth = look$thin, ...)
+  }
+  words <- function(data, ...) {
+    ggplot2::geom_text(data = data, ggplot2::aes(x = .data$x, y = .data$y, label = .data$label, hjust = .data$hjust), ...,
+                       size = look$note / ggplot2::.pt, lineheight = 1, colour = look$ink, family = figure_font())
+  }
+  # The head of a box in bold above its text, both together in the middle of the box
+  rows <- cbind(head = text_rows(boxes$head), label = text_rows(boxes$label))
+  middle <- (boxes$ymin + boxes$ymax) / 2
+  part <- function(name, y) {
+    data.frame(box = seq_along(y), x = boxes$tx, y = y, label = boxes[[name]], hjust = boxes$hjust)[rows[, name] > 0, ]
+  }
   p <- ggplot2::ggplot() +
-    ggplot2::geom_segment(
-      data = arrows[!arrows$head, ],
-      ggplot2::aes(x = .data$x, y = .data$y, xend = .data$xend, yend = .data$yend),
-      colour = "#6B7280", linewidth = 0.4
-    ) +
-    ggplot2::geom_segment(
-      data = arrows[arrows$head, ],
-      ggplot2::aes(x = .data$x, y = .data$y, xend = .data$xend, yend = .data$yend),
-      colour = "#6B7280", linewidth = 0.4,
-      arrow = ggplot2::arrow(length = ggplot2::unit(0.07, "in"), type = "closed")
-    ) +
+    segments(arrows[!arrows$head, ]) +
+    segments(arrows[arrows$head, ], arrow = ggplot2::arrow(length = ggplot2::unit(0.07, "in"), type = "closed")) +
     ggplot2::geom_rect(
       data = boxes,
       ggplot2::aes(xmin = .data$xmin, xmax = .data$xmax, ymin = .data$ymin, ymax = .data$ymax,
-                   fill = .data$fill, colour = .data$border), linewidth = 0.4
-    ) +
-    ggplot2::geom_text(
-      data = boxes,
-      ggplot2::aes(x = .data$tx, y = (.data$ymin + .data$ymax) / 2, label = .data$label, hjust = .data$hjust),
-      size = pt, lineheight = 1, colour = "#1F2937"
+                   fill = .data$fill, colour = .data$border), linewidth = look$thin
     ) +
     ggplot2::scale_fill_identity() +
     ggplot2::scale_colour_identity()
@@ -34,40 +42,52 @@ diagram <- function(boxes, arrows, text = NULL, size = 8, height = NULL, caption
                    fill = .data$band)
     )
   }
+  label <- part("label", middle - rows[, "head"] * line_height() / 2)
+  head <- part("head", middle + rows[, "label"] * line_height() / 2)
+  if (nrow(label)) p <- p + words(label)
+  if (nrow(head)) p <- p + words(head, fontface = "bold")
+  edge <- range(boxes$ymin, boxes$ymax)
   if (!is.null(text)) {
-    p <- p + ggplot2::geom_text(
-      data = text,
-      ggplot2::aes(x = .data$x, y = .data$y, label = .data$label, fontface = .data$face),
-      size = pt, lineheight = 1, colour = "#1F2937"
-    )
+    text$hjust <- 0.5
+    for (face in unique(text$face)) p <- p + words(text[text$face == face, ], fontface = face)
+    edge <- range(edge, text$y + text_rows(text$label) * line_height() / 2)
   }
-  if (!is.null(caption)) caption <- wrap(caption, 115)
+  if (!is.null(phases)) {
+    p <- p +
+      ggplot2::geom_rect(data = phases, ggplot2::aes(xmin = 0, xmax = 0.24, ymin = .data$ymin, ymax = .data$ymax),
+                         fill = trial_palette()$label) +
+      ggplot2::geom_text(data = phases, ggplot2::aes(x = 0.12, y = (.data$ymin + .data$ymax) / 2, label = .data$label),
+                         angle = 90, size = look$note / ggplot2::.pt, fontface = "bold", colour = trial_palette()$dark,
+                         family = figure_font())
+  }
   p <- p +
-    ggplot2::coord_cartesian(xlim = c(0, 6.4), ylim = height, expand = FALSE, clip = "off") +
-    ggplot2::labs(caption = caption) +
-    ggplot2::theme_void(base_size = 10) +
+    ggplot2::coord_cartesian(xlim = c(0, diagram_width()), ylim = edge + c(-0.02, 0.02), expand = FALSE, clip = "off") +
+    ggplot2::theme_void(base_size = 10, base_family = figure_font()) +
     ggplot2::theme(
-      plot.caption = ggplot2::element_text(colour = "#4B5563", size = 8, hjust = 0,
-                                           margin = ggplot2::margin(t = 5)),
-      plot.margin = ggplot2::margin(4, 4, 4, 4)
+      plot.caption = ggplot2::element_text(colour = look$soft, size = look$note, hjust = 0, lineheight = 1,
+                                           margin = ggplot2::margin(t = 6)),
+      plot.margin = ggplot2::margin(4, diagram_side[2], 4, diagram_side[1])
     )
-  # Margins of 8 points, a gap of 5, and the lines of the caption
-  below <- if (is.null(caption)) 0 else 5 + 9.6 * lines_of(caption)
-  attr(p, "fig_height") <- diff(height) + (8 + below) / 72
-  p
+  finish(p, notes, shell, diff(edge) + 0.04, labels = 0, xlab = 0, numbers = numbers)
 }
+
+text_rows <- function(x) ifelse(is.na(x) | !nzchar(x), 0, lines_of(x))
 
 #' Height that suits a figure
 #'
-#' The design, the participant flow, the forest plot and the figures of tumour
-#' response and survival grow with the number of arms, periods, rows and
-#' participants. `fig_height()` gives their height for the chunk
-#' option `fig.height`, so that the text stays inside the boxes and rows do not
-#' run into each other.
+#' The figures of this package grow with their content: the number of arms, periods, rows
+#' and participants, and the lines of their notes and legends. `fig_height()` gives their
+#' height for the chunk option `fig.height`, so that text stays inside the boxes and rows
+#' do not run into each other. In a document of a trial it is used without being asked for;
+#' see [trial_setup()].
 #'
-#' @param plot Figure made by [fig_schema()], [fig_flow()], [fig_forest()],
-#'   [fig_survival()], [fig_waterfall()] or [fig_swimmer()].
-#' @return Height in inches for a figure 6.4 inches wide, at most 8.2.
+#' The height is made for the width of the chunk (`fig.width`, 6.4 inches in the templates)
+#' and for the font of the document as far as this computer has it.
+#'
+#' @param plot Figure made by a `fig_` function of this package, for example [fig_flow()],
+#'   [fig_forest()] or [fig_survival()].
+#' @return Height in inches, at most 8.2, which fills a page, or 5.4 for a chunk that is wider
+#'   than 7 inches, which fills a landscape page.
 #' @export
 #' @examples
 #' read_study(example_study("crossover"))
@@ -75,15 +95,16 @@ diagram <- function(boxes, arrows, text = NULL, size = 8, height = NULL, caption
 #' fig_height(fig_flow())
 fig_height <- function(plot) {
   h <- attr(plot, "fig_height")
-  if (is.null(h)) stop2("fig_height() takes figures of fig_schema(), fig_flow(), fig_forest(), fig_survival(), fig_waterfall() and fig_swimmer().")
-  round(min(h, 8.2), 2)
+  if (is.null(h)) stop2("fig_height() takes figures of the fig_ functions of this package. For another plot give the height yourself.")
+  round(h, 2)
 }
 
-box <- function(xmin, xmax, ymid, h, label, fill = "#FFFFFF", border = "#9CA3AF",
+# head: text in bold above the label
+box <- function(xmin, xmax, ymid, h, label = "", head = NA_character_, fill = "#FFFFFF", border = look$rule,
                 band = NA_character_, left = FALSE) {
-  data.frame(xmin = xmin, xmax = xmax, ymin = ymid - h / 2, ymax = ymid + h / 2, label = label,
+  data.frame(xmin = xmin, xmax = xmax, ymin = ymid - h / 2, ymax = ymid + h / 2, label = label, head = head,
              fill = fill, border = border, band = band,
-             tx = if (left) xmin + 0.08 else (xmin + xmax) / 2 + ifelse(is.na(band), 0, 0.03),
+             tx = if (left) xmin + 0.13 else (xmin + xmax) / 2 + ifelse(is.na(band), 0, 0.03),
              hjust = if (left) 0 else 0.5)
 }
 
@@ -91,19 +112,60 @@ line <- function(x, y, xend, yend, head = TRUE) {
   data.frame(x = x, y = y, xend = xend, yend = yend, head = head)
 }
 
-# Lines of at most width characters; strwrap() makes them one shorter
-wrap <- function(x, width) {
-  vapply(x, function(s) paste(strwrap(s, width + 1), collapse = "\n"), "", USE.NAMES = FALSE)
-}
-
-# Characters that fit into a box of this width in inches
-fits <- function(width, size = 8) floor((width - 0.12) * 72 / (size * 0.52))
-
-lines_of <- function(x) lengths(strsplit(x, "\n", fixed = TRUE))
-
 tint <- function(colour, amount = 0.88) {
   m <- grDevices::col2rgb(colour)
   grDevices::rgb(t(m + (255 - m) * amount), maxColorValue = 255)
+}
+
+# Text for a box of this width, in lines of about the same length
+fit <- function(x, width, bold = FALSE) wrap(x, width - 0.2, look$note, bold, even = TRUE)
+
+# Height of boxes with these heads and texts
+box_height <- function(head, label, least = 0.42) max(least, 0.2 + line_height() * max(text_rows(head) + text_rows(label)))
+
+# A box for an arm: a tint of its colour, and a band in the colour itself
+arm_box <- function(xmin, xmax, ymid, h, label, head, colour) {
+  box(xmin, xmax, ymid, h, label, head, fill = tint(colour), border = tint(colour, 0.35), band = colour)
+}
+
+# Screening at the left or follow-up at the right, beside all the arms
+side_box <- function(study, key, title, xmin, xmax, y) {
+  detail <- study$schema[[key]]
+  label <- if (is_blank(detail)) "" else fit(detail, xmax - xmin)
+  head <- fit(title, xmax - xmin, TRUE)
+  box(xmin, xmax, mean(range(y)), box_height(head, label, max(0.5, diff(range(y)) * 0.6 + 0.3)), label, head)
+}
+
+random_box <- function(xmin, xmax, y) {
+  box(xmin, xmax, mean(range(y)), 0.34, head = "R", fill = trial_palette()$label, border = trial_palette()$main)
+}
+
+# Lines that split from one point to the rows y, or join them. at: the x values of the
+# start, of the upright line and of the end
+split_lines <- function(at, y) {
+  mid <- mean(range(y))
+  rbind(line(at[1], mid, at[2], mid, FALSE),
+        if (length(y) > 1) line(at[2], min(y), at[2], max(y), FALSE),
+        line(at[2], y, at[3], y))
+}
+join_lines <- function(at, y) {
+  mid <- mean(range(y))
+  rbind(line(at[1], y, at[2], y, FALSE),
+        if (length(y) > 1) line(at[2], min(y), at[2], max(y), FALSE),
+        line(at[2], mid, at[3], mid))
+}
+
+# Rows of k boxes of height h, the first at the top
+row_centres <- function(k, h, gap = 0.16) h / 2 + (k - seq_len(k)) * (h + gap)
+
+# A head above the boxes
+head_text <- function(x, label, y, h, face = "bold") {
+  data.frame(x = x, y = max(y) + h / 2 + 0.08 + text_rows(label) * line_height() / 2, label = label, face = face)
+}
+
+treatment_head <- function(study) {
+  detail <- study$schema$treatment
+  paste(c("Treatment", if (!is_blank(detail)) detail), collapse = ", ")
 }
 
 #' Design of the trial as a figure
@@ -134,46 +196,31 @@ fig_schema <- function(study = current_study()) {
   )
 }
 
-schema_label <- function(study, key, title, width) {
-  detail <- study$schema[[key]]
-  paste(c(title, if (!is_blank(detail)) wrap(detail, fits(width))), collapse = "\n")
-}
-
 schema_parallel <- function(study) {
   arms <- arm_labels(study)
   k <- length(arms)
   cols <- arm_colours(study)
   n <- tryCatch(sample_size(study), error = function(e) NULL)
   per_arm <- if (!is.null(n) && !is.na(n$planned)) n$planned / k else NA
+  # Edges of screening, randomisation, the arms and follow-up
+  e <- c(1.15, 1.5, 1.84, 2.05, 2.3, 4.9, 5.1, 5.3, 6.4) * diagram_width() / 6.4
+  wide <- e[6] - e[5]
   dose <- vapply(study$arms, function(a) as.character(a$dose %||% ""), "")
-  label <- paste0(wrap(arms, fits(2.6)), ifelse(nzchar(dose), paste0("\n", wrap(dose, fits(2.6))), ""),
-                  if (!is.na(per_arm) && per_arm == round(per_arm)) paste0("\nn = ", per_arm) else "")
-  h <- max(0.56, 0.2 + 0.12 * max(lines_of(label)))
-  y <- 0.14 + h / 2 + (k - seq_len(k)) * (h + 0.16)
-  mid <- mean(range(y))
-  side <- max(0.6, diff(range(y)) * 0.6 + 0.3)
+  label <- paste0(fit(dose, wide), if (!is.na(per_arm) && per_arm == round(per_arm)) paste0("\nn = ", per_arm))
+  label <- sub("^\n", "", label)
+  head <- fit(arms, wide, TRUE)
+  h <- box_height(head, label)
+  y <- row_centres(k, h)
   boxes <- rbind(
-    box(0, 1.15, mid, side, schema_label(study, "screening", "Screening", 1.15)),
-    box(1.5, 1.86, mid, 0.36, "R", fill = trial_palette()$label, border = trial_palette()$main),
-    do.call(rbind, lapply(seq_len(k), function(i) {
-      box(2.3, 4.9, y[i], h, label[i], fill = tint(cols[[i]]), border = tint(cols[[i]], 0.6), band = cols[[i]])
-    })),
-    box(5.3, 6.4, mid, side, schema_label(study, "follow_up", "Follow-up", 1.1))
+    side_box(study, "screening", "Screening", 0, e[1], y),
+    random_box(e[2], e[3], y),
+    arm_box(e[5], e[6], y, h, label, head, unname(cols)),
+    side_box(study, "follow_up", "Follow-up", e[8], e[9], y)
   )
-  arrows <- rbind(
-    line(1.15, mid, 1.5, mid),
-    line(1.86, mid, 2.06, mid, FALSE),
-    if (k > 1) line(2.06, min(y), 2.06, max(y), FALSE),
-    line(rep(2.06, k), y, rep(2.3, k), y),
-    line(rep(4.9, k), y, rep(5.08, k), y, FALSE),
-    if (k > 1) line(5.08, min(y), 5.08, max(y), FALSE),
-    line(5.08, mid, 5.3, mid)
-  )
-  top <- max(y) + h / 2 + 0.26
-  detail <- study$schema$treatment
-  text <- data.frame(x = 3.6, y = top - 0.08, face = "bold",
-                     label = paste(c("Treatment", if (!is_blank(detail)) detail), collapse = ", "))
-  diagram(boxes, arrows, text, height = c(0, top + 0.05), caption = "R: randomisation.")
+  mid <- mean(range(y))
+  arrows <- rbind(line(e[1], mid, e[2], mid), split_lines(e[3:5], y), join_lines(e[6:8], y))
+  text <- head_text(mean(e[5:6]), wrap(treatment_head(study), wide + 1, bold = TRUE), y, h)
+  diagram(boxes, arrows, text, notes = "R: randomisation.")
 }
 
 schema_crossover <- function(study) {
@@ -187,139 +234,105 @@ schema_crossover <- function(study) {
   })
   periods <- max(lengths(steps))
   k <- length(steps)
-  # Edges of screening, randomisation, periods and follow-up. More than two
+  # Edges of screening, randomisation, the periods and follow-up. More than two
   # periods need the room of the other boxes and of the word "Washout".
   few <- periods <= 2
-  e <- if (few) c(1.15, 1.5, 1.86, 2.06, 2.3, 5.2, 5.32, 5.45) else
-    c(0.9, 1.08, 1.38, 1.48, 1.66, 5.32, 5.41, 5.54)
-  left <- e[5]
-  right <- e[6]
-  gap <- if (few) 0.5 else 0.22
-  w <- (right - left - gap * (periods - 1)) / periods
-  x0 <- left + (seq_len(periods) - 1) * (w + gap)
-  h <- max(0.4, 0.16 + 0.12 * max(lines_of(wrap(unlist(steps), fits(w)))))
-  y <- 0.17 + h / 2 + (k - seq_len(k)) * (h + 0.22)
+  e <- (if (few) c(1.15, 1.5, 1.84, 2.05, 2.3, 5.1, 5.27, 5.45, 6.4) else
+    c(0.9, 1.08, 1.38, 1.48, 1.66, 5.32, 5.41, 5.54, 6.4)) * diagram_width() / 6.4
+  gap <- if (few) 0.6 else 0.22
+  w <- (e[6] - e[5] - gap * (periods - 1)) / periods
+  x0 <- e[5] + (seq_len(periods) - 1) * (w + gap)
+  h <- box_height(fit(unlist(steps), w, TRUE), "", 0.36)
+  y <- row_centres(k, h, 0.2)
   mid <- mean(range(y))
-  side <- max(0.6, diff(range(y)) * 0.6 + 0.3)
   boxes <- rbind(
-    box(0, e[1], mid, side, schema_label(study, "screening", "Screening", e[1])),
-    box(e[2], e[3], mid, 0.36, "R", fill = trial_palette()$label, border = trial_palette()$main),
+    side_box(study, "screening", "Screening", 0, e[1], y),
+    random_box(e[2], e[3], y),
     do.call(rbind, lapply(seq_len(k), function(i) {
-      do.call(rbind, lapply(seq_along(steps[[i]]), function(p) {
-        a <- steps[[i]][p]
-        col <- if (a %in% arms) cols[[a]] else "#6B7280"
-        box(x0[p], x0[p] + w, y[i], h, wrap(a, fits(w)), fill = tint(col), border = tint(col, 0.6), band = col)
-      }))
+      a <- steps[[i]]
+      colour <- ifelse(a %in% arms, cols[match(a, arms)], look$rule)
+      p <- seq_along(a)
+      arm_box(x0[p], x0[p] + w, y[i], h, "", fit(a, w, TRUE), colour)
     })),
-    box(e[8], 6.4, mid, side, schema_label(study, "follow_up", "Follow-up", 6.4 - e[8]))
+    side_box(study, "follow_up", "Follow-up", e[8], e[9], y)
   )
   arrows <- rbind(
     line(e[1], mid, e[2], mid),
-    line(e[3], mid, e[4], mid, FALSE),
-    if (k > 1) line(e[4], min(y), e[4], max(y), FALSE),
-    line(rep(e[4], k), y, rep(left, k), y),
-    do.call(rbind, lapply(seq_len(periods - 1), function(p) line(rep(x0[p] + w, k), y, rep(x0[p + 1], k), y))),
-    line(rep(right, k), y, rep(e[7], k), y, FALSE),
-    if (k > 1) line(e[7], min(y), e[7], max(y), FALSE),
-    line(e[7], mid, e[8], mid)
+    split_lines(e[3:5], y),
+    do.call(rbind, lapply(seq_len(periods - 1), function(p) line(x0[p] + w, y, x0[p + 1], y))),
+    join_lines(c(x0[periods] + w, e[7], e[8]), y)
   )
-  top <- max(y) + h / 2 + 0.3
-  text <- data.frame(x = x0 + w / 2, y = top - 0.1, label = paste("Period", seq_len(periods)), face = "bold")
-  if (periods == 2) {
-    text <- rbind(text, data.frame(x = x0[-1] - gap / 2, y = top - 0.1, label = "Washout", face = "plain"))
-  }
-  wash <- if (is_blank(study$washout)) NULL else paste0("Washout: ", study$washout, ".")
-  diagram(boxes, arrows, text, height = c(0, top + 0.05),
-          caption = paste(c("R: randomisation to a sequence.", wash), collapse = " "))
+  text <- head_text(x0 + w / 2, paste("Period", seq_len(periods)), y, h)
+  if (periods == 2) text <- rbind(text, head_text(x0[2] - gap / 2, "Washout", y, h, "plain"))
+  diagram(boxes, arrows, text, notes = paste(c(
+    "R: randomisation to a sequence.", if (!is_blank(study$washout)) paste0("Washout: ", study$washout, ".")
+  ), collapse = " "))
 }
 
 schema_escalation <- function(study) {
   control <- control_arm(study)
   arms <- setdiff(arm_labels(study), control)
   k <- length(arms)
-  cols <- arm_colours(study)
-  w <- min(1.35, 6.4 / k * 0.78)
-  gap <- if (k > 1) (6.4 - k * w) / (k - 1) else 0
+  wide <- diagram_width()
+  w <- min(1.4, wide / k * 0.78)
+  gap <- if (k > 1) (wide - k * w) / (k - 1) else 0
   x0 <- (seq_len(k) - 1) * (w + gap)
-  control <- in_text(control)
-  label <- paste0("Cohort ", seq_len(k), "\n", wrap(paste(arms, "or", control), fits(w)))
-  h <- max(0.42, 0.18 + 0.12 * max(lines_of(label)))
-  y <- 0.09 + h / 2 + (seq_len(k) - 1) * min(h + 0.08, 3.2 / max(1, k - 1))
-  boxes <- do.call(rbind, lapply(seq_len(k), function(i) {
-    box(x0[i], x0[i] + w, y[i], h, label[i],
-        fill = tint(cols[[arms[i]]]), border = tint(cols[[arms[i]]], 0.6), band = cols[[arms[i]]])
-  }))
+  label <- fit(paste(arms, "or", in_text(control)), w)
+  head <- paste("Cohort", seq_len(k))
+  h <- box_height(head, label)
+  y <- h / 2 + (seq_len(k) - 1) * min(h + 0.08, 3.2 / max(1, k - 1))
+  boxes <- arm_box(x0, x0 + w, y, h, label, head, unname(arm_colours(study)[arms]))
+  i <- seq_len(k - 1)
+  half <- x0[i] + w + gap / 2
   arrows <- if (k > 1) {
-    i <- seq_len(k - 1)
-    rbind(
-      line(x0[i] + w, y[i], x0[i] + w + gap / 2, y[i], FALSE),
-      line(x0[i] + w + gap / 2, y[i], x0[i] + w + gap / 2, y[i + 1], FALSE),
-      line(x0[i] + w + gap / 2, y[i + 1], x0[i + 1], y[i + 1])
-    )
+    rbind(line(x0[i] + w, y[i], half, y[i], FALSE), line(half, y[i], half, y[i + 1], FALSE), line(half, y[i + 1], x0[i + 1], y[i + 1]))
   } else {
     line(0, 0, 0, 0, FALSE)
   }
-  diagram(boxes, arrows, height = c(0, max(y) + h / 2 + 0.14),
-          caption = "Each arrow is a safety review: the next dose is given only after it.")
+  diagram(boxes, arrows, notes = "Each arrow is a safety review: the next dose is given only after it.")
 }
 
 # Cohorts below each other, with the decision after the first stage
 schema_single <- function(study) {
   arms <- arm_labels(study)
   k <- length(arms)
-  cols <- arm_colours(study)
+  cols <- unname(arm_colours(study))
   n <- tryCatch(sample_size(study), error = function(e) NULL)
   two <- identical(n$type, "two_stage")
   d <- n$stages
   num <- function(x) if (is.null(d)) "[number]" else as.character(x)
-  # Edges of the first stage and of the second
-  e <- if (two) c(1.3, 3.05, 4.1, 5.05) else c(1.6, 4.8)
-  label <- wrap(arms, fits(e[2] - e[1]))
-  if (two) label <- paste0(label, "\nn = ", num(d$n1))
-  h <- max(0.46, 0.2 + 0.12 * max(lines_of(label)))
-  y <- 0.14 + h / 2 + (k - seq_len(k)) * (h + 0.16)
-  mid <- mean(range(y))
-  side <- max(0.6, diff(range(y)) * 0.6 + 0.3)
-  row <- function(from, to, text) {
-    do.call(rbind, lapply(seq_len(k), function(i) {
-      box(from, to, y[i], h, text[i], fill = tint(cols[[i]]), border = tint(cols[[i]], 0.6), band = cols[[i]])
-    }))
-  }
-  right <- if (two) e[4] else e[2]
+  # Edges of screening, of the first and of the second stage, and of follow-up
+  e <- (if (two) c(1, 1.14, 1.3, 3.05, 4.1, 5.05, 5.22, 5.4, 6.4) else c(1, 1.3, 1.6, NA, NA, 4.8, 5.1, 5.4, 6.4)) *
+    diagram_width() / 6.4
+  wide <- (if (two) e[4] else e[6]) - e[3]
+  head <- fit(arms, wide, TRUE)
+  label <- if (two) paste("n =", num(d$n1)) else ""
+  h <- box_height(head, label)
+  y <- row_centres(k, h)
   boxes <- rbind(
-    box(0, 1, mid, side, schema_label(study, "screening", "Screening", 1)),
-    row(e[1], e[2], label),
-    if (two) row(e[3], e[4], rep(paste0("n = ", num(d$n - d$n1)), k)),
-    box(5.4, 6.4, mid, side, schema_label(study, "follow_up", "Follow-up", 1))
+    side_box(study, "screening", "Screening", 0, e[1], y),
+    arm_box(e[3], e[3] + wide, y, h, label, head, cols),
+    if (two) arm_box(e[5], e[6], y, h, paste("n =", num(d$n - d$n1)), NA_character_, cols),
+    side_box(study, "follow_up", "Follow-up", e[8], e[9], y)
   )
-  arrows <- rbind(
-    line(1, mid, if (k > 1) 1.14 else e[1], mid, k == 1),
-    if (k > 1) rbind(line(1.14, min(y), 1.14, max(y), FALSE), line(rep(1.14, k), y, rep(e[1], k), y)),
-    if (two) line(rep(e[2], k), y, rep(e[3], k), y),
-    line(rep(right, k), y, rep(5.2, k), y, FALSE),
-    if (k > 1) line(5.2, min(y), 5.2, max(y), FALSE),
-    line(5.2, mid, 5.4, mid)
-  )
-  top <- max(y) + h / 2 + if (two) 0.36 else 0.26
+  arrows <- rbind(split_lines(e[1:3], y), if (two) line(e[4], y, e[5], y), join_lines(e[6:8], y))
   text <- if (two) {
-    data.frame(x = c(mean(e[1:2]), mean(e[2:3]), mean(e[3:4])), y = top - c(0.12, 0.15, 0.12),
-               label = c("Stage 1", paste0(num(d$r1 + 1), " or more\nresponses"), "Stage 2"),
-               face = c("bold", "plain", "bold"))
+    rbind(head_text(c(mean(e[3:4]), mean(e[5:6])), c("Stage 1", "Stage 2"), y, h),
+          head_text(mean(e[4:5]), paste0(num(d$r1 + 1), " or more\nresponses"), y, h, "plain"))
   } else {
-    detail <- study$schema$treatment
-    data.frame(x = mean(e), y = top - 0.08, face = "bold",
-               label = paste(c("Treatment", if (!is_blank(detail)) detail), collapse = ", "))
+    head_text(mean(e[c(3, 6)]), wrap(treatment_head(study), wide, bold = TRUE), y, h)
   }
   few <- if (!is.null(d) && d$r1 == 0) "Without a response" else paste("With", num(d$r1), "or fewer responses")
-  diagram(boxes, arrows, text, height = c(0, top + 0.05),
-          caption = if (two) paste0(few, " recruitment ", if (k > 1) "into the cohort ", "ends after stage 1; ",
-                                    "the participants are followed as planned."))
+  diagram(boxes, arrows, text, notes = if (two) paste0(few, " recruitment ", if (k > 1) "into the cohort ",
+                                                       "ends after stage 1; the participants are followed as planned."))
 }
 
 #' Participant flow
 #'
-#' The flow of participants from assessment to analysis, as CONSORT 2025 asks for
-#' in items 22a and 22b. Without data it shows the layout with `XX` for each
+#' The flow of participants through enrolment, allocation, follow-up and analysis, as
+#' CONSORT 2025 asks for in items 22a and 22b: how many were assessed, randomised and
+#' treated, how many did not receive the treatment or discontinued and why, and how many
+#' are in each analysis set. Without data it shows the shell with `XX` for each
 #' number. In a single-arm trial participants are enrolled, not randomised.
 #'
 #' @param adsl Data frame with one row per participant, or `NULL`.
@@ -356,82 +369,72 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
     groups <- c(intersect(known, found), setdiff(found, known))
   }
   k <- length(groups)
-  size <- if (k <= 3) 8 else if (k == 4) 7 else 6.3
-  col_w <- 6.4 / k
-  chars <- fits(col_w - 0.18, size)
-  num <- function(x) if (shell) "XX" else as.character(x)
+  # "(n = 12)" stays on one line, and what belongs to the line above is indented
+  count <- function(text, n) paste0(text, " (n\u00a0=\u00a0", if (shell) "XX" else n, ")")
+  below <- function(x) if (length(x)) paste0("\u00a0\u00a0\u00a0", x)
   reasons <- function(x) {
-    if (shell) return(c("Reason 1 (n\u00a0=\u00a0XX)", "Reason 2 (n\u00a0=\u00a0XX)"))
+    if (shell) return(below(count(c("Reason 1", "Reason 2"))))
     t <- sort(table(as.character(x[!is.na(x) & nzchar(as.character(x))])), decreasing = TRUE)
-    if (length(t)) paste0(names(t), " (n\u00a0=\u00a0", as.integer(t), ")") else character()
+    if (length(t)) below(count(names(t), as.integer(t)))
   }
   has <- function(col) !shell && col %in% names(adsl)
-  count_y <- function(rows, col) if (has(col)) sum(adsl[[col]][rows] %in% "Y") else "XX"
+  yes <- function(rows, col) if (has(col)) sum(adsl[[col]][rows] %in% "Y") else "XX"
 
-  top <- c(paste0("Assessed for eligibility (n\u00a0=\u00a0", num(if (!shell) nrow(adsl)), ")"))
-  out <- c(paste0(entry(study)$no, " (n\u00a0=\u00a0", num(if (!shell) sum(!flag)), ")"),
-           if (shell || has(failure)) reasons(if (!shell) adsl[[failure]][!flag]))
-  mid <- paste0(entry(study)$yes, " (n\u00a0=\u00a0", num(if (!shell) sum(flag)), ")")
+  # Edges: the phases at the left, then one column per arm
+  wide <- diagram_width()
+  lane <- 0.33
+  gap <- if (k > 4) 0.07 else 0.12
+  col_w <- (wide - lane - (k - 1) * gap) / k
+  x0 <- lane + (seq_len(k) - 1) * (col_w + gap)
+  centre <- (lane + wide) / 2
+  as_label <- function(x, width) paste(wrap(x, width - 0.19, hang = "\u00a0\u00a0\u00a0"), collapse = "\n")
 
+  top <- count("Assessed for eligibility", nrow(adsl))
+  out <- as_label(c(count(entry(study)$no, if (!shell) sum(!flag)),
+                    if (shell || has(failure)) reasons(if (!shell) adsl[[failure]][!flag])), wide - centre - 0.45)
+  mid <- count(entry(study)$yes, if (!shell) sum(flag))
   per <- lapply(groups, function(g) {
-    rows <- if (shell) NULL else flag & as.character(adsl[[arm]]) %in% g
-    n <- num(sum(rows))
-    disc <- if (has(discontinued)) adsl[[discontinued]][rows] else NULL
-    n_disc <- if (shell) "XX" else sum(!is.na(disc) & nzchar(as.character(disc)))
+    rows <- if (!shell) flag & as.character(adsl[[arm]]) %in% g
+    disc <- if (has(discontinued)) adsl[[discontinued]][rows]
+    not_treated <- if (has(treated)) sum(rows) - yes(rows, treated) else 0
     list(
-      allocated = c(paste0(g, " (n\u00a0=\u00a0", n, ")"),
-                    paste0("Received treatment (n\u00a0=\u00a0", count_y(rows, treated), ")")),
-      stopped = c(paste0("Discontinued (n\u00a0=\u00a0", n_disc, ")"), reasons(disc)),
-      analysed = paste0(names(sets), " (n\u00a0=\u00a0", vapply(sets, function(s) as.character(count_y(rows, s)), ""), ")")
+      allocated = c(count(g, sum(rows)), count("Received treatment", yes(rows, treated)),
+                    if (shell || not_treated > 0) count("Did not receive treatment", not_treated)),
+      stopped = c(count("Discontinued", if (has(discontinued)) sum(!is.na(disc) & nzchar(as.character(disc))) else "XX"), reasons(disc)),
+      analysed = count(names(sets), vapply(sets, function(s) as.character(yes(rows, s)), ""))
     )
   })
-  as_label <- function(x, width) paste(wrap(x, width), collapse = "\n")
-  lab <- lapply(c("allocated", "stopped", "analysed"), function(f) {
-    vapply(per, function(p) as_label(p[[f]], chars), "")
-  })
-  lh <- size * 1.28 / 72
-  pad <- 0.17
-  h_of <- function(v) max(lines_of(v)) * lh + pad
-  out_label <- as_label(out, 46)
-  hs <- c(lines_of(top) * lh + pad, lines_of(out_label) * lh + pad, lines_of(mid) * lh + pad,
-          h_of(lab[[1]]), h_of(lab[[2]]), h_of(lab[[3]]))
-  gap <- 0.24
-  # y centres from the bottom row upwards
-  y6 <- hs[6] / 2
-  y5 <- y6 + hs[6] / 2 + gap + hs[5] / 2
-  y4 <- y5 + hs[5] / 2 + gap + hs[4] / 2
-  y3 <- y4 + hs[4] / 2 + gap + 0.08 + hs[3] / 2
-  y2 <- y3 + hs[3] / 2 + 0.12 + hs[2] / 2
-  y1 <- y2 + hs[2] / 2 + 0.12 + hs[1] / 2
-  xc <- (seq_len(k) - 0.5) * col_w
-  half <- col_w / 2 - 0.07
-  cols <- vapply(groups, function(g) {
-    if (g %in% arm_labels(study)) arm_colours(study)[[g]] else NA_character_
-  }, "")
-  row <- function(y, h, label, band = NA_character_) {
-    do.call(rbind, lapply(seq_len(k), function(i) {
-      box(xc[i] - half, xc[i] + half, y, h, label[i], left = TRUE,
-          band = if (length(band) == 1) band else band[i])
-    }))
+  label <- lapply(c("allocated", "stopped", "analysed"), function(f) vapply(per, function(p) as_label(p[[f]], col_w), ""))
+
+  # Heights of the six rows, with room for the name of the phase beside the last three
+  phase <- c("Enrolment", if (is_single(study)) "Treatment" else "Allocation", "Follow-up", "Analysis")
+  h <- c(rep(0.3, 3), text_width(phase[2:4], look$note, bold = TRUE) + 0.1)
+  h <- pmax(h, 0.15 + line_height() * vapply(c(list(top, out, mid), label), function(x) max(lines_of(x)), 0))
+  space <- c(0.1, 0.1, 0.36, 0.22, 0.22)
+  y <- rev(cumsum(rev(h)) + cumsum(c(0, rev(space)))) - h / 2
+
+  tinted <- function(ymid, h, label) {
+    box(centre - 1.25, centre + 1.25, ymid, h, label, fill = trial_palette()$label, border = trial_palette()$main)
   }
-  boxes <- rbind(
-    box(1.9, 4.5, y1, hs[1], top, fill = trial_palette()$label, border = trial_palette()$main),
-    box(3.65, 6.4, y2, hs[2], out_label, left = TRUE),
-    box(1.9, 4.5, y3, hs[3], mid, fill = trial_palette()$label, border = trial_palette()$main),
-    transform(row(y4, hs[4], lab[[1]], cols), tx = xc - half + 0.13),
-    row(y5, hs[5], lab[[2]]),
-    row(y6, hs[6], lab[[3]])
-  )
-  split <- y4 + hs[4] / 2 + (gap + 0.08) / 2
+  cols <- arm_colours_of(groups, study)
+  row <- function(i, band = NA_character_) box(x0, x0 + col_w, y[3 + i], h[3 + i], label[[i]], band = band, left = TRUE)
+  boxes <- rbind(tinted(y[1], h[1], top), box(centre + 0.45, wide, y[2], h[2], out, left = TRUE),
+                 tinted(y[3], h[3], mid), row(1, cols), row(2), row(3))
+  xc <- x0 + col_w / 2
+  split <- y[4] + h[4] / 2 + space[3] / 2
+  down <- function(i) line(xc, y[i] - h[i] / 2, xc, y[i + 1] + h[i + 1] / 2)
   arrows <- rbind(
-    line(3.2, y1 - hs[1] / 2, 3.2, y3 + hs[3] / 2),
-    line(3.2, y2, 3.65, y2),
-    line(3.2, y3 - hs[3] / 2, 3.2, split, FALSE),
-    line(min(xc, 3.2), split, max(xc, 3.2), split, FALSE),
-    line(xc, rep(split, k), xc, rep(y4 + hs[4] / 2, k)),
-    line(xc, rep(y4 - hs[4] / 2, k), xc, rep(y5 + hs[5] / 2, k)),
-    line(xc, rep(y5 - hs[5] / 2, k), xc, rep(y6 + hs[6] / 2, k))
+    line(centre, y[1] - h[1] / 2, centre, y[3] + h[3] / 2),
+    line(centre, y[2], centre + 0.45, y[2]),
+    line(centre, y[3] - h[3] / 2, centre, split, FALSE),
+    line(min(xc, centre), split, max(xc, centre), split, FALSE),
+    line(xc, split, xc, y[4] + h[4] / 2),
+    down(4), down(5)
   )
-  diagram(boxes, arrows, size = size, height = c(-0.02, y1 + hs[1] / 2 + 0.02),
-          caption = if (!shell) data_note() else "Layout only: XX stands for a number.")
+  phases <- data.frame(label = phase, ymin = y[3:6] - h[3:6] / 2, ymax = y[c(1, 4:6)] + h[c(1, 4:6)] / 2)
+  diagram(boxes, arrows, phases = phases, shell = shell, numbers = "printed")
+}
+
+arm_colours_of <- function(groups, study) {
+  vapply(groups, function(g) if (g %in% arm_labels(study)) arm_colours(study)[[g]] else NA_character_, "", USE.NAMES = FALSE)
 }

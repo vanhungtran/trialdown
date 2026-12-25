@@ -40,8 +40,10 @@ the labels to print as names.}
 A ggplot. \code{\link[=fig_height]{fig_height()}} gives the height that suits it.
 }
 \description{
-The flow of participants from assessment to analysis, as CONSORT 2025 asks for
-in items 22a and 22b. Without data it shows the layout with \code{XX} for each
+The flow of participants through enrolment, allocation, follow-up and analysis, as
+CONSORT 2025 asks for in items 22a and 22b: how many were assessed, randomised and
+treated, how many did not receive the treatment or discontinued and why, and how many
+are in each analysis set. Without data it shows the shell with \code{XX} for each
 number. In a single-arm trial participants are enrolled, not randomised.
 }
 \examples{

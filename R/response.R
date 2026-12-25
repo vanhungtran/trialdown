@@ -362,18 +362,18 @@ tlf_survival <- function(data = NULL, time = "AVAL", censor = "CNSR", arm = "TRT
   output_ft(build(arms, counts, times_part, at_part, as.list(follow)), N, notes = c(note, notes))
 }
 
-arm_lines <- c("solid", "42", "12", "6212", "82")
-
 #' Kaplan-Meier curves
 #'
 #' One step curve per cohort or arm, with marks for censored participants and the
-#' numbers at risk below the axis. Without data it draws the layout.
+#' numbers at risk below the axis. Without data it draws the shell.
 #'
 #' @inheritParams tlf_survival
 #' @param by Distance between the ticks of the time axis; chosen from the longest
 #'   time if not given.
 #' @param xlab,ylab Axis titles.
 #' @param least Fewest participants of an arm for which a curve is drawn.
+#' @param medians Draw dashed lines at the median of each curve? With `NULL` they are drawn
+#'   if they stand far enough apart to be read.
 #' @return A ggplot. [fig_height()] gives the height that suits it.
 #' @export
 #' @examples
@@ -383,8 +383,9 @@ arm_lines <- c("solid", "42", "12", "6212", "82")
 #' fig_survival(d$adtte[d$adtte$PARAMCD == "PFS", ], ylab = "Alive without progression (%)")
 fig_survival <- function(data = NULL, time = "AVAL", censor = "CNSR", arm = "TRT01A", by = NULL,
                          xlab = "Months after the first dose", ylab = "Without an event (%)",
-                         least = 1, study = current_study()) {
+                         least = 1, medians = NULL, study = current_study()) {
   shell <- is.null(data)
+  few <- character()
   if (shell) {
     labels <- arm_labels(study)
     p <- (seq_len(20) - 0.5) / 20
@@ -403,10 +404,7 @@ fig_survival <- function(data = NULL, time = "AVAL", censor = "CNSR", arm = "TRT
   arms <- levels(d$arm)
   k <- length(arms)
   longest <- max(d$time)
-  if (is.null(by)) {
-    steps <- c(1, 2, 3, 6, 12, 24, 60, 120)
-    by <- steps[longest / steps <= 9][1]
-  }
+  by <- by %||% time_step(longest)
   ticks <- seq(0, ceiling(longest / by - 1e-9) * by, by)
   end <- max(ticks)
   fits <- lapply(arms, function(a) km_fit(d$time[d$arm == a], d$event[d$arm == a]))
@@ -418,50 +416,46 @@ fig_survival <- function(data = NULL, time = "AVAL", censor = "CNSR", arm = "TRT
     hit <- fits[[i]]$n.censor > 0
     data.frame(time = fits[[i]]$time[hit], surv = fits[[i]]$surv[hit], arm = arm_of(rep(arms[i], sum(hit))))
   }))
-  # The curves take 2.4 inches; the rows of the numbers at risk follow below
-  inch <- 1 / 2.4
-  row <- -0.72 * inch - seq_len(k) * 0.18 * inch
-  low <- min(row) - 0.12 * inch
+  half <- vapply(fits, function(z) as.numeric(stats::quantile(z, 0.5)$quantile), 0)
+  half <- sort(half[!is.na(half)])
+  drop <- medians %||% (length(half) > 0 && all(diff(half) > 0.05 * end))
   risk <- expand.grid(time = ticks, i = seq_len(k))
-  risk$y <- row[risk$i]
+  risk$at <- risk$time
+  risk$arm <- arm_of(arms[risk$i])
   risk$text <- if (shell) "XX" else mapply(function(t, i) as.character(sum(d$arm == arms[i] & d$time >= t)), risk$time, risk$i)
-  grid <- seq(0, 1, 0.25)
-  soft <- "#4B5563"
-  note <- join_notes(
+  if (!is.null(ylab)) ylab <- wrap(ylab, 2.4, look$text, even = TRUE)
+  below <- rows_below(risk, "Number at risk", xlab, ylab, "100")
+  note <- c(
     if (nrow(marks)) "Vertical marks: censored participants.",
-    if (!shell && length(few)) paste0("Not drawn, with fewer than ", least, " participants: ", paste(few, collapse = ", "), "."),
-    data_note(shell)
+    if (drop && length(half)) "Dashed lines: median.",
+    if (length(few)) paste0("Not drawn, with fewer than ", least, " participants: ", paste(few, collapse = ", "), ".")
   )
+  rows <- if (k > 1) legend_rows(arms, 26) else 0
+  grid <- seq(0, 1, 0.25)
+  dashed <- function(x, xend, y, yend) {
+    ggplot2::annotate("segment", x = x, xend = xend, y = y, yend = yend, colour = look$rule, linewidth = look$thin, linetype = "42")
+  }
   out <- ggplot2::ggplot(curve, ggplot2::aes(.data$time, .data$surv)) +
-    ggplot2::annotate("segment", x = 0, xend = end, y = grid[-1], yend = grid[-1], colour = "#E5E7EB", linewidth = 0.35) +
-    ggplot2::annotate("segment", x = 0, xend = end, y = 0, yend = 0, colour = "#9CA3AF", linewidth = 0.35) +
-    ggplot2::annotate("segment", x = ticks, xend = ticks, y = 0, yend = -0.05 * inch, colour = "#9CA3AF", linewidth = 0.35) +
-    ggplot2::annotate("text", x = ticks, y = -0.16 * inch, label = ticks, size = 3.1, colour = soft) +
-    ggplot2::annotate("text", x = end / 2, y = -0.37 * inch, label = xlab, size = 3.3, colour = "#1F2937") +
-    # The names of the rows below need the place beside the axis
-    ggplot2::annotate("text", x = -0.105 * end, y = 0.5, label = ylab, size = 3.3, colour = "#1F2937", angle = 90) +
-    ggplot2::geom_step(ggplot2::aes(colour = .data$arm, linetype = .data$arm), linewidth = 0.7) +
+    (if (drop && length(half)) list(dashed(0, max(half), 0.5, 0.5), dashed(half, half, 0.5, 0))) +
+    ggplot2::geom_step(ggplot2::aes(colour = .data$arm, linetype = .data$arm), linewidth = look$data) +
     ggplot2::geom_linerange(data = marks, ggplot2::aes(ymin = .data$surv - 0.022, ymax = .data$surv + 0.022, colour = .data$arm),
                             linewidth = 0.6, show.legend = FALSE) +
-    ggplot2::geom_text(data = risk, ggplot2::aes(.data$time, .data$y, label = .data$text), size = 3.1, colour = "#1F2937") +
     ggplot2::scale_colour_manual(values = arm_colours(study)[arms]) +
-    ggplot2::scale_linetype_manual(values = setNames(rep_len(arm_lines, length(arm_labels(study))), arm_labels(study))[arms]) +
+    ggplot2::scale_linetype_manual(values = arm_dashes(study)[arms]) +
     # The mark of someone censored before the first event reaches above 100%; without
     # oob it would be left out
-    ggplot2::scale_y_continuous(breaks = c(grid, -0.72 * inch, row), labels = c(100 * grid, "Number at risk", arms),
-                                limits = c(low, 1), oob = function(x, ...) x, expand = ggplot2::expansion(c(0, 0.02))) +
-    ggplot2::scale_x_continuous(breaks = NULL, expand = ggplot2::expansion(c(0.025, 0.03))) +
-    ggplot2::coord_cartesian(xlim = c(0, end), clip = "off") +
-    ggplot2::labs(x = NULL, y = NULL, caption = note) +
+    ggplot2::scale_y_continuous(breaks = grid, labels = 100 * grid, limits = c(0, 1), oob = function(x, ...) x,
+                                expand = ggplot2::expansion(c(0, 0.02))) +
+    ggplot2::scale_x_continuous(breaks = ticks, labels = axis_numbers(log = TRUE), limits = c(0, end),
+                                expand = ggplot2::expansion(c(0.03, 0.03))) +
+    ggplot2::coord_cartesian(clip = "off") +
+    ggplot2::labs(x = xlab, y = ylab) +
     theme_trial() +
-    ggplot2::theme(
-      panel.grid.major.y = ggplot2::element_blank(), axis.line.x = ggplot2::element_blank(),
-      legend.key.width = ggplot2::unit(26, "pt")
-    )
+    ggplot2::theme(legend.key.width = ggplot2::unit(26, "pt")) +
+    legend_in(max(1, rows), c("colour", "linetype")) +
+    below$layers
   if (k == 1) out <- out + ggplot2::theme(legend.position = "none")
-  attr(out, "fig_height") <- 2.4 * (1.02 - low) + 0.16 + (if (k > 1) 0.3 else 0) +
-    0.16 * length(strsplit(note, "\n")[[1]])
-  out
+  finish(out, note, shell, 2.4, legend = rows, xlab = length(xlab), other = below$depth)
 }
 
 # Blue for a response, grey for no change, orange for growth, no fill if nothing
@@ -475,7 +469,7 @@ response_colours <- c(CR = "#0E3D7E", PR = "#338CED", SD = "#9CA3AF", PD = "#E06
 #' response as colour and as letters.
 #'
 #' @inheritParams tlf_response
-#' @param data Data frame with one row per participant, or `NULL` for the layout.
+#' @param data Data frame with one row per participant, or `NULL` for the shell.
 #' @param value Column with the best change from baseline in percent. Participants
 #'   without a value have no bar; the note under the figure gives their number.
 #' @param arm Column with the cohort or arm.
@@ -519,35 +513,46 @@ fig_waterfall <- function(data = NULL, value = "PCHGBEST", best = "AVALC", arm =
   d$shown <- pmin(d$value, 100)
   colours <- setNames(rep_len(response_colours, length(categories)), categories)
   used <- categories[categories %in% as.character(d$best)]
-  note <- join_notes(
-    paste0("Dashed lines: ", limits[1], "% and +", limits[2], "%."),
+  labels <- paste0(names(used), " (", used, ")")
+  note <- c(
+    minus(paste0("Dashed lines: ", limits[1], "% and +", limits[2], "%.")),
     if (sum(without) > 0) paste0("Without a measurement after baseline: ",
                                  paste(paste(names(without), without), collapse = ", "), "."),
-    if (any(cut)) paste0(sum(cut), " bar(s) above +100% are cut."),
-    data_note(shell)
+    if (any(cut)) paste0(sum(cut), " bar(s) above +100% are cut.")
   )
   breaks <- c(-100, -60, limits[1], 0, limits[2], 60, 100)
-  p <- ggplot2::ggplot(d, ggplot2::aes(.data$x, .data$shown)) +
-    ggplot2::geom_hline(yintercept = limits, colour = "#6B7280", linewidth = 0.4, linetype = "42") +
-    ggplot2::geom_col(ggplot2::aes(fill = .data$best), width = 0.78, colour = "#6B7280", linewidth = 0.2) +
-    ggplot2::geom_hline(yintercept = 0, colour = "#6B7280", linewidth = 0.4) +
+  # A landscape page is too low for more than two cohorts below each other
+  k <- length(unique(d$arm))
+  across <- if (figure_width() > 7 && k > 2) 2 else 1
+  down <- ceiling(k / across)
+  inches <- (figure_width() - 0.65) / across - 0.2 * (across - 1)
+  # The letters stand upright if the bars are narrow, and are left out if there is no room
+  pitch <- inches / max(d$x)
+  upright <- pitch < text_width("PD", look$small) + 0.03
+  letters <- if (pitch < 0.9 * look$small / 72) NULL else
     # On the free side of the zero line, where no reference line crosses them
-    ggplot2::geom_text(ggplot2::aes(y = 0, label = .data$best, vjust = ifelse(.data$shown >= 0, 1.5, -0.5)),
-                       size = 2.5, colour = "#1F2937") +
-    ggplot2::facet_wrap(~arm, ncol = 1) +
-    ggplot2::scale_fill_manual(values = colours[used], breaks = used,
-                               labels = paste0(names(used), " (", used, ")")) +
-    ggplot2::scale_y_continuous(breaks = breaks, labels = if (shell) layout_axis(c(limits, 0)) else ggplot2::waiver(),
+    ggplot2::geom_text(ggplot2::aes(y = 0, label = .data$best,
+                                    vjust = if (upright) 0.5 else ifelse(.data$shown >= 0, 1.5, -0.5),
+                                    hjust = if (upright) ifelse(.data$shown >= 0, 1.08, -0.08) else 0.5),
+                       angle = if (upright) 90 else 0, size = look$small / ggplot2::.pt, colour = look$ink, family = figure_font())
+  rows <- legend_rows(labels, 9)
+  p <- ggplot2::ggplot(d, ggplot2::aes(.data$x, .data$shown)) +
+    ggplot2::geom_hline(yintercept = limits, colour = look$rule, linewidth = look$thin, linetype = "42") +
+    ggplot2::geom_col(ggplot2::aes(fill = .data$best), width = 0.78, colour = look$rule, linewidth = 0.2) +
+    ggplot2::geom_hline(yintercept = 0, colour = look$rule, linewidth = look$thin) +
+    letters +
+    ggplot2::facet_wrap(~arm, ncol = across,
+                        labeller = ggplot2::as_labeller(function(x) wrap(x, inches, look$text, bold = TRUE))) +
+    ggplot2::scale_fill_manual(values = colours[used], breaks = used, labels = labels) +
+    ggplot2::scale_y_continuous(breaks = breaks, labels = axis_numbers(shell, c(limits, 0)),
                                 expand = ggplot2::expansion(add = 14)) +
     ggplot2::scale_x_continuous(breaks = NULL, expand = ggplot2::expansion(add = 0.5)) +
-    ggplot2::labs(x = "Participants, sorted by change", y = ylab, caption = note) +
+    ggplot2::labs(x = "Participants, sorted by change", y = if (!is.null(ylab)) wrap(ylab, 1.4 * down + 0.2 * (down > 1), look$text, even = TRUE)) +
     theme_trial() +
     ggplot2::theme(axis.line.x = ggplot2::element_blank(), legend.key.size = ggplot2::unit(9, "pt"),
-                   axis.title.y = ggplot2::element_text(margin = ggplot2::margin(r = 6)),
-                   panel.spacing.y = ggplot2::unit(6, "pt"))
-  k <- length(unique(d$arm))
-  attr(p, "fig_height") <- 0.75 + 1.75 * k + 0.16 * length(strsplit(note, "\n")[[1]])
-  p
+                   panel.spacing.y = ggplot2::unit(4, "pt")) +
+    legend_in(rows, "fill")
+  finish(p, note, shell, 1.4 * down, legend = rows, strips = down, labels = 0, other = 4 * (down - 1))
 }
 
 #' Course of single participants
@@ -556,14 +561,14 @@ fig_waterfall <- function(data = NULL, value = "PCHGBEST", best = "AVALC", arm =
 #' the events. An arrow at the end of a bar stands for treatment that goes on.
 #'
 #' @inheritParams tlf_response
-#' @param data Data frame with one row per participant, or `NULL` for the layout.
+#' @param data Data frame with one row per participant, or `NULL` for the shell.
 #' @param marks Data frame with one row per mark, or `NULL`. Participants that are
 #'   not in `data` are left out.
 #' @param end Column of `data` with the time on treatment.
 #' @param ongoing Column of `data` with `"Y"` if the treatment goes on, or `NULL`.
 #' @param time,mark Columns of `marks` with the time and the kind of mark. The
 #'   levels of a factor give the order of the legend.
-#' @param shell_marks Kinds of marks drawn in the layout.
+#' @param shell_marks Kinds of marks drawn in the shell.
 #' @param xlab Axis title.
 #' @return A ggplot. [fig_height()] gives the height that suits it.
 #' @export
@@ -613,36 +618,49 @@ fig_swimmer <- function(data = NULL, marks = NULL, end = "TRTDURM", ongoing = "O
   if (!is.null(m) && nlevels(m$mark) > 5) stop2("There are shapes for 5 kinds of marks.")
   far <- max(d$end, m$at)
   shapes <- c(24, 21, 4, 22, 23)
-  fills <- c("#0E3D7E", "#E0691C", "#1F2937", "#FFFFFF", "#009681")
+  fills <- c("#0E3D7E", "#E0691C", look$ink, "#FFFFFF", "#009681")
   tints <- vapply(arm_colours(study)[levels(d$arm)], tint, "", amount = 0.55)
+  # Thinner bars if there are many participants, and no numbers beside them if they would
+  # run into each other. pitch: distance of the rows in points
+  pitch <- min(13.7, 72 * (most_height() - 1.3) / nrow(d))
+  cohort <- function(x) wrap(x, 1.15, look$text, bold = TRUE)
+  strip <- max(text_width(cohort(levels(d$arm)), bold = TRUE))
   p <- ggplot2::ggplot(d, ggplot2::aes(y = .data$row)) +
     ggplot2::geom_segment(ggplot2::aes(x = 0, xend = .data$end, yend = .data$row, colour = .data$arm),
-                          linewidth = 3.2, show.legend = FALSE) +
+                          linewidth = 3.2 * pitch / 13.7, show.legend = FALSE) +
     ggplot2::scale_colour_manual(values = tints)
   if (any(d$on)) {
     p <- p + ggplot2::geom_segment(data = d[d$on, ], ggplot2::aes(x = .data$end, xend = .data$end + far * 0.035, yend = .data$row),
                                    arrow = ggplot2::arrow(length = ggplot2::unit(5, "pt"), type = "closed"),
-                                   linewidth = 0.5, colour = "#1F2937")
+                                   linewidth = 0.5, colour = look$ink)
   }
+  rows <- 0
   if (!is.null(m) && nrow(m)) {
     kinds <- levels(m$mark)
+    rows <- legend_rows(kinds, 12)
     p <- p + ggplot2::geom_point(data = m, ggplot2::aes(.data$at, .data$row, shape = .data$mark, fill = .data$mark),
-                                 size = 2.3, stroke = 0.6, colour = "#1F2937") +
+                                 size = 2.3 * max(0.6, pitch / 13.7), stroke = 0.6, colour = look$ink) +
       ggplot2::scale_shape_manual(values = setNames(shapes[seq_along(kinds)], kinds), drop = FALSE) +
-      ggplot2::scale_fill_manual(values = setNames(fills[seq_along(kinds)], kinds), drop = FALSE)
+      ggplot2::scale_fill_manual(values = setNames(fills[seq_along(kinds)], kinds), drop = FALSE) +
+      legend_in(rows, c("shape", "fill"))
   }
-  note <- join_notes("Bars: time on treatment.", if (any(d$on)) "Arrow: treatment goes on.", data_note(shell))
   p <- p +
-    ggplot2::facet_grid(arm ~ ., scales = "free_y", space = "free_y",
-                        labeller = ggplot2::label_wrap_gen(14)) +
-    ggplot2::scale_x_continuous(expand = ggplot2::expansion(c(0, 0.04)), limits = c(0, NA)) +
-    ggplot2::labs(x = xlab, y = "Participant", caption = note) +
+    ggplot2::facet_grid(arm ~ ., scales = "free_y", space = "free_y", labeller = ggplot2::as_labeller(cohort)) +
+    ggplot2::scale_x_continuous(breaks = function(l) seq(0, l[2], time_step(l[2])), labels = axis_numbers(log = TRUE),
+                                expand = ggplot2::expansion(c(0, 0.04)), limits = c(0, NA)) +
+    ggplot2::labs(x = xlab, y = "Participant") +
     theme_trial() +
     ggplot2::theme(panel.grid.major.y = ggplot2::element_blank(),
-                   panel.grid.major.x = ggplot2::element_line(colour = "#E5E7EB", linewidth = 0.35),
-                   axis.text.y = ggplot2::element_text(size = 7), strip.clip = "off",
-                   strip.text.y = ggplot2::element_text(angle = 0, hjust = 0))
+                   panel.grid.major.x = ggplot2::element_line(colour = look$grid, linewidth = look$thin),
+                   panel.spacing.y = ggplot2::unit(6, "pt"),
+                   legend.key.width = ggplot2::unit(12, "pt"),
+                   axis.text.y = if (pitch < 1.1 * look$small) ggplot2::element_blank() else ggplot2::element_text(size = look$small),
+                   strip.text.y = ggplot2::element_text(angle = 0, hjust = 0, margin = ggplot2::margin(l = 6)))
   if (shell) p <- p + ggplot2::scale_y_discrete(labels = function(x) rep("XXXX", length(x)))
-  attr(p, "fig_height") <- 0.75 + 0.19 * nrow(d) + 0.12 * nlevels(d$arm) + 0.16 * length(strsplit(note, "\n")[[1]])
-  p
+  # A cohort with one participant is lower than its name
+  names <- tapply(d$id, d$arm, length)
+  least <- 1.08 * look$text * lines_of(cohort(names(names))) + 2
+  k <- length(names)
+  finish(p, c("Bars: time on treatment.", if (any(d$on)) "Arrow: treatment goes on."), shell,
+         sum(pmax(pitch * (names + 0.2), least)) / 72, legend = rows, other = 6 * (k - 1))
 }

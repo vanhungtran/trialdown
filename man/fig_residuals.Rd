@@ -12,7 +12,7 @@ example from \code{\link[stats:lm]{stats::lm()}} or \code{\link[nlme:lme]{nlme::
 residuals within participants.}
 }
 \value{
-A ggplot.
+A ggplot. \code{\link[=fig_height]{fig_height()}} gives the height that suits it.
 }
 \description{
 Residuals against fitted values and against normal quantiles, side by side.

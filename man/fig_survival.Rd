@@ -13,6 +13,7 @@ fig_survival(
   xlab = "Months after the first dose",
   ylab = "Without an event (\%)",
   least = 1,
+  medians = NULL,
   study = current_study()
 )
 }
@@ -35,6 +36,9 @@ time if not given.}
 
 \item{least}{Fewest participants of an arm for which a curve is drawn.}
 
+\item{medians}{Draw dashed lines at the median of each curve? With \code{NULL} they are drawn
+if they stand far enough apart to be read.}
+
 \item{study}{The study to use.}
 }
 \value{
@@ -42,7 +46,7 @@ A ggplot. \code{\link[=fig_height]{fig_height()}} gives the height that suits it
 }
 \description{
 One step curve per cohort or arm, with marks for censored participants and the
-numbers at risk below the axis. Without data it draws the layout.
+numbers at risk below the axis. Without data it draws the shell.
 }
 \examples{
 study <- read_study(example_study("single_arm"))

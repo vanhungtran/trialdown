@@ -16,12 +16,13 @@ fig_profile(
   visits = c("Baseline", "Visit 2", "Visit 3", "Visit 4", "Visit 5"),
   increase = FALSE,
   higher_better = increase,
+  n = FALSE,
   study = current_study()
 )
 }
 \arguments{
 \item{data}{Data frame with one row per participant and time point, or \code{NULL}
-for the layout.}
+for the shell.}
 
 \item{value, time, arm}{Names of the columns with the value, the time point and
 the treatment. A numeric \code{time} gives a continuous axis; a factor or
@@ -33,26 +34,30 @@ character gives one step per level.}
 
 \item{zero}{Draw a line at zero? Useful for change from baseline.}
 
-\item{visits}{Time points drawn in the layout.}
+\item{visits}{Time points drawn in the shell.}
 
-\item{increase}{Should the layout show an increase, for an endpoint that rises
+\item{increase}{Should the shell show an increase, for an endpoint that rises
 when the treatment works?}
 
-\item{higher_better}{Should the layout show the treated arms above the control?
+\item{higher_better}{Should the shell show the treated arms above the control?
 It follows \code{increase} unless stated. With \code{increase = TRUE} and
 \code{higher_better = FALSE} the values rise in all arms and most in the control,
 as symptoms do in a challenge trial.}
 
+\item{n}{Print the number of participants with a value under each time point, one row
+per arm?}
+
 \item{study}{The study to use.}
 }
 \value{
-A ggplot.
+A ggplot. \code{\link[=fig_height]{fig_height()}} gives the height that suits it.
 }
 \description{
 Means with error bars per visit or time point. Without data it draws the
-layout for the analysis plan and says so under the figure.
+shell for the analysis plan and says so in the figure.
 }
 \examples{
 read_study(example_study())
 fig_profile(ylab = "Change from baseline")
+fig_profile(ylab = "Change from baseline", n = TRUE)
 }

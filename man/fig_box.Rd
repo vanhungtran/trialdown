@@ -17,7 +17,7 @@ fig_box(
 }
 \arguments{
 \item{data}{Data frame with one row per participant and time point, or \code{NULL}
-for the layout.}
+for the shell.}
 
 \item{value, arm}{Names of the columns with the value and the treatment.}
 
@@ -31,7 +31,7 @@ for the layout.}
 \item{study}{The study to use.}
 }
 \value{
-A ggplot.
+A ggplot. \code{\link[=fig_height]{fig_height()}} gives the height that suits it.
 }
 \description{
 For pharmacokinetic parameters by dose, or any other single value per

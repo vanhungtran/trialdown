@@ -16,7 +16,7 @@ fig_waterfall(
 )
 }
 \arguments{
-\item{data}{Data frame with one row per participant, or \code{NULL} for the layout.}
+\item{data}{Data frame with one row per participant, or \code{NULL} for the shell.}
 
 \item{value}{Column with the best change from baseline in percent. Participants
 without a value have no bar; the note under the figure gives their number.}

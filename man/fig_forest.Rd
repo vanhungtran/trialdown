@@ -19,18 +19,19 @@ fig_forest(
   shell_labels = c("Primary analysis", "Sensitivity analysis", "Per-protocol set",
     "Subgroup 1", "Subgroup 2"),
   increase = FALSE,
+  heads = c("Analysis", "Estimate (95\% CI)"),
   study = current_study()
 )
 }
 \arguments{
-\item{data}{Data frame with one row per estimate, or \code{NULL} for the layout.}
+\item{data}{Data frame with one row per estimate, or \code{NULL} for the shell.}
 
 \item{label, estimate, lower, upper}{Names of the columns with the row label, the
 estimate and the limits of its confidence interval.}
 
-\item{group}{Name of a column that splits the figure into panels, one below
-the other. Use \code{"arm"} if several arms are compared with the control. With
-one value in the column there are no panels.}
+\item{group}{Name of a column that puts the rows into groups, each with a heading:
+\code{"arm"} if several arms are compared with the control, or a column with the factor
+(sex, age) of each subgroup. With one value in the column there are no headings.}
 
 \item{ratio}{Are the estimates ratios? The axis is then logarithmic with the
 reference line at 1 instead of 0.}
@@ -40,16 +41,20 @@ non-inferiority margin.}
 
 \item{xlab}{Axis title.}
 
-\item{favours}{Two texts for the left and the right of the reference line,
-for example \code{c("Favours test", "Favours control")}.}
+\item{favours}{Two texts for the left and the right of the reference line, printed
+under the axis, for example \code{c("Favours Product X", "Favours vehicle")}. The figure
+does not know which direction is better, so nothing is printed without them.}
 
 \item{digits}{Decimal places of the printed numbers.}
 
-\item{shell_labels}{Row labels of the layout: the planned analyses and
-subgroups. A named list of labels gives one panel per name, for example one
+\item{shell_labels}{Row labels of the shell: the planned analyses and
+subgroups. A named list of labels gives one group per name, for example one
 per dose.}
 
-\item{increase}{Should the layout show differences above the reference line?}
+\item{increase}{Should the shell show differences above the reference line?}
+
+\item{heads}{Heads of the column with the labels and of the column with the numbers,
+or \code{NULL}.}
 
 \item{study}{The study to use.}
 }
@@ -64,6 +69,6 @@ numbers are printed beside the plot.
 \examples{
 est <- data.frame(label = c("Primary analysis", "Per-protocol set"),
                   estimate = c(-4.1, -4.4), lower = c(-6.3, -6.8), upper = c(-1.9, -2.0))
-fig_forest(est, xlab = "Difference in EASI")
-fig_forest(shell_labels = c("Primary analysis", "Per-protocol set", "Women", "Men"))
+fig_forest(est, xlab = "Difference in EASI", favours = c("Favours Product X", "Favours vehicle"))
+fig_forest(shell_labels = list("All participants" = "Primary analysis", Sex = c("Women", "Men")))
 }

@@ -19,7 +19,7 @@ fig_swimmer(
 )
 }
 \arguments{
-\item{data}{Data frame with one row per participant, or \code{NULL} for the layout.}
+\item{data}{Data frame with one row per participant, or \code{NULL} for the shell.}
 
 \item{marks}{Data frame with one row per mark, or \code{NULL}. Participants that are
 not in \code{data} are left out.}
@@ -33,7 +33,7 @@ levels of a factor give the order of the legend.}
 
 \item{arm, id}{Columns with the cohort (or arm) and the participant.}
 
-\item{shell_marks}{Kinds of marks drawn in the layout.}
+\item{shell_marks}{Kinds of marks drawn in the shell.}
 
 \item{xlab}{Axis title.}
 

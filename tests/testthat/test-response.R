@@ -279,3 +279,69 @@ test_that("the swimmer plot has a bar for each participant and only their marks"
   many <- data.frame(USUBJID = who[1], AVAL = 1:6, EVENT = letters[1:6])
   expect_error(fig_swimmer(d, many), "5 kinds of marks")
 })
+
+test_that("median lines are drawn where they can be read", {
+  x <- example_of("single_arm")
+  lines <- function(p) sum(vapply(p$layers, function(l) inherits(l$geom, "GeomSegment"), NA))
+  # Three medians that stand apart, and three close to each other
+  pfs <- x$adtte[x$adtte$PARAMCD == "PFS", ]
+  os <- x$adtte[x$adtte$PARAMCD == "OS", ]
+  p <- fig_survival(pfs)
+  expect_match(p$labels$caption, "Dashed lines: median.", fixed = TRUE)
+  drawn_at <- sort(drawn(p, "GeomSegment")$x)
+  half <- vapply(x$arms, function(a) limits_at(product_limit(pfs$AVAL[pfs$TRT01A == a], pfs$CNSR[pfs$TRT01A == a] == 0), 0)[1], 0)
+  expect_length(drawn_at, length(half))
+  expect_equal(lines(fig_survival(os)), 0)
+  expect_no_match(fig_survival(os)$labels$caption, "median")
+  expect_equal(lines(fig_survival(os, medians = TRUE)), 2)
+  expect_equal(lines(fig_survival(pfs, medians = FALSE)), 0)
+  # Each line ends where the curve crosses one half
+  for (i in seq_along(x$arms)) {
+    fit <- km_fit(pfs$AVAL[pfs$TRT01A == x$arms[i]], pfs$CNSR[pfs$TRT01A == x$arms[i]] == 0)
+    expect_true(min(fit$time[fit$surv <= 0.5]) %in% drawn_at)
+  }
+})
+
+test_that("a legend is there if there is something to tell apart", {
+  x <- example_of("single_arm")
+  one <- x$adtte[x$adtte$PARAMCD == "OS" & x$adtte$TRT01A == x$arms[2], ]
+  p <- fig_survival(one)
+  expect_equal(p$theme$legend.position, "none")
+  expect_equal(unique(drawn(p, "GeomStep")$colour), unname(arm_colours(x$study)[2]))
+  expect_equal(unique(drawn(p, "GeomStep")$linetype), unname(arm_dashes(x$study)[2]))
+  expect_equal(fig_survival()$theme$legend.position, "top")
+  # Four long entries of the waterfall plot stand in as many rows as the width asks for
+  rows <- function(p) p$guides$guides$fill$params$nrow
+  expect_equal(rows(fig_waterfall(x$adrs)), 1)
+  long <- setNames(best_responses, paste("Response of the target lesions:", names(best_responses)))
+  expect_gt(rows(fig_waterfall(x$adrs, categories = long)), 1)
+  expect_gt(fig_height(fig_waterfall(x$adrs, categories = long)), fig_height(fig_waterfall(x$adrs)))
+})
+
+test_that("many participants still give a figure that can be read", {
+  x <- example_of("single_arm")
+  letters_of <- function(p) Filter(function(l) inherits(l$geom, "GeomText"), p$layers)
+  many <- function(n) data.frame(TRT01A = x$arms[1], PCHGBEST = seq(60, -90, length.out = n), AVALC = "SD")
+  expect_equal(letters_of(fig_waterfall(many(20)))[[1]]$aes_params$angle, 0)
+  expect_equal(letters_of(fig_waterfall(many(50)))[[1]]$aes_params$angle, 90)
+  expect_length(letters_of(fig_waterfall(many(120))), 0)
+  # Three cohorts below each other, or in two columns on a landscape page
+  columns <- function(p) max(ggplot2::ggplot_build(p)$layout$layout$COL)
+  expect_equal(columns(fig_waterfall(x$adrs)), 1)
+  old <- knitr::opts_current$get("fig.width")
+  withr::with_options(list(knitr.in.progress = TRUE), {
+    knitr::opts_current$set(fig.width = 9.9)
+    wide <- fig_waterfall(x$adrs)
+    knitr::opts_current$set(fig.width = old)
+  })
+  expect_equal(columns(wide), 2)
+  expect_lt(fig_height(wide), 5.4)
+  long <- function(n) data.frame(USUBJID = seq_len(n), TRTA = x$arms[1], TRTDURM = seq_len(n), ONGOFL = "N")
+  expect_s3_class(fig_swimmer(long(100))$theme$axis.text.y, "element_blank")
+  expect_false(inherits(fig_swimmer(long(40))$theme$axis.text.y, "element_blank"))
+  expect_lte(fig_height(fig_swimmer(long(200))), 8.2)
+  for (p in list(fig_waterfall(many(50)), fig_waterfall(many(120)), fig_swimmer(long(100)))) {
+    file <- withr::local_tempfile(fileext = ".png")
+    expect_no_warning(ggplot2::ggsave(file, p, width = 6.4, height = fig_height(p), dpi = 72))
+  }
+})
