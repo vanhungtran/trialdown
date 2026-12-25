@@ -136,3 +136,28 @@ test_that("a figure gets the height it needs, unless the chunk gives one", {
   height(code = "print(fig_schema(study))")
   expect_identical(grDevices::dev.list(), devices)
 })
+
+test_that("a list in the cell of a table gets hanging lines", {
+  text <- function(x) paste0("<w:r><w:rPr/><w:t xml:space=\"preserve\">", x, "</w:t></w:r>")
+  cell <- function(...) {
+    paste0("<w:tc><w:p><w:pPr><w:spacing w:after=\"60\" w:before=\"60\"/><w:ind w:left=\"100\" w:right=\"100\" w:firstLine=\"0\"/></w:pPr>",
+           paste(text(c(...)), collapse = "<w:r><w:br/></w:r>"), "</w:p></w:tc>")
+  }
+  doc <- word_xml("<w:tbl><w:tr>", cell("\u2022 First", "\u2022 Second", "\u2022 Third"), cell("1. One &amp; more", "2. Two"),
+                  cell("1. One", "no list"), cell("Plain"), "</w:tr></w:tbl>")
+  hang_lists(doc)
+  cells <- as.list(w_find(doc, "//w:tc"))
+  expect_equal(lengths(lapply(cells, function(k) w_find(k, "w:p"))), c(3, 2, 1, 1))
+  p <- w_find(cells[[1]], "w:p")
+  expect_equal(w_text(p), c("\u2022First", "\u2022Second", "\u2022Third"))
+  expect_length(w_find(cells[[1]], ".//w:tab"), 3)
+  ind <- w_find(p, "w:pPr/w:ind")
+  expect_equal(unique(w_attr(ind, "left")), "280")
+  expect_equal(unique(w_attr(ind, "hanging")), "180")
+  expect_equal(unique(w_attr(ind, "right")), "100")
+  # Space above the first and below the last line only
+  space <- w_find(p, "w:pPr/w:spacing")
+  expect_equal(w_attr(space, "before"), c("60", "20", "20"))
+  expect_equal(w_attr(space, "after"), c("0", "0", "60"))
+  expect_equal(w_text(w_find(cells[[2]], "w:p"))[1], "1.One & more")
+})

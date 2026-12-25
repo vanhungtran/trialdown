@@ -40,12 +40,28 @@ trial_paper <- function(study = the$study) {
   paper
 }
 
-# Text width in inches of the pages set up by data-raw/make-reference.R. Letter paper
-# is wider and shorter than A4: the margins take up the difference, except on a
-# landscape page.
+# Text width in inches of the pages set up by data-raw/make-reference.R, or of the
+# user's own Word file. Letter paper is wider and shorter than A4: the margins take up
+# the difference, except on a landscape page.
 page_width <- function(orientation = "portrait", study = the$study) {
-  switch(orientation, portrait = 6.5, landscape = if (trial_paper(study) == "letter") 9.2 else 9.9,
-         stop2("orientation is 'portrait' or 'landscape'."))
+  if (!orientation %in% c("portrait", "landscape")) stop2("orientation is 'portrait' or 'landscape'.")
+  own <- word_template(study)
+  if (!is.null(own)) return(own_width(own)[[orientation]])
+  if (orientation == "portrait") 6.5 else if (trial_paper(study) == "letter") 9.2 else 9.9
+}
+
+# The same for a Word file, which is read again only after it was changed
+own_width <- function(file) {
+  key <- paste(file, file.mtime(file))
+  if (!identical(the$page$key, key)) {
+    page <- find_one(word_part(file, "word/document.xml"), "/w:document/w:body/w:sectPr")
+    size <- as.numeric(xml2::xml_attrs(find_one(page, "w:pgSz"))[c("w", "h")])
+    margins <- as.numeric(xml2::xml_attrs(find_one(page, "w:pgMar"))[c("left", "right")])
+    text <- (range(size) - sum(margins)) / 1440
+    the$page <- if (anyNA(text)) list(key = key, portrait = 6.5, landscape = 9.9) else
+      list(key = key, portrait = text[1], landscape = text[2])
+  }
+  the$page
 }
 
 #' Format a table for a trial document

@@ -1,10 +1,25 @@
 #' Word output format for trial documents
 #'
 #' Wraps [officedown::rdocx_document()]. The header shows the study identifier,
-#' the document title and the sponsor; the footer shows version, date, status
-#' and page number. All of it comes from `study.yml`, on portrait and on
-#' landscape pages.
+#' the document title and the sponsor; the footer shows version, date, status, the
+#' mark "Confidential" and the page number. All of it comes from `study.yml`, on
+#' portrait and on landscape pages. The cover has neither header nor footer.
 #'
+#' @section Look of the documents:
+#' These entries of `study.yml` hold for all documents of a trial. Each may be left out.
+#' * `style:` colours of headings, tables and figures: `navy` (default), `teal` or
+#'   `grey`; see [trial_palette()].
+#' * `font:` font of the text, the tables and the figures; default `Calibri`. It has to
+#'   be on the computer of the reader too.
+#' * `paper:` `A4` (default) or `letter`.
+#' * `logo:` a picture for the cover, a png or jpg file next to `study.yml`.
+#' * `confidentiality:` the text at the foot of the cover. With `""` it is left out.
+#' * `page_mark:` the short mark in the footer of each page; default `Confidential`.
+#'   With `""` it is left out.
+#' * `word_template:` a Word file of your own with styles, header, footer and margins;
+#'   see [use_word_template()].
+#'
+#' @section Text:
 #' Three things in the text are handled on the way to Word:
 #' * Blocks fenced with `::: guidance` hold instructions to the writer. They are
 #'   printed on a tinted ground, or left out with `guidance = FALSE`.
@@ -12,7 +27,9 @@
 #' * `# Heading {.unnumbered}` gives a heading without a number,
 #'   `# Heading {.unnumbered .unlisted}` one that also stays out of the table of
 #'   contents, and `# Heading {.appendix}` gives "Appendix 1", "Appendix 2" and
-#'   so on.
+#'   so on. `# Heading {.hidden}` is counted but not printed: ICH E3 numbers the title
+#'   page of a study report as section 1, so `# Title page {.hidden}` above the cover
+#'   makes the synopsis section 2. It has to stand before the first numbered heading.
 #'
 #' Headings become bookmarks in Word. Give tables an id that no heading has, for
 #' example with the prefix `tbl-`; otherwise a cross-reference points to the
@@ -105,14 +122,19 @@ finish_docx <- function(file, document, study) {
   dir <- tempfile("trialdown-docx-")
   on.exit(unlink(dir, recursive = TRUE))
   officer::unpack_folder(file, dir)
-  part <- file.path(dir, "word", "document.xml")
-  doc <- xml2::read_xml(part)
+  part <- function(name) file.path(dir, "word", name)
+  read <- function(name) if (file.exists(part(name))) xml2::read_xml(part(name))
+  doc <- read("document.xml")
+  numbering <- read("numbering.xml")
+  scheme <- skip_hidden(doc, heading_scheme(read("styles.xml"), numbering))
   tidy_breaks(doc)
-  tidy_sections(doc)
+  tidy_sections(doc, page_width("landscape", study))
   space_before_text(doc)
   keep_with_list(doc)
-  fill_fields(doc)
-  xml2::write_xml(doc, part, options = "as_xml")
+  hang_lists(doc)
+  fill_fields(doc, scheme)
+  xml2::write_xml(doc, part("document.xml"), options = "as_xml")
+  if (!is.null(numbering)) xml2::write_xml(numbering, part("numbering.xml"), options = "as_xml")
 
   info <- document_info(document, study)
   core <- file.path(dir, "docProps", "core.xml")

@@ -54,6 +54,7 @@ reference:
   - render_trial
   - trial_docx
   - trial_setup
+  - use_word_template
 
 - title: Study file
   desc: Read `study.yml`, find contradictions, and use its facts in the text.

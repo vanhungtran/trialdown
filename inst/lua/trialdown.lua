@@ -1,4 +1,4 @@
--- Guidance blocks, unnumbered and appendix headings, highlighted placeholders.
+-- Guidance blocks, unnumbered, hidden and appendix headings, highlighted placeholders.
 
 local show_guidance = true
 
@@ -42,10 +42,14 @@ end
 
 local function plain_heading(header)
   local style
-  if header.classes:includes("appendix") and header.level == 1 then
+  if header.classes:includes("hidden") and header.level == 1 then
+    -- Counted, not printed: skip_hidden() in R/fields.R looks for this mark
+    return pandoc.RawBlock("openxml",
+      '<w:bookmarkStart w:id="0" w:name="trialdown_hidden"/><w:bookmarkEnd w:id="0"/>')
+  elseif header.classes:includes("appendix") and header.level == 1 then
     style = "Appendix Heading"
-  elseif header.classes:includes("unlisted") and header.level == 1 then
-    style = "TOC Heading"
+  elseif header.classes:includes("unlisted") and header.level <= 2 then
+    style = header.level == 1 and "TOC Heading" or "TOC Heading 2"
   elseif header.classes:includes("unnumbered") and header.level <= 2 then
     style = "Heading " .. header.level .. " Unnumbered"
   end
@@ -138,8 +142,8 @@ local function mark_placeholders(inlines)
 end
 
 -- Without a citation the list of references is empty. An unnumbered heading over
--- it is left out, once the guidance under it is gone; a numbered one is kept,
--- since later numbers depend on it, and gets the word "None."
+-- it is left out if no guidance stands under it; a numbered one is kept, since
+-- later numbers depend on it, and gets the word "None."
 local function empty_references(doc)
   local cited = doc.meta.nocite ~= nil
   doc:walk({ Cite = function() cited = true end })
@@ -152,7 +156,7 @@ local function empty_references(doc)
       local unnumbered = heading and heading.classes:includes("unnumbered")
       if not unnumbered then
         out:insert(pandoc.Para({ pandoc.Str("None.") }))
-      elseif not show_guidance and out[#out] == heading then
+      elseif out[#out] == heading then
         out:remove()
       end
     elseif show_guidance or not (block.t == "Div" and block.classes:includes("guidance")) then

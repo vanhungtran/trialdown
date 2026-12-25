@@ -66,6 +66,11 @@ current_document <- function(document) {
 #'
 #' The first pages of a document, filled from `study.yml`.
 #'
+#' The cover shows the picture named under `logo:` in `study.yml`, if there is one, and at
+#' the foot of the page the text under `confidentiality:`. Without this entry a standard
+#' text is printed, with `confidentiality: ""` none. `confidentiality_note()` gives the
+#' same text in a box, for use elsewhere in a document.
+#'
 #' @param document `"protocol"`, `"sap"` or `"report"`; default: the document
 #'   being rendered.
 #' @param study The study to use.
@@ -99,24 +104,71 @@ cover_page <- function(document = NULL, study = current_study()) {
     "Version and date" = paste0(info$version, ", ", info$date),
     "Status" = info$status
   )
+  note <- confidentiality_text(study)
   trial_blocks(
+    cover_logo(study),
     styled(study$id %||% "[STUDY-ID]", "Cover Kicker"),
     styled(info$title, "Cover Title"),
     styled(study$title %||% "[Full title]", "Cover Subtitle"),
-    form(names(rows), rows),
-    styled("&nbsp;", "Table Note"),
-    confidentiality_note(study)
+    cover_facts(names(rows), rows),
+    if (nzchar(note)) styled(note, "Cover Note")
+  )
+}
+
+# The facts on the cover: a plain list, without the grounds and lines of other tables
+cover_facts <- function(label, value) {
+  pal <- trial_palette()
+  x <- form(label, value, widths = c(1.6, 4.9), size = 10.5)
+  x <- flextable::border_remove(x)
+  x <- flextable::hline_top(x, border = officer::fp_border(color = pal$main, width = 1), part = "body")
+  x <- flextable::bg(x, bg = "transparent")
+  x <- flextable::bold(x, bold = FALSE)
+  x <- flextable::color(x, j = 1, color = pal$main)
+  x <- flextable::padding(x, j = 1, padding.left = 0)
+  flextable::padding(x, i = 1, padding.top = 9)
+}
+
+# The logo fills a box of 2.4 by 0.9 inches in one direction and keeps its proportions.
+# The span around the picture keeps pandoc from making a figure with a caption of it.
+cover_logo <- function(study) {
+  file <- file_of_study("logo", study, c("png", "jpg", "jpeg"))
+  if (is.null(file)) return(NULL)
+  size <- picture_size(file)
+  size <- round(size * min(2.4 / size[1], 0.9 / size[2]), 2)
+  styled(sprintf("[![Logo](<%s>){width=%sin height=%sin}]{}", file, size[1], size[2]), "Cover Logo")
+}
+
+# Width and height of a picture in pixels, as the first bytes of the file give them
+picture_size <- function(file) {
+  b <- as.integer(readBin(file, "raw", file.size(file)))
+  number <- function(i) b[i] * 256 + b[i + 1]
+  size <- NULL
+  if (identical(b[1:4], c(137L, 80L, 78L, 71L))) size <- c(number(19), number(23))
+  if (identical(b[1:2], c(255L, 216L))) {
+    # A jpg is a chain of parts with their lengths. The size is in the part SOF.
+    i <- 3
+    while (i + 8 < length(b) && !b[i + 1] %in% c(192:195, 197:199, 201:203, 205:207)) i <- i + 2 + number(i + 2)
+    if (i + 8 < length(b)) size <- c(number(i + 7), number(i + 5))
+  }
+  if (is.null(size) || anyNA(size) || any(size < 1)) {
+    stop2("logo: ", basename(file), " in study.yml cannot be read as a png or jpg picture.")
+  }
+  size
+}
+
+confidentiality_text <- function(study) {
+  if (!is.null(study$confidentiality)) return(trimws(paste(unlist(study$confidentiality), collapse = " ")))
+  paste0(
+    "Confidential. This document belongs to ", study$sponsor$name %||% "[Sponsor]",
+    ". It may be used for this trial only, and may be shown to others only as far as ",
+    "the trial, an ethics committee, an authority or the law requires."
   )
 }
 
 #' @rdname cover_page
 #' @export
 confidentiality_note <- function(study = current_study()) {
-  text <- study$confidentiality %||% paste0(
-    "Confidential. This document belongs to ", study$sponsor$name %||% "[Sponsor]",
-    ". It may be used for this trial only, and may be shown to others only as far as ",
-    "the trial, an ethics committee, an authority or the law requires."
-  )
+  text <- confidentiality_text(study)
   pal <- trial_palette()
   x <- trial_ft(data.frame(text = text), type = "form", widths = 1, size = 9.5)
   x <- flextable::bold(x, bold = FALSE)
@@ -139,7 +191,7 @@ signature_page <- function(document = NULL, study = current_study()) {
         c = c("", "Date"),
         d = c("", "")
       ),
-      type = "form", widths = c(1.5, 2.9, 0.7, 1.4)
+      type = "form", widths = c(1.8, 2.65, 0.65, 1.4)
     )
   })
   pal <- trial_palette()
@@ -154,7 +206,7 @@ signature_page <- function(document = NULL, study = current_study()) {
   })
   spaced <- list()
   for (x in tables) spaced <- c(spaced, list(x, styled("&nbsp;", "Table Note")))
-  do.call(trial_blocks, spaced)
+  do.call(trial_blocks, spaced[-length(spaced)])
 }
 
 #' Contacts and version history
@@ -171,12 +223,16 @@ signature_page <- function(document = NULL, study = current_study()) {
 #' version_history("sap")
 contacts_table <- function(study = current_study()) {
   people <- study$contacts %||% list(list(role = "[Role]", name = "[Name]"))
-  value <- lapply(people, function(p) {
-    c(p$name, p$organisation, p$address,
-      if (!is_blank(p$phone)) paste("Phone:", p$phone),
-      if (!is_blank(p$email)) paste("E-mail:", p$email))
-  })
-  form(vapply(people, function(p) p$role %||% "[Role]", ""), value)
+  cell <- function(...) paste(c(...), collapse = "\n")
+  x <- data.frame(
+    Role = vapply(people, function(p) cell(p$role %||% "[Role]"), ""),
+    Name = vapply(people, function(p) cell(p$name, p$organisation, p$address), ""),
+    Contact = vapply(people, function(p) cell(p$phone, p$email), "")
+  )
+  names(x)[2] <- "Name and address"
+  widths <- c(1.7, 2.9, 1.9)
+  if (!any(nzchar(x$Contact))) x <- x[-3]
+  flextable::bold(trial_ft(x, "grid", widths = widths[seq_along(x)]), j = 1)
 }
 
 #' @rdname contacts_table
@@ -211,7 +267,9 @@ synopsis_table <- function(study = current_study()) {
     if (length(x)) bullets(vapply(x, function(o) o[[field]] %||% "[text]", ""))
   }
   n <- tryCatch(sample_size_text(study), error = function(e) "[sample size]")
-  given <- function(a) paste(c(a$product, a$dose, a$route), collapse = ", ")
+  # Within the sentence a capital is left only to names and abbreviations
+  small <- function(x) if (is.null(x)) NULL else sub("^([A-Z])(?=[a-z ])", "\\L\\1", x, perl = TRUE)
+  given <- function(a) paste(c(a$product, small(a$dose), small(a$route)), collapse = ", ")
   line <- function(a, text) paste0(a$label %||% "[arm]", if (nzchar(text)) paste0(": ", text))
   single <- is_single(study)
   treatments <- if (single) unique(vapply(study$arms, given, "")) else vapply(study$arms, function(a) line(a, given(a)), "")

@@ -64,20 +64,29 @@ tidy_breaks <- function(doc) {
 }
 
 # officedown closes a landscape block with a section of its own. Give each
-# section the margins, header and footer of the document and start it on the next
-# page. A landscape block at the very end leaves an empty page behind it.
-tidy_sections <- function(doc) {
+# section the paper, margins, header and footer of the document and start it on the
+# next page. A landscape block at the very end leaves an empty page behind it.
+# width: text width of a landscape page in inches
+tidy_sections <- function(doc, width = NULL) {
   body <- find_one(doc, "/w:document/w:body")
   final <- find_one(body, "w:sectPr")
+  first_page(body, final)
   inner <- find_all(body, "w:p/w:pPr/w:sectPr")
   if (!length(inner)) return(invisible())
+  paper <- range(as.numeric(xml2::xml_attrs(find_one(final, "w:pgSz"))[c("w", "h")]))
   for (s in as.list(inner)) {
+    # officedown knows A4 only
     size <- find_one(s, "w:pgSz")
+    turned <- identical(xml2::xml_attr(size, "orient"), "landscape")
+    if (!anyNA(paper)) {
+      xml2::xml_set_attr(size, "w:w", paper[if (turned) 2 else 1], ns = NS)
+      xml2::xml_set_attr(size, "w:h", paper[if (turned) 1 else 2], ns = NS)
+    }
     columns <- find_one(s, "w:cols")
     parts <- c(
       as.list(find_all(final, "w:headerReference|w:footerReference")),
       list(wml("<w:type w:val=\"nextPage\"/>"), size,
-           find_one(final, "w:pgMar"), columns)
+           find_one(final, "w:pgMar"), find_one(s, "w:pgNumType"), columns, find_one(s, "w:titlePg"))
     )
     parts <- Filter(found, parts)
     old <- xml2::xml_children(s)
@@ -86,6 +95,9 @@ tidy_sections <- function(doc) {
     # The paragraph that carries the section must not need a page of its own
     p <- xml2::xml_parent(xml2::xml_parent(s))
     if (!length(find_all(p, "w:r"))) tiny(p)
+    # On top of a page Word leaves out the space above a paragraph, but not here
+    top <- find_one(p, paste0("following-sibling::*[", not_bookmark, "][1][self::w:p][w:r][not(w:pPr/w:spacing)]"))
+    if (found(top)) add_property(top, "<w:spacing w:before=\"0\"/>", before_spacing)
   }
   last <- find_one(body, paste0("*[", not_bookmark, " and not(self::w:sectPr)][last()]"))
   closing <- find_one(last, "self::w:p[not(w:r)]/w:pPr/w:sectPr")
@@ -93,13 +105,45 @@ tidy_sections <- function(doc) {
     xml2::xml_replace(find_one(final, "w:pgSz"), find_one(closing, "w:pgSz"))
     xml2::xml_remove(closing)
   }
+  if (!is.null(width)) {
+    for (s in as.list(find_all(body, ".//w:sectPr[w:pgSz/@w:orient = 'landscape']"))) turn_margins(s, width)
+  }
   invisible()
 }
 
+# The cover has a header and footer of its own, if the Word file that the document
+# started from says so for the first page. Word reads this, and the number of the
+# first page, from the first section.
+first_page <- function(body, final) {
+  first <- find_one(body, "w:p/w:pPr/w:sectPr")
+  if (!found(first)) first <- final
+  title <- find_one(final, "w:titlePg")
+  if (found(title) && !length(find_all(body, "w:p[w:pPr/w:pStyle/@w:val = 'CoverTitle']"))) xml2::xml_remove(title)
+  if (identical(first, final)) return(invisible())
+  for (x in list(find_one(final, "w:pgNumType"), find_one(final, "w:titlePg"))) {
+    if (!found(x)) next
+    xml2::xml_add_child(first, x)
+    xml2::xml_remove(x)
+  }
+}
+
+# Set the side margins of a landscape page, so that the tables fill the text width
+turn_margins <- function(s, width) {
+  margins <- find_one(s, "w:pgMar")
+  old <- as.numeric(xml2::xml_attrs(margins)[c("left", "right")])
+  more <- as.numeric(xml2::xml_attr(find_one(s, "w:pgSz"), "w")) - sum(old) - width * 1440
+  if (is.na(more) || abs(more) < 20) return(invisible())
+  xml2::xml_set_attr(margins, "w:left", round(old[1] + more / 2), ns = NS)
+  xml2::xml_set_attr(margins, "w:right", round(old[2] + more / 2), ns = NS)
+}
+
+# Properties of a paragraph that stand before its spacing
+before_spacing <- c("pStyle", "keepNext", "keepLines", "pageBreakBefore", "framePr", "widowControl", "numPr", "pBdr",
+                    "shd", "tabs")
+
 tiny <- function(p) {
   xml2::xml_remove(find_all(p, "w:pPr/w:spacing"))
-  add_property(p, "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"20\" w:lineRule=\"exact\"/>",
-               c("pStyle", "keepNext", "keepLines", "pageBreakBefore", "numPr", "pBdr", "shd", "tabs"))
+  add_property(p, "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"20\" w:lineRule=\"exact\"/>", before_spacing)
 }
 
 # Text that follows a table or a list directly would touch it
@@ -107,13 +151,12 @@ space_before_text <- function(doc) {
   space <- function(behind, twips) {
     after <- find_all(doc, paste0(
       "/w:document/w:body/", behind, "/following-sibling::*[", not_bookmark,
-      "][1][self::w:p][w:r][not(w:pPr/w:numPr)]"
+      " and not(w:pPr/w:pStyle/@w:val = 'CoverNote')][1][self::w:p][w:r][not(w:pPr/w:numPr)]"
     ))
     for (p in as.list(after)) {
       if (!style_of(p) %in% c("", "BodyText", "FirstParagraph", "Compact", "Guidance")) next
       if (length(find_all(p, "w:pPr/w:spacing"))) next
-      add_property(p, sprintf("<w:spacing w:before=\"%d\"/>", twips),
-                   c("pStyle", "keepNext", "keepLines", "pageBreakBefore", "numPr", "pBdr", "shd", "tabs"))
+      add_property(p, sprintf("<w:spacing w:before=\"%d\"/>", twips), before_spacing)
     }
   }
   space("w:tbl", 180L)
@@ -132,29 +175,145 @@ keep_with_list <- function(doc) {
   }
 }
 
-# Headings with their numbers, as the numbering of the reference document
-# gives them
-heading_table <- function(doc) {
+# A list in the cell of a flextable: each item becomes a paragraph of its own, whose
+# further lines stand under the first word
+hang_lists <- function(doc) {
+  cells <- find_all(doc, paste0("//w:tc/w:p[w:pPr[w:spacing and w:ind]]",
+                                "[w:r[w:t][1]/w:t[starts-with(., '\u2022 ') or starts-with(., '1. ')]]"))
+  mark <- "^(\u2022|[0-9]+\\.) +"
+  for (p in as.list(cells)) {
+    runs <- find_all(p, "w:r")
+    is_break <- vapply(as.list(runs), function(r) found(find_one(r, "w:br")), NA)
+    item <- cumsum(is_break) + 1
+    text <- vapply(split(as.list(runs), item), function(r) paste(xml2::xml_text(r), collapse = ""), "")
+    if (!all(grepl(mark, text))) next
+    n <- length(text)
+    hang <- if (startsWith(text[[1]], "\u2022")) 180 else if (n < 10) 230 else 300
+    for (k in rev(seq_len(n))) {
+      xml2::xml_add_sibling(p, p, .where = "after")
+      new <- find_one(p, "following-sibling::w:p[1]")
+      xml2::xml_remove(find_all(new, "w:r")[item != k | is_break])
+      first <- find_one(new, "w:r/w:t")
+      line <- xml2::xml_text(first)
+      xml2::xml_set_text(first, sub("^(\\S+) .*$", "\\1", line))
+      xml2::xml_add_sibling(first, wml(paste0("<w:t xml:space=\"preserve\">", xml_escape(sub(mark, "", line)), "</w:t>")),
+                            .where = "after")
+      xml2::xml_add_sibling(first, wml("<w:tab/>"), .where = "after")
+      ind <- find_one(new, "w:pPr/w:ind")
+      xml2::xml_set_attr(ind, "w:left", as.numeric(xml2::xml_attr(ind, "left")) + hang, ns = NS)
+      xml2::xml_set_attr(ind, "w:hanging", hang, ns = NS)
+      for (a in c("w:firstLine", "w:firstLineChars")) xml2::xml_set_attr(ind, a, NULL, ns = NS)
+      space <- find_one(new, "w:pPr/w:spacing")
+      if (k > 1) xml2::xml_set_attr(space, "w:before", 20, ns = NS)
+      if (k < n) xml2::xml_set_attr(space, "w:after", 0, ns = NS)
+    }
+    xml2::xml_remove(p)
+  }
+}
+
+# The automatic numbers of the headings, as styles.xml and numbering.xml give them: for
+# each style its list, its level, and start, format and text of all levels of the list.
+# Without arguments those of the package.
+heading_level <- c(Heading1 = 1, Heading2 = 2, Heading3 = 3, Heading4 = 4, Heading1Unnumbered = 1,
+                   Heading2Unnumbered = 2, AppendixHeading = 1)
+heading_scheme <- function(styles = package_part("styles.xml"), numbering = package_part("numbering.xml")) {
+  out <- list()
+  if (is.null(styles) || is.null(numbering)) return(out)
+  val <- function(x, path) xml2::xml_attr(find_one(x, path), "val")
+  first_of <- function(...) Find(Negate(is.na), list(...))
+  by <- function(what, attribute, value) sprintf("/w:%s[@w:%s = '%s']", what, attribute, value)
+  for (style in names(heading_level)) {
+    # The style itself, or the one that it is based on
+    s <- find_one(styles, paste0("/w:styles", by("style", "styleId", style)))
+    num <- val(s, "w:pPr/w:numPr/w:numId")
+    while (is.na(num) && !is.na(val(s, "w:basedOn"))) {
+      s <- find_one(styles, paste0("/w:styles", by("style", "styleId", val(s, "w:basedOn"))))
+      num <- val(s, "w:pPr/w:numPr/w:numId")
+    }
+    n <- find_one(numbering, paste0("/w:numbering", by("num", "numId", num)))
+    a <- find_one(numbering, paste0("/w:numbering", by("abstractNum", "abstractNumId", val(n, "w:abstractNumId"))))
+    if (found(find_one(a, "w:numStyleLink"))) {
+      a <- find_one(numbering, sprintf("/w:numbering/w:abstractNum[w:styleLink/@w:val = '%s']", val(a, "w:numStyleLink")))
+    }
+    if (!found(a)) next
+    level <- first_of(xml2::xml_attr(find_one(a, sprintf("w:lvl[w:pStyle/@w:val = '%s']", style)), "ilvl"),
+                      val(s, "w:pPr/w:numPr/w:ilvl"), "0")
+    levels <- lapply(0:as.integer(level), function(k) {
+      own <- find_one(n, paste0("w:lvlOverride[@w:ilvl = '", k, "']"))
+      l <- find_one(own, "w:lvl")
+      if (!found(l)) l <- find_one(a, paste0("w:lvl[@w:ilvl = '", k, "']"))
+      start <- find_one(own, "w:startOverride")
+      if (!found(start)) start <- find_one(l, "w:start")
+      list(node = start, start = as.integer(first_of(xml2::xml_attr(start, "val"), "0")),
+           format = first_of(val(l, "w:numFmt"), "decimal"), text = first_of(val(l, "w:lvlText"), ""),
+           plain = found(find_one(l, "w:isLgl")), behind = first_of(val(l, "w:suff"), "tab"))
+    })
+    out[[style]] <- list(list = xml2::xml_attr(a, "abstractNumId"), levels = levels)
+  }
+  out
+}
+
+package_part <- function(name) word_part(pkg_file("docx", "reference.docx"), paste0("word/", name))
+
+# 3 as 3, iii, C and so on
+count_as <- function(n, format) {
+  roman <- function(n) as.character(utils::as.roman(n))
+  letter <- function(n) strrep(LETTERS[(n - 1) %% 26 + 1], (n - 1) %/% 26 + 1)
+  if (n < 1 && format != "none") return(as.character(n))
+  switch(format, upperRoman = roman(n), lowerRoman = tolower(roman(n)), upperLetter = letter(n),
+         lowerLetter = tolower(letter(n)), decimalZero = sprintf("%02d", n), none = "", as.character(n))
+}
+
+# `# Title page {.hidden}` is counted but not printed. The filter in inst/lua leaves a
+# bookmark in its place, and the first heading with a number starts after it.
+skip_hidden <- function(doc, scheme) {
+  mark <- "w:bookmarkStart[@w:name = 'trialdown_hidden']"
+  marks <- find_all(doc, paste0("/w:document/w:body/", mark))
+  if (!length(marks)) return(invisible(scheme))
+  printed <- "preceding-sibling::w:p[w:pPr/w:pStyle/@w:val = 'Heading1']"
+  late <- vapply(as.list(marks), function(m) found(find_one(m, printed)), NA)
+  if (any(late)) {
+    warning("A heading with {.hidden} keeps its number only if it stands before the first numbered heading.", call. = FALSE)
+  }
+  first <- scheme$Heading1$levels[[1]]
+  if (!is.null(first) && found(first$node)) {
+    scheme <- lapply(scheme, function(s) {
+      if (s$list == scheme$Heading1$list) s$levels[[1]]$start <- first$start + sum(!late)
+      s
+    })
+    xml2::xml_set_attr(first$node, "w:val", first$start + sum(!late), ns = NS)
+  }
+  xml2::xml_remove(find_all(doc, paste0("/w:document/w:body/w:bookmarkEnd[preceding-sibling::*[1][self::", mark, "]]")))
+  xml2::xml_remove(marks)
+  invisible(scheme)
+}
+
+# Headings with their numbers, as Word counts them
+heading_table <- function(doc, scheme = heading_scheme()) {
   p <- find_all(doc, "/w:document/w:body/w:p[w:pPr/w:pStyle]")
   style <- style_of(p)
-  level <- c(Heading1 = 1, Heading2 = 2, Heading3 = 3, Heading4 = 4, Heading1Unnumbered = 1,
-             Heading2Unnumbered = 2, AppendixHeading = 1)[style]
-  keep <- !is.na(level)
+  keep <- style %in% names(heading_level)
   p <- p[keep]
   style <- style[keep]
-  level <- unname(level[keep])
-  count <- integer(4)
-  appendix <- 0
-  number <- character(length(p))
+  count <- list()
+  label <- behind <- character(length(p))
   for (i in seq_along(p)) {
-    if (style[i] == "AppendixHeading") {
-      appendix <- appendix + 1
-      number[i] <- paste("Appendix", appendix)
-    } else if (!grepl("Unnumbered$", style[i])) {
-      count[level[i]] <- count[level[i]] + 1
-      if (level[i] < 4) count[(level[i] + 1):4] <- 0
-      number[i] <- paste(count[seq_len(level[i])], collapse = ".")
+    s <- scheme[[style[i]]]
+    if (is.null(s)) next
+    k <- length(s$levels)
+    # NA: no heading of this level yet
+    now <- count[[s$list]] %||% rep(NA_integer_, 9)
+    now[k] <- if (is.na(now[k])) s$levels[[k]]$start else now[k] + 1L
+    now[-seq_len(k)] <- NA
+    count[[s$list]] <- now
+    own <- s$levels[[k]]
+    label[i] <- own$text
+    for (j in seq_len(k)) {
+      n <- if (is.na(now[j])) s$levels[[j]]$start - 1L else now[j]
+      n <- count_as(n, if (own$plain) "decimal" else s$levels[[j]]$format)
+      label[i] <- gsub(paste0("%", j), n, label[i], fixed = TRUE)
     }
+    behind[i] <- own$behind
   }
   # The bookmark is in the heading or, for a whole section, in front of it
   bookmark <- vapply(as.list(p), function(x) {
@@ -164,9 +323,9 @@ heading_table <- function(doc) {
     }
     b
   }, "")
-  data.frame(bookmark = bookmark, level = level, number = number,
-             text = vapply(as.list(p), text_of, ""), appendix = style == "AppendixHeading",
-             anchor = mark_entries(p, 1000))
+  # A reference shows the number without the point at its end
+  data.frame(bookmark = bookmark, level = unname(heading_level[style]), number = sub("[. ]+$", "", label),
+             label = label, behind = behind, text = vapply(as.list(p), text_of, ""), anchor = mark_entries(p, 1000))
 }
 
 # When Word renews a list of contents, it deletes the bookmarks that the old
@@ -205,8 +364,8 @@ set_field <- function(run, value) {
   }
 }
 
-fill_fields <- function(doc) {
-  headings <- heading_table(doc)
+fill_fields <- function(doc, scheme = heading_scheme()) {
+  headings <- heading_table(doc, scheme)
   numbers <- setNames(headings$number, headings$bookmark)
 
   # Captions
@@ -248,9 +407,10 @@ fill_fields <- function(doc) {
                             text = captions$text[k], anchor = captions$anchor[k])
     } else {
       h <- headings[headings$level <= 3, ]
+      tab <- h$behind == "tab"
       entries <- data.frame(
-        style = paste0("TOC", h$level), number = ifelse(h$appendix, "", h$number),
-        text = paste0(ifelse(h$appendix, paste0(h$number, ". "), ""), h$text), anchor = h$anchor
+        style = paste0("TOC", h$level), number = ifelse(tab, h$label, ""),
+        text = paste0(ifelse(tab, "", h$label), ifelse(h$behind == "space", " ", ""), h$text), anchor = h$anchor
       )
     }
     fill_contents(run, entries)
@@ -281,9 +441,13 @@ fill_contents <- function(run, entries) {
   xml2::xml_add_sibling(at, wml("<w:p/>"), .where = "after")
   at <- find_one(at, "following-sibling::w:p[1]")
   tiny(at)
-  # Its mark is hidden: a list that fills the page to the last line would
-  # otherwise push it, and with it an empty page, onto the next one
-  xml2::xml_add_child(properties_of(at), wml("<w:rPr><w:vanish/></w:rPr>"))
+  # In front of a new page its mark is hidden: a list that fills the page to the last
+  # line would otherwise push it, and with it an empty page, onto the next one. In front
+  # of anything else it is kept, because Word joins a paragraph without a mark to the
+  # next one, and a heading would lose its number.
+  new_page <- find_one(at, paste0("following-sibling::*[", not_bookmark, "][1][self::w:p[w:pPr/w:pageBreakBefore or ",
+                                  "w:r/w:br/@w:type = 'page']]"))
+  if (found(new_page)) xml2::xml_add_child(properties_of(at), wml("<w:rPr><w:vanish/></w:rPr>"))
   xml2::xml_add_child(at, end)
   xml2::xml_remove(end)
   for (x in rev(as.list(xml2::xml_children(entry(entries[1, ]))[-1]))) {

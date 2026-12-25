@@ -25,6 +25,12 @@ R Markdown document; \code{confidentiality_note()} returns a flextable.
 \description{
 The first pages of a document, filled from \code{study.yml}.
 }
+\details{
+The cover shows the picture named under \verb{logo:} in \code{study.yml}, if there is one, and at
+the foot of the page the text under \verb{confidentiality:}. Without this entry a standard
+text is printed, with \code{confidentiality: ""} none. \code{confidentiality_note()} gives the
+same text in a box, for use elsewhere in a document.
+}
 \examples{
 study <- read_study(example_study())
 cover_page("sap")

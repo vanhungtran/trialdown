@@ -1,10 +1,11 @@
 # Builds inst/docx/reference.docx: the Word styles, heading numbering, header
-# and footer that every document of the package starts from.
+# and footer that every document of the package starts from, and the file that
+# use_word_template() hands out.
 #
 # The styles are written out here instead of being taken from an existing Word
 # file, so no theme font can override a font set below. The {{tokens}} in the
 # header and footer are replaced from study.yml each time a document is
-# rendered (see R/reference.R).
+# rendered, and so are the colours, the font and the paper (see R/reference.R).
 #
 # Run from the package root: Rscript data-raw/make-reference.R
 
@@ -50,10 +51,10 @@ rpr <- function(size = NULL, bold = NULL, italic = NULL, color = NULL,
   if (nzchar(out)) paste0("<w:rPr>", out, "</w:rPr>") else ""
 }
 
-# pPr order: keepNext, keepLines, pageBreakBefore, numPr, pBdr, shd, tabs,
+# pPr order: keepNext, keepLines, pageBreakBefore, framePr, numPr, pBdr, shd, tabs,
 # spacing, ind, contextualSpacing, jc, outlineLvl.
 ppr <- function(before = NULL, after = NULL, line_rule = NULL, keep_next = FALSE,
-                keep_lines = FALSE, num = NULL, border = "", shade = NULL,
+                keep_lines = FALSE, frame = "", num = NULL, border = "", shade = NULL,
                 tabs = "", left = NULL, right = NULL, hanging = NULL,
                 contextual = FALSE, align = NULL, outline = NULL) {
   sp <- c(
@@ -69,6 +70,7 @@ ppr <- function(before = NULL, after = NULL, line_rule = NULL, keep_next = FALSE
   out <- paste0(
     if (is.na(keep_next)) '<w:keepNext w:val="0"/>' else if (keep_next) "<w:keepNext/>" else "",
     if (keep_lines) "<w:keepLines/>" else "",
+    frame,
     if (is.null(num)) "" else sprintf(
       '<w:numPr>%s<w:numId w:val="%d"/></w:numPr>',
       if (num[2] > 0) sprintf('<w:ilvl w:val="%d"/>', num[2]) else "", num[1]
@@ -86,13 +88,20 @@ ppr <- function(before = NULL, after = NULL, line_rule = NULL, keep_next = FALSE
   if (nzchar(out)) paste0("<w:pPr>", out, "</w:pPr>") else ""
 }
 
+# Styles that Word has under the same name. If one of them were marked as custom, Word
+# would rename it when somebody saves the file: "Body Text1".
+built_in <- paste0(
+  "^(heading|toc|caption|header|footer|Normal|Title|Subtitle|footnote|Hyperlink|table of|",
+  "Body Text|Block Text|Bibliography|Date)|^TOC Heading$"
+)
+
 style <- function(type, id, name, based = NULL, nxt = NULL, link = NULL,
                   p = "", r = "", default = FALSE, quick = TRUE, priority = NULL,
                   extra = "") {
   paste0(
     sprintf('<w:style w:type="%s"%s%s w:styleId="%s">', type,
             if (default) ' w:default="1"' else "",
-            if (!default && !grepl("^(heading|toc|caption|header|footer|Normal|Title|Subtitle|footnote|Hyperlink|table of)", name)) ' w:customStyle="1"' else "",
+            if (!default && !grepl(built_in, name)) ' w:customStyle="1"' else "",
             id),
     sprintf('<w:name w:val="%s"/>', name),
     if (is.null(based)) "" else sprintf('<w:basedOn w:val="%s"/>', based),
@@ -106,7 +115,12 @@ style <- function(type, id, name, based = NULL, nxt = NULL, link = NULL,
 para <- function(...) style("paragraph", ...)
 char <- function(...) style("character", ...)
 
-toc_tabs <- '<w:tab w:val="left" w:pos="%d"/><w:tab w:val="right" w:leader="dot" w:pos="9350"/>'
+# An entry of the contents: number, text, page. A long one goes on under its text and
+# ends before the page numbers.
+toc_entry <- function(number, text, ...) {
+  tab <- '<w:tab w:val="left" w:pos="%d"/><w:tab w:val="right" w:leader="dot" w:pos="9350"/>'
+  ppr(line_rule = 1, tabs = sprintf(tab, text), left = text, right = 500, hanging = text - number, ...)
+}
 
 styles <- c(
   # Defaults
@@ -170,18 +184,20 @@ styles <- c(
   para("AppendixHeading", "Appendix Heading", "Normal", "BodyText",
        p = ppr(before = 20, after = 8, keep_next = TRUE, keep_lines = TRUE, num = c(11, 0), outline = 0),
        r = rpr(size = 16, bold = TRUE, color = dark)),
+  # The same without a place in the contents list: "Contents", "Tables", "Figures"
   para("TOCHeading", "TOC Heading", "Normal", "BodyText",
-       p = ppr(before = 12, after = 8, keep_next = TRUE), r = rpr(size = 16, bold = TRUE, color = dark)),
+       p = ppr(before = 20, after = 8, keep_next = TRUE, keep_lines = TRUE), r = rpr(size = 16, bold = TRUE, color = dark)),
+  para("TOCHeading2", "TOC Heading 2", "Normal", "BodyText",
+       p = ppr(before = 14, after = 5, keep_next = TRUE, keep_lines = TRUE), r = rpr(size = 13, bold = TRUE, color = main)),
 
   # Contents lists
   para("TOC1", "toc 1", "Normal", "Normal", quick = FALSE, priority = 39,
-       p = ppr(before = 4, after = 2, line_rule = 1, tabs = sprintf(toc_tabs, 480L)), r = rpr(bold = TRUE)),
-  para("TOC2", "toc 2", "Normal", "Normal", quick = FALSE, priority = 39,
-       p = ppr(after = 1, line_rule = 1, tabs = sprintf(toc_tabs, 1000L), left = 240)),
-  para("TOC3", "toc 3", "Normal", "Normal", quick = FALSE, priority = 39,
-       p = ppr(after = 1, line_rule = 1, tabs = sprintf(toc_tabs, 1500L), left = 480)),
+       p = toc_entry(0L, 480L, before = 4, after = 2), r = rpr(bold = TRUE)),
+  para("TOC2", "toc 2", "Normal", "Normal", quick = FALSE, priority = 39, p = toc_entry(240L, 1000L, after = 1)),
+  para("TOC3", "toc 3", "Normal", "Normal", quick = FALSE, priority = 39, p = toc_entry(480L, 1500L, after = 1)),
   para("TableofFigures", "table of figures", "Normal", "Normal", quick = FALSE, priority = 99,
-       p = ppr(after = 2, line_rule = 1, tabs = '<w:tab w:val="right" w:leader="dot" w:pos="9350"/>')),
+       p = ppr(after = 2, line_rule = 1, tabs = '<w:tab w:val="right" w:leader="dot" w:pos="9350"/>',
+               left = 400, right = 500, hanging = 400)),
 
   # Tables and figures
   para("Caption", "caption", "Normal", "BodyText", priority = 35,
@@ -196,13 +212,20 @@ styles <- c(
   para("CaptionedFigure", "Captioned Figure", "Figure"),
   para("TableNote", "Table Note", "Normal", p = ppr(before = 2, after = 10, line_rule = 1), r = rpr(size = 9)),
 
-  # Cover page
+  # Cover page. The note on confidentiality is a frame at the foot of the page.
+  para("CoverLogo", "Cover Logo", "Normal", "CoverKicker", p = ppr(after = 0, line_rule = 1)),
   para("CoverKicker", "Cover Kicker", "Normal", "CoverTitle",
-       p = ppr(before = 70, after = 4), r = rpr(size = 13, bold = TRUE, color = accent)),
-  para("CoverTitle", "Cover Title", "Normal", "BodyText",
-       p = ppr(before = 0, after = 8, line_rule = 1.05), r = rpr(size = 24, bold = TRUE, color = dark)),
+       p = ppr(before = 84, after = 4), r = rpr(size = 13, bold = TRUE, color = accent)),
+  para("CoverTitle", "Cover Title", "Normal", "CoverSubtitle",
+       p = ppr(before = 0, after = 8, line_rule = 1), r = rpr(size = 28, bold = TRUE, color = dark)),
   para("CoverSubtitle", "Cover Subtitle", "Normal", "BodyText",
-       p = ppr(before = 0, after = 18, line_rule = 1.1), r = rpr(size = 13, color = main)),
+       p = ppr(before = 0, after = 26, line_rule = 1.1), r = rpr(size = 14, color = main)),
+  para("CoverNote", "Cover Note", "Normal",
+       p = ppr(before = 0, after = 0, line_rule = 1.05,
+               frame = paste0('<w:framePr w:w="9360" w:wrap="around" w:vAnchor="margin" w:hAnchor="margin" ',
+                              'w:xAlign="left" w:yAlign="bottom"/>'),
+               border = sprintf('<w:top w:val="single" w:sz="8" w:space="6" w:color="%s"/>', main)),
+       r = rpr(size = 9, color = "374151")),
 
   # Instructions to the writer; removed when guidance is switched off
   para("Guidance", "Guidance", "Normal",
@@ -279,7 +302,7 @@ numbering_xml <- paste0(
   "</w:numbering>"
 )
 
-# Header and footer: a three-cell table at 100% width, so the same part fits
+# Header and footer: a table of two cells at 100% width, so the same part fits
 # portrait and landscape pages.
 run <- function(text, bold = FALSE) {
   sprintf('<w:r>%s<w:t xml:space="preserve">%s</w:t></w:r>', if (bold) "<w:rPr><w:b/></w:rPr>" else "", text)
@@ -295,7 +318,7 @@ cell <- function(content, pct, align, pstyle) {
                  '<w:p><w:pPr><w:pStyle w:val="%s"/><w:jc w:val="%s"/></w:pPr>%s</w:p></w:tc>'),
           pct * 50L, pstyle, align, content)
 }
-bar <- function(root, pstyle, cells, border) {
+bar <- function(root, pstyle, left, right, pct, border) {
   paste0(
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<w:', root, " ", w_ns, ">",
     '<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>',
@@ -303,21 +326,16 @@ bar <- function(root, pstyle, cells, border) {
     '</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar>',
     '<w:top w:w="40" w:type="dxa"/><w:left w:w="0" w:type="dxa"/>',
     '<w:bottom w:w="40" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr>',
-    '<w:tblGrid><w:gridCol w:w="3120"/><w:gridCol w:w="3120"/><w:gridCol w:w="3120"/></w:tblGrid>',
-    "<w:tr>", paste(cells, collapse = ""), "</w:tr></w:tbl>",
+    sprintf('<w:tblGrid><w:gridCol w:w="%.0f"/><w:gridCol w:w="%.0f"/></w:tblGrid><w:tr>', 93.6 * pct, 93.6 * (100 - pct)),
+    cell(left, pct, "left", pstyle), cell(right, 100L - pct, "right", pstyle), "</w:tr></w:tbl>",
     sprintf('<w:p><w:pPr><w:pStyle w:val="%s"/></w:pPr></w:p></w:%s>', pstyle, root)
   )
 }
-header_xml <- bar("hdr", "Header", c(
-  cell(run("{{id}}", TRUE), 30L, "left", "Header"),
-  cell(run("{{document}}", TRUE), 40L, "center", "Header"),
-  cell(run("{{sponsor}}"), 30L, "right", "Header")
-), "bottom")
-footer_xml <- bar("ftr", "Footer", c(
-  cell(run("Version {{version}} | {{date}}"), 40L, "left", "Footer"),
-  cell(run("{{status}}"), 25L, "center", "Footer"),
-  cell(paste0(run("Page "), field("PAGE"), run(" of "), field("NUMPAGES")), 35L, "right", "Footer")
-), "top")
+header_xml <- bar("hdr", "Header", left = paste0(run("{{id}}", TRUE), run(" | {{document}}")),
+                  right = run("{{sponsor}}"), pct = 60L, border = "bottom")
+footer_xml <- bar("ftr", "Footer", left = run("Version {{version}} | {{date}} | {{status}}"),
+                  right = paste0(run("{{page_mark}} | Page "), field("PAGE"), run(" of "), field("NUMPAGES")),
+                  pct = 62L, border = "top")
 
 write_utf8 <- function(x, file) {
   con <- file(file, open = "wb")
@@ -368,16 +386,75 @@ x <- paste(readLines(settings, warn = FALSE), collapse = "\n")
 x <- gsub("<w:evenAndOddHeaders[^>]*/>|<w:decimalSymbol[^>]*/>|<w:listSeparator[^>]*/>", "", x)
 write_utf8(x, settings)
 
-# A4 with a 6.5 inch text width
+# The text of the file is not printed. It shows the styles to those who change them.
+text <- function(x, style = NULL) {
+  sprintf('<w:r>%s<w:t xml:space="preserve">%s</w:t></w:r>',
+          if (is.null(style)) "" else sprintf('<w:rPr><w:rStyle w:val="%s"/></w:rPr>', style), x)
+}
+line_of <- function(style, ..., extra = "") {
+  sprintf('<w:p><w:pPr><w:pStyle w:val="%s"/>%s</w:pPr>%s</w:p>', style, extra, paste0(...))
+}
+entry <- function(style, number, x) {
+  tab <- "<w:r><w:tab/></w:r>"
+  line_of(style, if (nzchar(number)) paste0(text(number), tab), text(x), tab, text("1"))
+}
+table_row <- function(cells) {
+  cells <- vapply(cells, function(k) line_of("Compact", text(k)), "")
+  paste0("<w:tr>", paste0('<w:tc><w:tcPr><w:tcW w:w="4680" w:type="dxa"/></w:tcPr>', cells, "</w:tc>", collapse = ""), "</w:tr>")
+}
+sample <- c(
+  line_of("CoverKicker", text("Cover Kicker: study number")),
+  line_of("CoverTitle", text("Cover Title: document")),
+  line_of("CoverSubtitle", text("Cover Subtitle: title of the trial")),
+  line_of("BodyText", text(paste(
+    "This file holds the look of the Word documents: the styles, the header and footer, and the size and margins of",
+    "the page. Its text shows the styles and is never printed."))),
+  line_of("BodyText", text(paste(
+    "To change a style, click on its line below, open the list of styles in Word, point to the marked one and choose",
+    "Modify. Keep the names of the styles."))),
+  line_of("BodyText", text(paste(
+    "The words in double braces in the header and footer are filled in from study.yml: id, document, sponsor, version,",
+    "date, status and page_mark. Move, format or delete them as you like. The cover page has a header and footer of its",
+    "own, which are empty."))),
+  line_of("CoverNote", text("Cover Note: the text on confidentiality, in a frame at the foot of the cover page.")),
+  line_of("Heading1", text("Heading 1"), extra = "<w:pageBreakBefore/>"),
+  line_of("Heading2", text("Heading 2")),
+  line_of("Heading3", text("Heading 3")),
+  line_of("Heading4", text("Heading 4")),
+  line_of("FirstParagraph", text("First Paragraph: the one below a heading, a table or a figure.")),
+  line_of("BodyText", text("Body Text: the paragraphs that follow, with a "), text("[Placeholder]", "Placeholder"),
+          text(" and a "), text("Hyperlink", "Hyperlink"), text(".")),
+  line_of("Guidance", text("Guidance: a note to the writer, left out of the finished document.")),
+  line_of("Heading1Unnumbered", text("Heading 1 Unnumbered")),
+  line_of("Heading2Unnumbered", text("Heading 2 Unnumbered")),
+  line_of("AppendixHeading", text("Appendix Heading")),
+  line_of("TableCaption", text("Table Caption")),
+  '<w:tbl><w:tblPr><w:tblStyle w:val="Table"/><w:tblW w:w="9360" w:type="dxa"/><w:tblLook w:val="0020"/></w:tblPr>',
+  '<w:tblGrid><w:gridCol w:w="4680"/><w:gridCol w:w="4680"/></w:tblGrid>',
+  table_row(c("Style Table", "A table written in Markdown")),
+  table_row(c("All other tables", "Colours and font as in study.yml")), "</w:tbl>",
+  line_of("TableNote", text("Table Note")),
+  line_of("Figure", text("Figure: the line that holds a picture")),
+  line_of("ImageCaption", text("Image Caption")),
+  line_of("Bibliography", text(paste("Bibliography: an entry of the list of references. A long entry goes on below its",
+                                     "first words, as this one does when it reaches the end of the line."))),
+  line_of("TOCHeading", text("TOC Heading")),
+  line_of("TOCHeading2", text("TOC Heading 2")),
+  entry("TOC1", "1", "TOC 1"), entry("TOC2", "1.1", "TOC 2"), entry("TOC3", "1.1.1", "TOC 3"),
+  entry("TableofFigures", "", "Table of Figures: an entry of the lists of tables and figures")
+)
+
+# A4 with a 6.5 inch text width. The first page, the cover, has no header and footer.
 doc <- file.path(dir, "word", "document.xml")
 x <- paste(readLines(doc, warn = FALSE), collapse = "\n")
 x <- sub("<w:sectPr.*</w:sectPr>", paste0(
+  paste(sample, collapse = ""),
   "<w:sectPr>",
   '<w:headerReference w:type="default" r:id="rId21"/>',
   '<w:footerReference w:type="default" r:id="rId22"/>',
   '<w:pgSz w:w="11906" w:h="16838"/>',
   '<w:pgMar w:top="1588" w:right="1273" w:bottom="1304" w:left="1273" ',
-  'w:header="680" w:footer="567" w:gutter="0"/><w:cols w:space="708"/></w:sectPr>'), x)
+  'w:header="680" w:footer="567" w:gutter="0"/><w:cols w:space="708"/><w:titlePg/></w:sectPr>'), x)
 write_utf8(x, doc)
 
 out <- file.path("inst", "docx", "reference.docx")
@@ -387,4 +464,4 @@ cat("written:", out, file.size(out), "bytes\n")
 
 # The styles must read back
 s <- styles_info(read_docx(out))
-stopifnot(all(c("heading 1", "Table Caption", "Guidance", "Appendix Heading") %in% s$style_name))
+stopifnot(all(c("heading 1", "Table Caption", "Guidance", "Appendix Heading", "Cover Note") %in% s$style_name))

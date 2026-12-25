@@ -25,11 +25,30 @@ An R Markdown output format.
 }
 \description{
 Wraps \code{\link[officedown:rdocx_document]{officedown::rdocx_document()}}. The header shows the study identifier,
-the document title and the sponsor; the footer shows version, date, status
-and page number. All of it comes from \code{study.yml}, on portrait and on
-landscape pages.
+the document title and the sponsor; the footer shows version, date, status, the
+mark "Confidential" and the page number. All of it comes from \code{study.yml}, on
+portrait and on landscape pages. The cover has neither header nor footer.
 }
-\details{
+\section{Look of the documents}{
+
+These entries of \code{study.yml} hold for all documents of a trial. Each may be left out.
+\itemize{
+\item \verb{style:} colours of headings, tables and figures: \code{navy} (default), \code{teal} or
+\code{grey}; see \code{\link[=trial_palette]{trial_palette()}}.
+\item \verb{font:} font of the text, the tables and the figures; default \code{Calibri}. It has to
+be on the computer of the reader too.
+\item \verb{paper:} \code{A4} (default) or \code{letter}.
+\item \verb{logo:} a picture for the cover, a png or jpg file next to \code{study.yml}.
+\item \verb{confidentiality:} the text at the foot of the cover. With \code{""} it is left out.
+\item \verb{page_mark:} the short mark in the footer of each page; default \code{Confidential}.
+With \code{""} it is left out.
+\item \verb{word_template:} a Word file of your own with styles, header, footer and margins;
+see \code{\link[=use_word_template]{use_word_template()}}.
+}
+}
+
+\section{Text}{
+
 Three things in the text are handled on the way to Word:
 \itemize{
 \item Blocks fenced with \verb{::: guidance} hold instructions to the writer. They are
@@ -38,13 +57,16 @@ printed on a tinted ground, or left out with \code{guidance = FALSE}.
 \item \verb{# Heading \{.unnumbered\}} gives a heading without a number,
 \verb{# Heading \{.unnumbered .unlisted\}} one that also stays out of the table of
 contents, and \verb{# Heading \{.appendix\}} gives "Appendix 1", "Appendix 2" and
-so on.
+so on. \verb{# Heading \{.hidden\}} is counted but not printed: ICH E3 numbers the title
+page of a study report as section 1, so \verb{# Title page \{.hidden\}} above the cover
+makes the synopsis section 2. It has to stand before the first numbered heading.
 }
 
 Headings become bookmarks in Word. Give tables an id that no heading has, for
 example with the prefix \verb{tbl-}; otherwise a cross-reference points to the
 section instead of the table.
 }
+
 \examples{
 \dontrun{
 # In the YAML header of an R Markdown file:

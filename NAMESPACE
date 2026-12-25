@@ -83,6 +83,7 @@ export(two_stage_rate)
 export(use_protocol)
 export(use_report)
 export(use_sap)
+export(use_word_template)
 export(version_history)
 importFrom(ggplot2,.data)
 importFrom(stats,
