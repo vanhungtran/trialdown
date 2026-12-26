@@ -1,0 +1,1085 @@
+---
+output:
+  trialdown::trial_docx:
+    document: report
+bibliography: references.bib
+link-citations: true
+---
+
+<!--
+Clinical study report of the invented trial DEMO-08, a 2 x 2 factorial trial. Facts that the
+documents share stand in study.yml and are printed from there. The first chunks calculate all
+results, because the synopsis needs them; the text and the tables below print them.
+render_trial() writes the Word file.
+-->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "report")
+facts <- type.convert(study$facts, as.is = TRUE)     # study.yml holds text; the models need numbers
+source("statistics.R", local = TRUE)                 # imputation, Rubin's rules, factorial analysis, mixed model
+```
+
+```{r data, include=FALSE}
+# Simulated data. The first lines of simulate-data.R say how your own data take their place.
+source("simulate-data.R", local = TRUE)
+check_trial_data(d)
+
+arms <- arm_labels(study)
+treatments <- vapply(study$factors, `[[`, "", "label")    # Product Z cream, Product V tablets
+controls <- c("vehicle cream", "placebo tablets")         # their controls, as written in a sentence
+adsl <- d$adsl
+randomised <- subset(adsl, RANDFL == "Y")            # the full analysis set
+safety <- subset(adsl, SAFFL == "Y")
+N <- arm_n(safety)                                   # participants per arm: denominators of the safety tables
+
+# Columns of adsl that flag the analysis sets
+sets <- c("Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL", "Safety set" = "SAFFL")
+
+# Treatment-emergent events, with the rules of the analysis plan for a missing judgement
+teae <- subset(d$adae, TRTEMFL == "Y")
+teae$AEREL[is.na(teae$AEREL)] <- "RELATED"
+teae$AESEV[is.na(teae$AESEV)] <- "SEVERE"
+teae$DAYS <- teae$AENDY - teae$ASTDY + 1                # duration; missing if the event had not ended
+site <- subset(teae, startsWith(AEDECOD, "Application site"))     # events of special interest of the cream
+gut <- subset(teae, AEBODSYS == "Gastrointestinal disorders")     # and of the tablets
+
+# All events with plain words in place of the codes, for the listings
+words <- c(Y = "Yes", N = "No", MILD = "Mild", MODERATE = "Moderate", SEVERE = "Severe",
+           RELATED = "Yes", "NOT RELATED" = "No", "DOSE NOT CHANGED" = "None",
+           "DRUG INTERRUPTED" = "Interrupted", "DRUG WITHDRAWN" = "Stopped", FATAL = "Fatal",
+           "RECOVERED/RESOLVED" = "Recovered", "NOT RECOVERED/NOT RESOLVED" = "Not recovered")
+events <- d$adae
+codes <- c("AESEV", "AEREL", "AESER", "AEACN", "AEOUT")
+events[codes] <- lapply(events[codes], function(x) ifelse(x %in% names(words), words[x], x))
+```
+
+```{r numbers, include=FALSE}
+# Numbers in the text, rounded like those of the tables
+num <- function(x, digits = 2) sub("-", "\u2212", fmt_num(x, digits))
+percent <- function(k, n) paste0(fmt_num(100 * k / n), "%")
+share <- function(k, n) paste0(k, " of ", n, " (", percent(k, n), ")")
+ci <- function(x, digits = 2) paste0("95% CI ", num(x$lower, digits), " to ", num(x$upper, digits))
+p_value <- function(p) if (p < 0.001) "p < 0.001" else paste("p =", fmt_p(p))
+date_text <- function(x) {
+  x <- as.POSIXlt(x)
+  paste(x$mday, month.name[x$mon + 1], x$year + 1900)
+}
+person <- function(role) Filter(function(x) x$role == role, study$contacts)[[1]]$name
+
+# Small numbers in words, for the start of a sentence
+word <- function(k, start = FALSE) {
+  if (k > 10) return(k)
+  x <- c("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")[k + 1]
+  if (start) paste0(toupper(substr(x, 1, 1)), substring(x, 2)) else x
+}
+
+# "One of the 20 events was", "Three of the 20 events were"
+of_were <- function(k, n, what) {
+  if (k == 0) paste("None of the", n, what, "was") else paste(word(k, TRUE), "of the", n, what, if (k == 1) "was" else "were")
+}
+
+# "a, b, c and d"
+listed <- function(x) paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
+
+# One value per arm: "w under Vehicle + placebo, x under Product Z + placebo, ..."
+by_arm <- function(x, link = "under") listed(paste(x, link, arms))
+
+# "8 participants under Vehicle + placebo, 5 under Product Z + placebo, ...". arm: the arm of each
+# participant or event; of: participants per arm, for percentages; noun: what is counted, named once
+in_arms <- function(arm, of = NULL, noun = " participants", link = "under") {
+  k <- table(factor(arm, arms))
+  if (is.null(of) && k[1] == 1) noun <- sub("s$", "", noun)
+  by_arm(paste0(k, if (!is.null(of)) paste(" of", of), c(noun, rep("", length(arms) - 1)),
+                if (!is.null(of)) paste0(" (", percent(k, of), ")")), link)
+}
+once <- function(data, arm = "TRTA") data[[arm]][!duplicated(data$USUBJID)]     # each participant once
+
+# The same at the margins of the 2 x 2 table: "x of n participants (p%) under Product Z cream and
+# y of m (q%) under vehicle cream". j: 1 for the cream, 2 for the tablets; arm: the arm of each
+# participant counted, of: the arms of all participants
+receives <- function(arm, j) factorial_data(data.frame(TRTP = arm))[[study$factors[[j]]$id]] == treatments[j]
+at_margin <- function(arm, of, j, noun = " participants") {
+  k <- c(sum(receives(arm, j)), sum(!receives(arm, j)))
+  n <- c(sum(receives(of, j)), sum(!receives(of, j)))
+  paste0(k[1], " of ", n[1], noun, " (", percent(k[1], n[1]), ") under ", treatments[j], " and ",
+         k[2], " of ", n[2], " (", percent(k[2], n[2]), ") under ", controls[j])
+}
+
+# A mean, or another statistic, per arm with its unit
+per_arm <- function(x, arm, f = mean, digits = 1, unit = "") {
+  by_arm(paste0(num(tapply(x, factor(arm, arms), f), digits), unit))
+}
+
+# One row of an own table: number of participants (%) per arm for whom `flag` is TRUE
+count_row <- function(label, flag, arm) {
+  k <- table(factor(arm[flag %in% TRUE], arms))
+  data.frame(label, t(paste0(k, " (", fmt_num(100 * k / table(factor(arm, arms))), ")")))
+}
+```
+
+```{r primary-model, include=FALSE}
+# One row per participant of the full analysis set; changes from baseline with one column per visit
+visits <- c("Week 4", "Week 8", "Week 12")
+people <- subset(d$adeff, AVISIT == "Baseline", c(USUBJID, TRTP, SITEID, BASE))
+people$TRTP <- factor(people$TRTP, arms)
+people <- factorial_data(people)                     # CREAM and TABLET: each treatment or its control
+by_visit <- function(data, value = "CHG") {
+  sapply(visits, function(v) {
+    at <- data[data$AVISIT == v, ]
+    at[[value]][match(people$USUBJID, at$USUBJID)]
+  })
+}
+recorded <- by_visit(d$adeff)
+
+# Hypothetical strategy: values after rescue medication are set to missing
+eff <- d$adeff
+after_rescue <- eff$RESCFL %in% "Y"
+eff[after_rescue, c("AVAL", "CHG")] <- NA
+changes <- by_visit(eff)
+people$RESCUED <- people$USUBJID %in% eff$USUBJID[after_rescue]
+people$IMPUTED <- is.na(changes[, "Week 12"])
+
+# 1. Imputation of weeks 4, 8 and 12 together, with a mean for each of the four arms, so that the
+# imputation does not assume that the treatments do not interact; 2. analysis of covariance of each
+# data set at the margins of the 2 x 2 table, with the interaction added for the cells; 3. Rubin's rules
+m <- facts$imputations
+primary_model <- CHG ~ CREAM + TABLET + SITEID + BASE
+x <- model.matrix(~ TRTP + SITEID + BASE, people)
+imputed <- impute_visits(changes, x, imputations = m, seed = facts$seed)
+primary <- mi_factorial(imputed[, "Week 12", ], people, primary_model)
+
+# The same analysis of covariance without imputation, for the checks of the model
+people$CHG <- changes[, "Week 12"]
+fit <- lm(primary_model, data = people)
+```
+
+```{r sensitivity-models, include=FALSE}
+# One row for each treatment against its control, at the margins
+margin_rows <- function(label, x) {
+  e <- x$effects[x$effects$type == "margin", ]
+  data.frame(label = label, arm = e$group, e[c("estimate", "lower", "upper", "p")])
+}
+
+# 1. Tipping point, for each treatment in turn: its imputed values are made worse in steps of 2 points
+tipping <- function(id) {
+  x <- do.call(rbind, lapply(seq(0, 16, 2), function(s) {
+    e <- mi_factorial(imputed[, "Week 12", ], people, primary_model, worse = id, shift = s)$effects
+    data.frame(shift = s, e[e$type == "margin" & e$factor == id, c("group", "estimate", "se", "df", "lower", "upper", "p")])
+  }))
+  names(x)[names(x) == "group"] <- "arm"
+  attr(x, "missing") <- tapply(people$IMPUTED, people[[id]], sum)
+  attr(x, "imputations") <- m
+  x
+}
+shifted <- list(tipping("CREAM"), tipping("TABLET"))
+
+# 2. Copy reference: after the study treatment was stopped, missing values follow the arm with both controls
+completed <- people$USUBJID %in% adsl$USUBJID[adsl$EOTSTT %in% "COMPLETED"]
+copied <- people
+copied$TRTP[people$TRTP != control_arm() & !completed & !people$RESCUED] <- control_arm()
+reference <- impute_visits(changes, x, x_as = model.matrix(~ TRTP + SITEID + BASE, copied),
+                           imputations = m, seed = facts$seed)
+copy_reference <- mi_factorial(reference[, "Week 12", ], people, primary_model)
+
+# 3. Mixed model for repeated measures, without imputation
+mixed <- mmrm_factorial(factorial_data(subset(eff, AVISIT != "Baseline")), at = "Week 12")
+
+# Supplementary: per-protocol set, and treatment policy strategy for both intercurrent events
+pps <- people$USUBJID %in% adsl$USUBJID[adsl$PPROTFL == "Y"]
+per_protocol <- mi_factorial(imputed[, "Week 12", ], people, primary_model, rows = pps)
+policy <- mi_factorial(impute_visits(recorded, x, imputations = m, seed = facts$seed)[, "Week 12", ],
+                       transform(people, IMPUTED = is.na(recorded[, "Week 12"])), primary_model)
+
+# One row per analysis and treatment, for the table and the figure
+models <- rbind(
+  margin_rows("Primary analysis", primary),
+  margin_rows("Copy reference", copy_reference),
+  data.frame(label = "Mixed model for repeated measures", mixed$contrasts[c("arm", "estimate", "lower", "upper", "p")]),
+  margin_rows("Per-protocol set", per_protocol),
+  margin_rows("Treatment policy for all events", policy)
+)
+models <- models[order(match(models$arm, treatments)), ]       # the figure shows one treatment after the other
+```
+
+```{r subgroup-models, include=FALSE}
+who <- adsl[match(people$USUBJID, adsl$USUBJID), ]
+people$SEX <- who$SEX
+people$AGEGROUP <- ifelse(who$AGE < 40, "Below 40 years", "40 years and older")
+
+# The primary analysis in a part of the participants, without centre
+subgroup <- function(label, rows) {
+  margin_rows(paste0(label, " (n = ", sum(rows), ")"),
+              mi_factorial(imputed[, "Week 12", ], people, CHG ~ CREAM + TABLET + BASE, rows = rows))
+}
+groups <- rbind(
+  subgroup("Women", people$SEX == "Female"),
+  subgroup("Men", people$SEX == "Male"),
+  subgroup("Below 40 years", who$AGE < 40),
+  subgroup("40 years and older", who$AGE >= 40)
+)
+groups <- groups[order(match(groups$arm, treatments)), ]
+centres <- do.call(rbind, lapply(sort(unique(people$SITEID)), function(s) {
+  subgroup(paste("Centre", s), people$SITEID == s)
+}))
+centres <- centres[order(match(centres$arm, treatments)), ]
+
+# Interaction of each treatment with a subgroup: F-test in the values recorded at week 12
+interaction_p <- function(group, id) {
+  main <- update(fit, paste(". ~ . +", group), data = people)
+  anova(main, update(main, paste0(". ~ . + ", id, ":", group)))[2, "Pr(>F)"]
+}
+p_interaction <- sapply(c(CREAM = "CREAM", TABLET = "TABLET"), function(id) {
+  c(Sex = interaction_p("SEX", id), Age = interaction_p("AGEGROUP", id), Centre = interaction_p("SITEID", id))
+})
+```
+
+```{r itch-model, include=FALSE}
+# The steps of the primary analysis for the peak itch score. The parameter ITCHH holds the
+# weekly means without the scores from the first day of rescue medication on.
+itch <- subset(d$aditch, PARAMCD == "ITCHH")
+itch_changes <- by_visit(itch)
+itch_people <- transform(people, BASE = itch$BASE[match(USUBJID, itch$USUBJID)],
+                         IMPUTED = is.na(itch_changes[, "Week 12"]))
+itch_x <- model.matrix(~ TRTP + SITEID + BASE, itch_people)
+itch_imputed <- impute_visits(itch_changes, itch_x, imputations = m, seed = facts$seed)
+itch_result <- mi_factorial(itch_imputed[, "Week 12", ], itch_people, primary_model)
+```
+
+```{r text-numbers, include=FALSE}
+# Results that the text names, with a short name: j = 1 for the cream, j = 2 for the tablets
+margin_of <- function(x, j) x$effects[x$effects$type == "margin" & x$effects$factor == study$factors[[j]]$id, ]
+effect <- list(margin_of(primary, 1), margin_of(primary, 2))
+together <- primary$effects[primary$effects$type == "interaction", ]
+inside <- primary$effects[primary$effects$type == "within", ]
+itch_effect <- list(margin_of(itch_result, 1), margin_of(itch_result, 2))
+itch_together <- itch_result$effects[itch_result$effects$type == "interaction", ]
+result_text <- function(x) paste0(num(x$estimate), " points (", ci(x), "; ", p_value(x$p), ")")
+# Model means of the two levels of a treatment, averaged over the other
+level_mean <- function(x, level) x$margins$mean[x$margins$level == level]
+cell_mean <- setNames(primary$cells$mean, primary$cells$arm)[arms]
+assumed <- as.numeric(unlist(study$sample_size$delta))
+
+# Mean of the recorded changes in each arm, at each visit
+observed <- apply(changes, 2, function(v) tapply(v, people$TRTP, mean, na.rm = TRUE))
+
+# Tipping point: the first step whose interval includes zero, and the mean of the imputed changes per arm
+tip <- vapply(shifted, function(s) s$shift[s$upper >= 0][1], 0)
+tip_text <- function(t) if (is.na(t)) "for none of the shifts up to 16 points" else paste("at a shift of", t, "points")
+imputed_mean <- tapply(rowMeans(imputed[, "Week 12", ])[people$IMPUTED], people$TRTP[people$IMPUTED], mean)
+
+# Participants who left the trial, who stopped the study treatment early, and who did this but stayed in the trial
+left <- subset(randomised, EOSSTT == "DISCONTINUED")
+stopped <- subset(randomised, EOTSTT %in% "DISCONTINUED")
+stayed <- subset(stopped, EOSSTT != "DISCONTINUED")
+stopped_for <- function(reason, ...) in_arms(stopped$TRT01P[stopped$DCTREAS == reason], ...)
+
+# Adverse events
+serious <- subset(teae, AESER == "Y")
+site_stopped <- subset(site, AEACN == "DRUG WITHDRAWN")
+with_event <- function(term) in_arms(once(teae[teae$AEDECOD == term, ]), N)
+term_at_margin <- function(term, j) at_margin(once(teae[teae$AEDECOD == term, ]), safety$TRT01A, j)
+```
+
+<!-- if: report == "csr" -->
+# Title page {.hidden}
+
+```{r cover}
+cover_page()
+```
+
+The first participant gave consent on `r date_text(min(adsl$RFICDT))`, and the last visit took place on `r date_text(max(adsl$EOSDT, na.rm = TRUE))`. The coordinating investigator was `r person("Principal investigator")`. `r person("Sponsor representative")` of `r study$sponsor$name` is responsible for this report. The trial was conducted in accordance with Good Clinical Practice, including the archiving of essential documents.
+
+\newpage
+
+# Synopsis
+
+```{r synopsis}
+synopsis_table()
+```
+
+**Participants.** In all, `r nrow(adsl)` people were screened and `r nrow(randomised)` were randomised, `r in_arms(randomised$TRT01P, noun = "", link = "to")`. All randomised participants are in the full analysis set, `r sum(adsl$PPROTFL == "Y")` in the per-protocol set and `r nrow(safety)` in the safety set. The trial was left early by `r nrow(left)` participants. The study treatment was stopped early by `r nrow(stopped)`; `r nrow(stayed)` of them stayed in the trial.
+
+**Efficacy.** From baseline to week 12 the EASI fell by `r by_arm(paste(num(-cell_mean), "points"))` (model means). At the margins of the 2 x 2 table the difference between Product Z cream and vehicle cream was `r result_text(effect[[1]])`, and that between Product V tablets and placebo tablets `r result_text(effect[[2]])`. The interaction of the two treatments was estimated as `r num(together$estimate)` points (`r ci(together)`). The sensitivity and supplementary analyses gave differences between `r num(min(models$estimate[models$arm == treatments[1]]))` and `r num(max(models$estimate[models$arm == treatments[1]]))` points for the cream and between `r num(min(models$estimate[models$arm == treatments[2]]))` and `r num(max(models$estimate[models$arm == treatments[2]]))` points for the tablets. The difference in the weekly mean of the peak itch score was `r result_text(itch_effect[[1]])` for the cream and `r result_text(itch_effect[[2]])` for the tablets.
+
+**Safety.** Treatment-emergent adverse events were reported for `r in_arms(once(teae), N)`. Reactions at the application site were reported for `r at_margin(once(site), safety$TRT01A, 1)`; `r word(sum(site$AESEV == "SEVERE"))` of the `r nrow(site)` reactions were severe, and `r nrow(site_stopped)` led to the end of treatment. Gastrointestinal events were reported for `r at_margin(once(gut), safety$TRT01A, 2)`. Nobody died. `r word(length(once(serious)), TRUE)` participants had a serious adverse event; none of these events was judged as related. One participant under Product Z cream and Product V tablets had liver values of more than 3 times the upper limit of normal, which returned to normal.
+
+**Conclusion.** In adults with moderate atopic dermatitis, Product Z 1% cream and Product V 10 mg tablets each lowered the EASI after 12 weeks by about `r num(-effect[[1]]$estimate, 0)` and `r num(-effect[[2]]$estimate, 0)` points more than their controls, and each reduced itch. The trial cannot tell whether the effects add up when both are used: the confidence interval of the interaction is wide. Reactions at the application site were more frequent under the cream, gastrointestinal events under the tablets.
+
+\newpage
+
+# Table of contents
+
+<!---BLOCK_TOC--->
+
+## Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+## Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+The appendices are listed in Table \@ref(tab:tbl-appendices).
+
+# List of abbreviations and definition of terms
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Ethics
+
+## Independent ethics committee or institutional review board
+
+The protocol, `r document_version("protocol")`, the information for participants and the consent form were reviewed by one ethics committee in each of the two countries, as part of the approval under Regulation (EU) No 536/2014. Both Member States of the European Union (EU) had approved the trial by `r date_text(study$milestones$approval)`. The protocol was not amended. The committees are listed in appendix 16.1.3.
+
+## Ethical conduct of the study
+
+The study was conducted in accordance with the protocol, the ethical principles of the Declaration of Helsinki, ICH E6(R3) Good Clinical Practice and the applicable law.
+
+## Patient information and consent
+
+The investigators explained the trial to each participant orally and in writing and gave at least 24 hours for questions and for a decision. Written consent was obtained at the screening visit before any trial procedure. During the trial nothing became known that could have changed the decision of a participant to take part. The information for participants and the consent form belong to appendix 16.1.3.
+
+# Investigators and study administrative structure
+
+The following persons and organisations had the main tasks in the trial.
+
+```{r contacts}
+contacts_table()
+```
+
+The randomisation list was made by a statistician of Example Statistics who had no other task in the trial. The medical monitor reviewed the blinded safety data once a month. There was no data monitoring committee. The investigators and their qualifications are listed in appendix 16.1.4.
+
+# Introduction
+
+Atopic dermatitis is a common inflammatory skin disease with recurrent eczema and intense itch [@langan2020]. Patients with mild or moderate disease use emollients and an anti-inflammatory cream or ointment on the lesions [@wollenberg2022]. Topical corticosteroids act well, but prolonged use can cause atrophy of the skin and other local harm [@hengge2006], and itch often goes on when the eczema improves.
+
+Product Z is a cream without a corticosteroid that inhibits the release of inflammatory cytokines in the skin. In the phase 2 trial 202 the Eczema Area and Severity Index (EASI) fell under Product Z 1% cream by 4 points more than under vehicle cream within 6 weeks. Product V is a tablet that blocks a receptor of itch signals in the nerves of the skin. In the phase 1b trial 104 it reduced itch within 2 weeks; its effect on the eczema itself was expected to be smaller.
+
+This trial was done to find out whether each of the two products is better than its control after 12 weeks. It answers both questions in one trial with four arms, in which every participant takes part in both comparisons [@montgomery2003], and it estimates whether the effects add up when both products are used.
+
+# Study objectives
+
+Table \@ref(tab:tbl-objectives) gives the objectives with their endpoints.
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+# Investigational plan
+
+## Overall study design and plan
+
+This was a `r tolower(study$design_text)` in `r study$centres`. Each participant was randomised to Product Z cream or vehicle cream and at the same time to Product V tablets or placebo tablets, so that the four arms received the four combinations in the ratio 1:1:1:1 (Table \@ref(tab:tbl-arms)). Figure \@ref(fig:fig-schema) shows the course of the trial: a screening period of `r study$schema$screening`, treatment for `r study$schema$treatment` and a follow-up of `r study$schema$follow_up`. Table \@ref(tab:tbl-schedule) gives the visits with their assessments. The protocol is given in appendix 16.1.1, a sample case report form in appendix 16.1.2.
+
+```{r fig-schema, fig.cap="Study design"}
+fig_schema()
+```
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+schedule_table("schedule.csv", orientation = "portrait")
+```
+
+## Discussion of the study design and choice of control
+
+**Factorial design.** Both products were ready for a trial of 12 weeks, and they act on the disease in different ways, the cream on the inflammation in the skin and the tablets on itch signals. In a 2 x 2 factorial design each product is compared with its control in all participants, at the margins of the table, so that one trial of 300 participants answers both questions [@montgomery2003]. This holds if the products do not interact; the trial was not designed to find an interaction. As their actions differ, an effect of the two together of about the sum of the single effects, or a little less, was expected. The analysis at the margins was fixed in the plan before the data were seen [@kahan2023factorial].
+
+**Control.** The cream base itself improves dry skin. Only a comparison with the same cream without the active substance shows what the substance adds, and placebo tablets that look like Product V tablets keep the comparison of the tablets blind. Twelve weeks without an active product were acceptable for the participants of the arm with both controls, because the disease is not dangerous in its moderate form, every participant received an emollient, and rescue medication was available.
+
+**Randomisation and blinding.** The EASI and the itch score depend on judgement. The trial was therefore randomised and double-blind, with a double dummy, and the EASI was assessed before the participant was asked about adverse events.
+
+**Duration.** In trial 202 the difference from vehicle cream still increased between weeks 4 and 6. A treatment of 12 weeks was expected to show the full effect of both products and gave data on their tolerability over a longer period.
+
+**Population.** The range of the EASI from above 7 to 21 is that of moderate disease [@leshem2015]. Participants with at least 4 points on the itch scale were chosen so that an effect on itch could be seen.
+
+## Selection of study population
+
+### Inclusion criteria
+
+Participants had to meet all of the following criteria:
+
+`r eligibility_list("inclusion")`
+
+### Exclusion criteria
+
+Participants who met any of the following criteria were not included:
+
+`r eligibility_list("exclusion")`
+
+### Removal of patients from therapy or assessment
+
+The study treatment, that is, the cream and the tablets, was stopped if
+
+- the participant wished so;
+- an adverse event made it necessary, in particular a severe reaction at the application site or a moderate one that returned after an interruption;
+- the liver values reached the limits of the protocol;
+- the participant became pregnant;
+- the investigator saw no benefit for the participant in going on.
+
+Participants who stopped the study treatment stayed in the trial, and visits and diary went on as planned. A participant left the trial by withdrawing consent or was counted as lost to follow-up after two telephone calls and one letter without an answer. Participants who left were not replaced.
+
+## Treatments
+
+**Treatments given.** Table \@ref(tab:tbl-arms) shows the treatments. The cream was applied in the morning and in the evening to all areas that were affected on day 1, also when the skin looked healthy again, and to new lesions. The amount was limited to 10 g a day. The tablet was taken once a day in the morning with water. All participants used the same emollient at least once a day.
+
+```{r arms, tab.id="tbl-arms", tab.cap="Treatments"}
+arms_table()
+```
+
+**Identity of the products.** Example Pharma made all four products. Product Z cream contained 10 mg of the active substance in 1 g; vehicle cream was the same cream without the substance. Product V tablets contained 10 mg of their active substance; placebo tablets had the same size, colour and taste. The batch numbers were 2801 and 2802 for Product Z cream, 2851 for vehicle cream, 3101 for Product V tablets and 3151 for placebo tablets; all batches could be used until March 2029. Appendix 16.1.6 lists the participants by batch.
+
+**Assignment to the treatments.** Participants were randomised to the four arms in blocks of random size, stratified by centre, so that both treatments were allocated at the same time. The investigator enrolled a participant in the interactive web response system, which then gave the number of a kit with one cream and one pack of tablets. Appendix 16.1.7 holds the randomisation list with the block sizes.
+
+**Selection of the doses.** In trial 202 the 1% cream had more effect than the 0.3% cream, and its local reactions were mild or moderate. Product V 10 mg once daily was the highest dose of trial 104 and was tolerated without a serious adverse event. The doses were not changed during the trial. After a moderate reaction at the application site, or for another adverse event, the study treatment could be left out for up to 7 days.
+
+**Blinding.** Participants, investigators, assessors of the EASI, monitors, data managers and the trial statistician were blinded. The two creams had the same colour, smell and consistency and were supplied in the same tubes; the two kinds of tablets looked the same and were supplied in the same blister packs. Every participant thus applied a cream and took a tablet, either of which could be active (double dummy). No code was opened before the database lock.
+
+**Prior and concomitant treatment.** Other anti-inflammatory creams, systemic treatments for atopic dermatitis and phototherapy were not allowed from the times stated in the exclusion criteria to week 12. From day 15 the investigator could give `r facts$rescue` for up to 14 days as rescue medication. The study treatment was continued during this time.
+
+**Compliance.** Participants recorded each application and each tablet in an electronic diary. The tubes were weighed before they were handed out and after their return, and the tablets left in the returned blister packs were counted.
+
+## Efficacy and safety variables
+
+Table \@ref(tab:tbl-schedule) shows when the variables were recorded.
+
+**EASI (primary variable).** The EASI rates the extent of the eczema and four signs, redness, thickness, scratch marks and lichenification, in four regions of the body. It runs from 0 (no eczema) to 72. Trained assessors use it reliably [@hanifin2001], and an international group recommends it for every clinical trial of atopic dermatitis [@williams2022]. If possible the same person assessed a participant at all visits.
+
+**Peak itch score.** Every evening the participants rated the worst itch of the past 24 hours in the diary from 0 (no itch) to 10. The value of a visit is the mean of the 7 days before its planned day, calculated from at least 4 daily scores.
+
+**Safety variables.** Adverse events were recorded from the signature of the consent form to week 16, with severity (mild, moderate, severe) and causal relationship (related, not related). Reactions at the application site and gastrointestinal events were events of special interest, the first for the cream and the second for the tablets. Blood samples were taken at screening, week 4 and week 12 and analysed by a central laboratory. Vital signs were measured at each visit, a physical examination was done at screening and at week 12, and an electrocardiogram (ECG) at screening.
+
+**Drug concentrations** were not measured. Very little of the substance of Product Z had been found in the blood in trial 102, and the concentrations of Product V after 10 mg once daily had been described in trial 104.
+
+## Data quality assurance
+
+All assessors of the EASI had passed the training of the sponsor, a course of 2 hours and a test with 10 series of photographs. Example Monitoring visited each centre before its first participant, after its first two participants, then about every 12 weeks, and at the end. Consent, eligibility with the EASI at baseline, and serious adverse events were compared with the source documents for all participants, all other data in a sample of 20%. EASI values, missing visits and rescue medication were compared between the centres each month, without knowledge of the treatment. The sponsor audited two centres; there was no critical finding (appendix 16.1.8).
+
+Data were entered into the electronic case report form of Example Data. The diary, the laboratory results and the treatment numbers were transferred electronically. The database was locked on `r date_text(study$milestones$database_lock)` after all questions had been answered. The treatment codes were opened on `r date_text(study$milestones$unblinding)`. Two people programmed the analysis data sets, the primary analysis and the overview of adverse events independently of each other, and their results agreed.
+
+## Statistical methods and determination of sample size
+
+### Statistical and analytical plans
+
+The analyses followed the statistical analysis plan (SAP), `r document_version("sap")` (appendix 16.1.9). It was signed before the first participant was included and was not changed. Protocol deviations and analysis sets were decided in a blinded review of the data in August 2028, before the database lock.
+
+**Estimands.** Table \@ref(tab:tbl-estimand) and Table \@ref(tab:tbl-estimand-2) state what the two primary analyses estimate. Each compares one treatment with its control, averaged over the two levels of the other treatment as they were allocated, that is, at the margins of the 2 x 2 table [@kahan2022estimands]. The estimands for the interaction and for itch have the same strategies. In this report "rescue medication" means `r facts$rescue` and any other treatment for atopic dermatitis that the protocol did not allow.
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the first primary objective (Product Z cream)"}
+estimand_table(1)
+```
+
+```{r estimand-2, tab.id="tbl-estimand-2", tab.cap="Estimand of the second primary objective (Product V tablets)"}
+estimand_table(2)
+```
+
+**Primary endpoint.** The change in the EASI from baseline to week 12 was compared at the margins of the 2 x 2 table by analysis of covariance (ANCOVA) with both treatments, centre and baseline EASI, at the two-sided 5% level for each treatment. Values that were not recorded, and those set to missing after rescue medication, were imputed `r m` times together for weeks 4, 8 and 12. The imputation assumes that they are missing at random given the arm, centre, baseline EASI and the recorded values at the other visits. The interaction of the treatments was estimated in the model that adds it; this model also gives the effect of each treatment within each level of the other (the comparisons inside the table).
+
+**Sensitivity and supplementary analyses.** Three analyses examined the assumptions about missing values: a tipping point analysis for each treatment, an imputation in which participants who had stopped the study treatment follow the arm with both controls (copy reference), and a mixed model for repeated measures (MMRM). The primary analysis was repeated in the per-protocol set and with all recorded values, also those after rescue medication. The comparisons inside the table show the effect of each treatment without the assumption that the treatments do not interact.
+
+**Secondary endpoints.** The peak itch score was analysed like the primary endpoint.
+
+**Order of the tests.** Each treatment was tested at the two-sided 5% level, without adjustment for the two comparisons, because each answers its own question about its own product. For each treatment the itch score was tested only if its test of the EASI was significant. The interaction was estimated, not tested for a decision. All other p-values are descriptive.
+
+**Safety.** Safety data are described by the treatment received, without tests. The percentages of adverse events refer to the participants who took a study treatment at least once. The events of special interest are also given for each treatment against its control, at the margins.
+
+**Software.** The analyses were done with R, version `r getRversion()`, its package nlme, version `r packageDescription("nlme")$Version`, and trialdown, version `r packageVersion("trialdown")`. The programs for the imputation, for Rubin's rules and for the factorial analysis of the imputed data were written for this trial (appendix 16.1.9).
+
+### Determination of sample size
+
+`r sample_size_text()`
+
+## Changes in the conduct of the study or planned analyses {#changes}
+
+The protocol and the analysis plan were not changed, and all planned analyses were done. No analysis was added after the data had been unblinded.
+
+<!-- end -->
+<!-- if: report == "tables" -->
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Signatures {.unnumbered}
+
+The undersigned have read this report and approve it.
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+# Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Introduction
+
+This report gives the results of trial `r study$id`, a `r tolower(study$design_text)`, in which Product Z 1% cream and Product V 10 mg tablets were each compared with their controls in adults with moderate atopic dermatitis. Figure \@ref(fig:fig-schema) shows the design. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`; section \@ref(changes) gives the differences from it. The database was locked on `r date_text(study$milestones$database_lock)`, and the treatment codes were opened on `r date_text(study$milestones$unblinding)`.
+
+```{r fig-schema, fig.cap="Study design"}
+fig_schema()
+```
+
+The analyses were done with R, version `r getRversion()`, its package nlme, version `r packageDescription("nlme")$Version`, and trialdown, version `r packageVersion("trialdown")`. The programs for the imputation, for Rubin's rules and for the factorial analysis of the imputed data were written for this trial and are kept with this report.
+
+# Changes to the planned analyses {#changes}
+
+All planned analyses were done, and none was added after the data had been unblinded.
+
+<!-- end -->
+# Study patients
+
+## Disposition
+
+In all, `r nrow(adsl)` people gave consent and were screened (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). Of these, `r sum(adsl$RANDFL == "N")` were not randomised, `r sum(adsl$SFREAS %in% "Eligibility criteria not met")` of them because they did not meet the eligibility criteria. The other `r nrow(randomised)` were randomised, `r in_arms(randomised$TRT01P, noun = "", link = "to")`. One participant randomised to `r randomised$TRT01P[randomised$SAFFL == "N"]` (`r randomised$USUBJID[randomised$SAFFL == "N"]`) withdrew consent before the first dose.
+
+The trial was left early by `r in_arms(left$TRT01P)`. More participants stopped the study treatment early: `r in_arms(stopped$TRT01P, noun = "")` (Table \@ref(tab:tbl-treatment)). The most frequent reason was lack of efficacy, for `r stopped_for("Lack of efficacy")`; an adverse event was the reason for `r stopped_for("Adverse event", noun = "")`. Of these `r nrow(stopped)` participants, `r nrow(stayed)` stayed in the trial to the last visit. Table \@ref(tab:tbl-listing-disc) lists all participants who stopped the study treatment or left the trial.
+
+```{r fig-flow, fig.cap="Participant flow"}
+fig_flow(adsl, sets = sets)
+```
+
+```{r disposition, tab.id="tbl-disposition", tab.cap="Disposition (all screened participants)"}
+tlf_disposition(adsl)
+```
+
+```{r treatment, tab.id="tbl-treatment", tab.cap="Discontinuation of the study treatment (full analysis set)"}
+arm <- randomised$TRT01P
+ended <- randomised$EOTSTT %in% "DISCONTINUED"
+reasons <- names(sort(table(randomised$DCTREAS), decreasing = TRUE))
+rows <- rbind(
+  count_row("Never took the study treatment", randomised$SAFFL == "N", arm),
+  count_row("Completed the treatment", randomised$EOTSTT %in% "COMPLETED", arm),
+  count_row("Stopped the study treatment early", ended, arm),
+  do.call(rbind, lapply(reasons, function(r) count_row(paste0(strrep("\u00a0", 3), r), randomised$DCTREAS %in% r, arm))),
+  count_row("Stopped early and completed the trial", ended & randomised$EOSSTT != "DISCONTINUED", arm)
+)
+names(rows) <- c("Number of participants (%)", paste0(arms, " (N = ", table(factor(arm, arms)), ")"))
+tlf_table(rows, widths = c(2.3, 1.05, 1.05, 1.05, 1.05))
+```
+
+## Protocol deviations
+
+In all, `r nrow(d$addv)` protocol deviations were recorded, and `r sum(d$addv$DVIMP == "Y")` of them were important (Table \@ref(tab:tbl-deviations)). The most frequent important deviation was a compliance below `r facts$compliance`% with the cream or the tablets, with `r sum(d$addv$DVTERM == "Compliance below 80%")` cases. The deviations that were not important were visits outside the window of 3 days, single missed visits, an EASI by another assessor than at baseline and tubes or blister packs that were not returned. Every participant received the cream and the tablets to which he or she had been randomised. Table \@ref(tab:tbl-listing-deviations) lists all deviations.
+
+```{r deviations, tab.id="tbl-deviations", tab.cap="Important protocol deviations (full analysis set)"}
+tlf_terms(subset(d$addv, DVIMP == "Y"), arm_n(randomised, "TRT01P"), class = "DVCAT", term = "DVTERM",
+          arm = "TRTP", any = "Any important deviation", events = TRUE)
+```
+
+# Efficacy evaluation
+
+## Data sets analysed
+
+Table \@ref(tab:tbl-sets) gives the analysis sets. The efficacy analyses use the full analysis set, that is, all randomised participants in the arm to which they were randomised. Of the `r sum(randomised$PPROTFL == "N")` participants whom the per-protocol set leaves out, `r sum(grepl("No EASI", randomised$PPSREAS))` had no EASI at week 12 and `r sum(grepl("Compliance", randomised$PPSREAS))` a compliance below `r facts$compliance`%, `r sum(grepl("No EASI", randomised$PPSREAS) & grepl("Compliance", randomised$PPSREAS))` of them both; `r sum(grepl("above 21", randomised$PPSREAS))` had an EASI above 21 at baseline and `r sum(grepl("Systemic", randomised$PPSREAS))` received a systemic treatment for atopic dermatitis (Table \@ref(tab:tbl-listing-pps)). Participants who used rescue medication or stopped the study treatment early belong to it, as planned. The safety analyses use the `r nrow(safety)` participants who took a study treatment at least once.
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets (randomised participants)"}
+tlf_sets(adsl, sets)
+```
+
+## Demographic and baseline characteristics
+
+The four arms were alike at baseline (Table \@ref(tab:tbl-baseline)). The mean age was `r per_arm(randomised$AGE, randomised$TRT01P, unit = " years")`, and `r percent(sum(randomised$SEX == "Female"), nrow(randomised))` of all participants were women. The mean EASI was `r per_arm(randomised$EASIBL, randomised$TRT01P)`, in the middle of the range of moderate disease. The peak itch score had a mean of `r per_arm(randomised$ITCHBL, randomised$TRT01P)`. No difference between the arms is large enough to disturb the interpretation, and the EASI at baseline is a covariate of the analysis.
+
+```{r baseline, tab.id="tbl-baseline", tab.cap="Demographic and baseline characteristics (full analysis set)"}
+tlf_baseline(randomised, vars = c(
+  "Age (years)" = "AGE", "Sex" = "SEX", "Race" = "RACE", "Height (cm)" = "HEIGHTBL", "Weight (kg)" = "WEIGHTBL",
+  "Body mass index (kg/m\u00b2)" = "BMIBL", "Duration of atopic dermatitis (years)" = "DURDIS",
+  "Affected body surface area (%)" = "BSABL", "EASI at baseline" = "EASIBL",
+  "Peak itch score at baseline, weekly mean" = "ITCHBL"
+), digits = list(ITCHBL = 1))
+```
+
+Allergic rhinitis (`r sum(d$admh$MHDECOD == "Rhinitis allergic")` participants) and asthma (`r sum(d$admh$MHDECOD == "Asthma")`) were the most frequent other diseases, as is usual in atopic dermatitis (Table \@ref(tab:tbl-history)). Medical history was coded with the Medical Dictionary for Regulatory Activities (MedDRA), version 31.0, and medication with the WHO Drug Dictionary (WHODrug Global), release of March 2028.
+
+```{r history, tab.id="tbl-history", tab.cap="Medical history (safety set)"}
+tlf_terms(d$admh, N, class = "MHBODSYS", term = "MHDECOD", any = "Any medical history")
+```
+
+Table \@ref(tab:tbl-conmed) shows the medication taken during the trial. The rescue medication clobetasone was used by `r in_arms(once(subset(d$adcm, CMDECOD == "Clobetasone")))`. One participant under vehicle cream and placebo tablets (`r d$adcm$USUBJID[d$adcm$CMDECOD == "Prednisolone"]`) also took prednisolone for the eczema, which the protocol did not allow.
+
+```{r conmed, tab.id="tbl-conmed", tab.cap="Concomitant medication (safety set)"}
+tlf_terms(d$adcm, N, class = "CMCLAS", term = "CMDECOD", any = "Any concomitant medication")
+```
+
+## Treatment compliance
+
+Compliance with the cream is the number of applications in the diary, in percent of two a day, and compliance with the tablets the number of tablets taken, in percent of one a day, each up to the end of treatment. The lower of the two counts for a participant. Its mean was `r per_arm(d$adex$COMPL, d$adex$TRTA, unit = "%")` (Table \@ref(tab:tbl-compliance)). It was below `r facts$compliance`% for `r in_arms(d$adex$TRTA[d$adex$COMPL < facts$compliance])`.
+
+```{r compliance, tab.id="tbl-compliance", tab.cap="Compliance (safety set)"}
+limit <- paste0(c("Below ", ""), facts$compliance, c("%", "% or more"))
+d$adex$CATEGORY <- limit[1 + (d$adex$COMPL >= facts$compliance)]
+tlf_baseline(d$adex, vars = c("Compliance with the cream (%)" = "COMPLC", "Compliance with the tablets (%)" = "COMPLT",
+                              "Compliance, the lower of the two (%)" = "COMPL", "Category" = "CATEGORY"),
+             arm = "TRTA", total = FALSE, levels = list(CATEGORY = limit))
+```
+
+## Efficacy results
+
+### Primary endpoint {#primary}
+
+The change in the EASI from baseline to week 12 was compared at the margins of the 2 x 2 table by analysis of covariance (ANCOVA) with both treatments, centre and baseline EASI. Values after rescue medication were set to missing, that is, after `r facts$rescue` or any other treatment for atopic dermatitis that the protocol did not allow. Missing changes were imputed `r m` times by data augmentation from a model for weeks 4, 8 and 12 together, with a mean for each arm [@schafer1997], and the results were combined by Rubin's rules [@rubin1987; @barnard1999].
+
+Averaged over the two kinds of tablets, the EASI fell by `r num(-level_mean(primary, treatments[1]))` points under Product Z cream and by `r num(-level_mean(primary, study$factors[[1]]$control))` points under vehicle cream (Table \@ref(tab:tbl-primary)). The difference was `r result_text(effect[[1]])`. Averaged over the two creams, it fell by `r num(-level_mean(primary, treatments[2]))` points under Product V tablets and by `r num(-level_mean(primary, study$factors[[2]]$control))` points under placebo tablets, a difference of `r result_text(effect[[2]])`. Both null hypotheses were rejected.
+
+The effect of Product Z cream was `r num(inside$estimate[2])` points with Product V tablets and `r num(inside$estimate[1])` points with placebo tablets. The difference between the two, the interaction, was `r num(together$estimate)` points (`r ci(together)`). The trial was not designed to find an interaction, and its interval is wide. Table \@ref(tab:tbl-cells) gives the model means of the four arms, and Figure \@ref(fig:fig-factorial) shows the effect of each treatment in all participants and within each level of the other.
+
+```{r primary, tab.id="tbl-primary", tab.cap="Primary analysis: change in the EASI from baseline to week 12 (full analysis set)"}
+tlf_factorial(primary, notes = c(
+  paste0("Analysis of covariance with both treatments, centre and baseline EASI after multiple imputation (", m, " data sets)."),
+  "A negative difference is in favour of the treatment against its control."
+))
+```
+
+```{r cells, tab.id="tbl-cells", tab.cap="Model means of the change in the EASI from baseline to week 12 in the four arms and at the margins (full analysis set)"}
+tlf_cells(primary, notes = paste0("After multiple imputation (", m, " data sets)."))
+```
+
+```{r fig-factorial, fig.cap="Difference in the change of the EASI: each treatment in all participants and within each level of the other (full analysis set)"}
+fig_factorial(primary, xlab = "Difference in the mean change of the EASI (95% CI)",
+              favours = c("treatment better", "control better"))
+```
+
+Table \@ref(tab:tbl-visits) and Figure \@ref(fig:fig-profile) show the EASI over time, without the values after rescue medication. At week 12 the mean changes of the recorded values were `r by_arm(paste(num(observed[, "Week 12"], 1), "points"))`.
+
+```{r visits, tab.id="tbl-visits", tab.cap="EASI by visit, without values after rescue medication (full analysis set)"}
+tlf_visits(eff)
+```
+
+```{r fig-profile, fig.cap="Mean change in the EASI from baseline, without values after rescue medication (full analysis set)", fig.height=3}
+fig_profile(transform(eff, CHG = ifelse(AVISIT == "Baseline", 0, CHG)), ylab = "Mean change from baseline in the EASI")
+```
+
+At week 12 the EASI was recorded and used for `r share(sum(!people$IMPUTED), nrow(people))` participants (Table \@ref(tab:tbl-values-used)). It was set to missing after rescue medication for `r sum(people$RESCUED)` participants. The other `r sum(people$IMPUTED & !people$RESCUED)` had left the trial before this visit or missed it.
+
+```{r values-used, tab.id="tbl-values-used", tab.cap="Values of the EASI at week 12 in the primary analysis (full analysis set)"}
+value_status <- c("Recorded and used", "Set to missing after rescue medication, imputed", "Not recorded, imputed")
+people$STATUS <- value_status[ifelse(people$RESCUED, 2, ifelse(people$IMPUTED, 3, 1))]
+tlf_baseline(people, vars = c("EASI at week 12" = "STATUS"), arm = "TRTP", total = FALSE,
+             levels = list(STATUS = value_status), notes = "Number of participants (% of N).")
+```
+
+```{r residuals, include=FALSE}
+r <- residuals(fit)
+skewness <- mean(r^3) / mean(r^2)^1.5
+variances <- tapply(r, people$TRTP[!is.na(people$CHG)], var)      # the participants of the model
+```
+
+Figure \@ref(fig:fig-residuals) shows the residuals of the ANCOVA fitted to the values recorded at week 12. Their skewness was `r num(skewness)`, and their variance in the arm with the largest was `r num(max(variances) / min(variances), 1)` times that in the arm with the smallest. Both numbers are within the limits of the plan (1 and 3), so the analysis was not repeated with the logarithm of the EASI.
+
+```{r fig-residuals, fig.cap="Checks of the primary model (full analysis set)", fig.height=2.6}
+fig_residuals(fit)
+```
+
+### Sensitivity and supplementary analyses {#sensitivity}
+
+Table \@ref(tab:tbl-sensitivity) sets the primary analysis beside the analyses that treat missing values in another way or use other data. In the imputation by copy reference, missing values of participants who had stopped the study treatment follow the arm with vehicle cream and placebo tablets [@carpenter2013]. The mixed model for repeated measures (MMRM) uses the changes at weeks 4, 8 and 12 without imputation. For Product Z cream the differences lie between `r num(min(models$estimate[models$arm == treatments[1]]))` and `r num(max(models$estimate[models$arm == treatments[1]]))` points, for Product V tablets between `r num(min(models$estimate[models$arm == treatments[2]]))` and `r num(max(models$estimate[models$arm == treatments[2]]))` points. The upper limits of all `r nrow(models)` confidence intervals lie between `r num(min(models$upper))` and `r num(max(models$upper))` points.
+
+```{r sensitivity, tab.id="tbl-sensitivity", tab.cap="Differences in the change of the EASI at the margins: all analyses"}
+instead <- c("Primary analysis" = "",
+             "Copy reference" = "Values missing after the study treatment was stopped follow the arm with both controls",
+             "Mixed model for repeated measures" = "No imputation; the changes at weeks 4, 8 and 12 in one model",
+             "Per-protocol set" = paste("Only the", sum(pps), "participants of the per-protocol set"),
+             "Treatment policy for all events" = "Values after rescue medication are used as recorded")
+z <- models[order(match(models$label, names(instead)), match(models$arm, treatments)), ]
+first <- !duplicated(z$label)
+analyses <- data.frame(
+  check.names = FALSE,
+  "Analysis" = ifelse(first, z$label, ""),
+  "In place of the primary analysis" = ifelse(first, instead[z$label], ""),
+  "Treatment against its control" = z$arm,
+  "Difference" = fmt_num(z$estimate, 2),
+  "95% confidence interval" = paste(fmt_num(z$lower, 2), "to", fmt_num(z$upper, 2)),
+  "p-value" = fmt_p(z$p)
+)
+analyses <- tlf_table(analyses, widths = c(1.25, 1.85, 1.2, 0.7, 1.0, 0.5), notes = paste(
+  "Full analysis set, unless stated otherwise. Each treatment against its control at the margins of the 2 x 2 table;",
+  "a negative difference is in favour of the treatment."
+))
+flextable::align(analyses, j = 2, align = "left", part = "all")     # tables are flextables: change what you like
+```
+
+The tipping point analysis makes the imputed values under one treatment worse step by step, under Product Z cream in Table \@ref(tab:tbl-tipping) and under Product V tablets in Table \@ref(tab:tbl-tipping-2). The confidence interval first includes zero `r if (identical(tip[1], tip[2])) paste(tip_text(tip[1]), "for both treatments") else paste(tip_text(tip[1]), "for the cream and", tip_text(tip[2]), "for the tablets")`. In the primary analysis the imputed changes had a mean of `r by_arm(paste(num(imputed_mean, 1), "points"))`. Shifts of this size are about `r word(round(mean(tip / -c(effect[[1]]$estimate, effect[[2]]$estimate))))` times the differences between the treatments and their controls. With them, the participants with imputed values would have fared worse under each treatment than under its control, although the treatments were better than their controls in every analysis.
+
+```{r tipping, tab.id="tbl-tipping", tab.cap="Tipping point analysis: difference between Product Z cream and vehicle cream if the imputed values under Product Z cream are worse (full analysis set)"}
+tlf_tipping(shifted[[1]])
+```
+
+```{r tipping-2, tab.id="tbl-tipping-2", tab.cap="Tipping point analysis: difference between Product V tablets and placebo tablets if the imputed values under Product V tablets are worse (full analysis set)"}
+tlf_tipping(shifted[[2]])
+```
+
+The tests of the interaction of each treatment with sex, age and centre gave p-values between `r fmt_p(min(p_interaction))` and `r fmt_p(max(p_interaction))` (Table \@ref(tab:tbl-interaction)). Such tests have little power in a trial of this size. Figure \@ref(fig:fig-forest) shows the difference in the subgroups next to all analyses, and Figure \@ref(fig:fig-centres) shows it by centre. The centres randomised between `r min(table(people$SITEID))` and `r max(table(people$SITEID))` participants, so none had to be pooled. The estimates of single centres are imprecise.
+
+```{r interaction, tab.id="tbl-interaction", tab.cap="Interaction of each treatment with subgroups and centre (full analysis set)"}
+tests <- data.frame(c("Sex", "Age (below 40 years, 40 years and older)", "Centre"),
+                    fmt_p(p_interaction[, "CREAM"]), fmt_p(p_interaction[, "TABLET"]))
+names(tests) <- c("Factor", paste("p-value of the interaction with", treatments))
+tlf_table(tests, widths = c(2.5, 2, 2), notes = "F-test in the analysis of covariance of the values recorded at week 12.")
+```
+
+```{r fig-forest, fig.cap="Differences in the change of the EASI at the margins: all analyses and subgroups"}
+fig_forest(rbind(models, groups), group = "arm", xlab = "Difference in the mean change of the EASI (95% CI)",
+           favours = c("treatment better", "control better"))
+```
+
+```{r fig-centres, fig.cap="Differences in the change of the EASI at the margins by centre (full analysis set)"}
+fig_forest(centres, group = "arm", xlab = "Difference in the mean change of the EASI (95% CI)",
+           favours = c("treatment better", "control better"))
+```
+
+### Secondary endpoint: peak itch score {#itch}
+
+The weekly mean of the peak itch score was analysed like the primary endpoint. Daily scores from the first day of rescue medication on were left out before the means were calculated. The difference from the control was `r result_text(itch_effect[[1]])` for Product Z cream and `r result_text(itch_effect[[2]])` for Product V tablets (Table \@ref(tab:tbl-itch)). The interaction was `r num(itch_together$estimate)` points (`r ci(itch_together)`). Table \@ref(tab:tbl-itch-visits) gives the scores by visit.
+
+```{r itch, tab.id="tbl-itch", tab.cap="Change in the peak itch score (weekly mean) from baseline to week 12 (full analysis set)"}
+tlf_factorial(itch_result, notes = c(
+  paste0("Analysis of covariance with both treatments, centre and baseline score after multiple imputation (", m, " data sets)."),
+  "A negative difference is in favour of the treatment against its control."
+))
+```
+
+```{r itch-visits, tab.id="tbl-itch-visits", tab.cap="Peak itch score (weekly mean) by visit, without scores after rescue medication (full analysis set)"}
+tlf_visits(itch, digits = 1)
+```
+
+<!-- if: report == "csr" -->
+### Statistical and analytical issues
+
+**Adjustment for covariates.** The primary model contains both treatments, centre and the baseline EASI, as planned. No covariate was added because of a difference seen in the data.
+
+**Missing values.** At week 12 no EASI was available for the primary analysis in `r share(sum(people$IMPUTED), nrow(people))` participants. The calculation of the sample size had assumed `r fmt_num(100 * as.numeric(study$sample_size$dropout), 0)`%. Of these values, `r sum(people$RESCUED)` had been set to missing after rescue medication and `r sum(people$IMPUTED & !people$RESCUED)` had not been recorded. The primary analysis assumes that they are missing at random given the arm, centre, baseline and the recorded values at the other visits. The copy reference and tipping point analyses use less favourable assumptions and led to the same conclusions.
+
+**Interim analyses and data monitoring.** There was no interim analysis and no data monitoring committee.
+
+**Centres.** The smallest centre had `r min(table(people$SITEID))` participants. The plan foresaw pooling below 8, so no centre was pooled. The p-values of the interaction between centre and treatment were `r fmt_p(p_interaction[["Centre", "CREAM"]])` for the cream and `r fmt_p(p_interaction[["Centre", "TABLET"]])` for the tablets.
+
+**Two comparisons and several endpoints.** Each treatment was tested at the 5% level, without adjustment for the two comparisons. For both treatments the test of the EASI was significant, and so was the following test of the itch score. All other p-values are descriptive.
+
+**Interaction of the treatments.** The analysis at the margins was chosen before the data were seen and did not depend on the estimate of the interaction, as recommended [@kahan2023factorial]. The comparisons inside the table gave differences of the same sign, with wider intervals (Figure \@ref(fig:fig-factorial)).
+
+**Per-protocol set.** The differences in the `r sum(pps)` participants of the per-protocol set were `r num(margin_of(per_protocol, 1)$estimate)` points for the cream (`r ci(margin_of(per_protocol, 1))`) and `r num(margin_of(per_protocol, 2)$estimate)` points for the tablets (`r ci(margin_of(per_protocol, 2))`).
+
+**Subgroups.** The analyses by sex and age were planned and are exploratory. Figure \@ref(fig:fig-forest) shows their results.
+
+### Efficacy conclusions
+
+- Product Z cream lowered the EASI after 12 weeks by `r num(-effect[[1]]$estimate)` points more than vehicle cream (95% CI `r num(-effect[[1]]$upper)` to `r num(-effect[[1]]$lower)` points), and Product V tablets by `r num(-effect[[2]]$estimate)` points more than placebo tablets (95% CI `r num(-effect[[2]]$upper)` to `r num(-effect[[2]]$lower)` points). The size of the differences depended little on the way in which missing values were handled.
+- The interaction of the two treatments was estimated as `r num(together$estimate)` points, with a confidence interval from `r num(together$lower)` to `r num(together$upper)` points.
+- Both treatments reduced the peak itch score more than their controls.
+
+<!-- end -->
+# Safety evaluation
+
+## Extent of exposure
+
+The `r nrow(safety)` participants of the safety set took the study treatment for a median of `r per_arm(d$adex$TRTDURD, d$adex$TRTA, median, 0, " days")` (Table \@ref(tab:tbl-exposure)). The mean amount of cream was `r per_arm(d$adex$AMOUNT, d$adex$TRTA, mean, 0, " g")`.
+
+```{r exposure, tab.id="tbl-exposure", tab.cap="Extent of exposure (safety set)"}
+tlf_baseline(d$adex, arm = "TRTA", total = FALSE, vars = c(
+  "Duration of treatment (days)" = "TRTDURD", "Number of applications" = "NAPPL", "Amount of cream used (g)" = "AMOUNT",
+  "Number of tablets taken" = "NTAB"
+))
+```
+
+## Adverse events
+
+The tables count treatment-emergent adverse events (TEAEs), that is, events that began or became worse after the first dose and up to the follow-up visit. They were coded with MedDRA, version 31.0. An event without a judgement of causality counts as related, as planned (number of such events: `r sum(is.na(d$adae$AEREL) & d$adae$TRTEMFL == "Y")`).
+
+TEAEs were reported for `r in_arms(once(teae), N)`, and related TEAEs for `r in_arms(once(subset(teae, AEREL == "RELATED")), N)` (Table \@ref(tab:tbl-ae-overview)). The most frequent events were nasopharyngitis, pain at the application site and headache (Table \@ref(tab:tbl-ae-terms)). Pain at the application site was reported for `r term_at_margin("Application site pain", 1)`. Headache was reported for `r term_at_margin("Headache", 2)`, and nausea for `r term_at_margin("Nausea", 2)`. The term "dermatitis atopic" stands for a worsening of the eczema that needed rescue medication; it was reported for `r with_event("Dermatitis atopic")`.
+
+Severe events were reported for `r in_arms(once(subset(teae, AESEV == "SEVERE")), N)` (Table \@ref(tab:tbl-ae-severity) for the more frequent terms, Table \@ref(tab:tbl-listing-ae) for all events). Most of the related events were reactions at the application site, headache and events of the gut (Table \@ref(tab:tbl-ae-related)).
+
+```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of TEAEs (safety set)"}
+tlf_ae_overview(teae, N)
+```
+
+```{r ae-terms, tab.id="tbl-ae-terms", tab.cap="TEAEs by system organ class and preferred term (safety set)"}
+tlf_ae_terms(teae, N)
+```
+
+```{r ae-severity, tab.id="tbl-ae-severity", tab.cap="More frequent TEAEs by system organ class, preferred term and highest severity (safety set)"}
+tlf_ae_terms(teae, N, severity = "AESEV", events = FALSE, at_least = 5)     # percent of the participants of an arm
+```
+
+```{r ae-related, tab.id="tbl-ae-related", tab.cap="Related TEAEs by system organ class and preferred term (safety set)"}
+tlf_ae_terms(subset(teae, AEREL == "RELATED"), N, any = "Any related adverse event")
+```
+
+Reactions at the application site are the events of special interest of the cream. They were reported for `r at_margin(once(site), safety$TRT01A, 1)` (Table \@ref(tab:tbl-ae-site)). Of the `r nrow(site)` reactions, `r word(sum(site$AESEV == "SEVERE"))` were severe and the others mild or moderate. Half of them had begun by study day `r median(site$ASTDY)`, and their median duration was `r median(site$DAYS, na.rm = TRUE)` days.
+
+```{r ae-site, tab.id="tbl-ae-site", tab.cap="Application site reactions by preferred term and highest severity (safety set)"}
+tlf_ae_terms(site, N, severity = "AESEV", events = FALSE, any = "Any application site reaction")
+```
+
+Gastrointestinal events are the events of special interest of the tablets. They were reported for `r at_margin(once(gut), safety$TRT01A, 2)` (Table \@ref(tab:tbl-ae-gut)). `r of_were(sum(gut$AESEV == "SEVERE"), nrow(gut), "events")` severe.
+
+```{r ae-gut, tab.id="tbl-ae-gut", tab.cap="Gastrointestinal events by preferred term and highest severity (safety set)"}
+tlf_ae_terms(gut, N, severity = "AESEV", events = FALSE, any = "Any gastrointestinal event")
+```
+
+## Deaths, other serious adverse events, and other significant adverse events
+
+```{r notable, include=FALSE}
+notable <- subset(events, TRTEMFL == "Y" & (AESER == "Yes" | AEACN == "Stopped" | AEOUT == "Fatal"))
+notable$DAYS <- notable$AENDY - notable$ASTDY + 1
+notable$ORDER <- ifelse(notable$AESER == "Yes", 1, 2)                # serious events first
+
+# Event and participant of a narrative
+case <- function(term) merge(d$adae[d$adae$AEDECOD == term, ], adsl, by = "USUBJID")[1, ]
+appendicitis <- case("Appendicitis")
+herpes <- case("Eczema herpeticum")
+fracture <- case("Tibia fracture")
+liver <- case("Alanine aminotransferase increased")
+```
+
+No participant died. `r word(length(once(serious)), TRUE)` participants had a serious adverse event (SAE), and none of these events was judged as related. An adverse event led to the end of treatment for `r in_arms(once(subset(teae, AEACN == "DRUG WITHDRAWN")), N)`; `r nrow(site_stopped)` of these `r sum(teae$AEACN == "DRUG WITHDRAWN")` events were reactions at the application site. Table \@ref(tab:tbl-sae) lists the serious events and those that led to the end of treatment.
+
+```{r sae, tab.id="tbl-sae", tab.cap="Serious adverse events and events that led to discontinuation of the study treatment (safety set)"}
+tlf_listing(notable, sort_by = c("ORDER", "USUBJID"), orientation = "portrait", c(
+  "Participant" = "USUBJID", "Treatment" = "TRTA", "Preferred term" = "AEDECOD", "Serious" = "AESER",
+  "Onset (day)" = "ASTDY", "Duration (days)" = "DAYS", "Severity" = "AESEV", "Related" = "AEREL",
+  "Study treatment" = "AEACN", "Outcome" = "AEOUT"
+), empty = "No such event.")
+```
+
+**Appendicitis (`r appendicitis$USUBJID`, `r appendicitis$TRT01A`).** A man aged `r appendicitis$AGE` with hypertension was admitted to hospital on day `r appendicitis$ASTDY` with pain in the lower right abdomen. The appendix was removed on the same day, and he received cefuroxime. He left out the study treatment for a week and had recovered by day `r appendicitis$AENDY`. He completed the trial. The investigator saw no relationship with the study treatment.
+
+**Eczema herpeticum (`r herpes$USUBJID`, `r herpes$TRT01A`).** A man aged `r herpes$AGE` with allergic conjunctivitis and a food allergy noticed painful vesicles on his neck and arms on day `r herpes$ASTDY`. He was admitted to hospital and treated with aciclovir. The study treatment was stopped on day `r herpes$TRTEDY`. He had recovered by day `r herpes$AENDY` and came to all later visits. The investigator regarded the infection as a complication of the eczema and not as related to the study treatment.
+
+**Tibia fracture (`r fracture$USUBJID`, `r fracture$TRT01A`).** A man aged `r fracture$AGE` fell from his bicycle on day `r fracture$ASTDY` and broke his left shin bone. He had an operation on the next day and went on with the study treatment. The bone had not healed at his last visit on day `r fracture$EOSDY`. The investigator saw no relationship with the study treatment.
+
+## Clinical laboratory evaluation
+
+Table \@ref(tab:tbl-lab) gives the laboratory values at baseline and at week 12, and Table \@ref(tab:tbl-lab-shift) counts the values that left the reference range. The mean changes were small and similar in the four arms. Few values left the reference range between baseline and week 12, and there was no pattern that pointed to an effect of either product.
+
+```{r lab, tab.id="tbl-lab", tab.cap="Laboratory values: change from baseline to week 12 (safety set)"}
+tlf_change(d$adlb, at = "Week 12")
+```
+
+```{r lab-shift, tab.id="tbl-lab-shift", tab.cap="Laboratory values in the reference range at baseline and outside it at week 12 (safety set)"}
+at_end <- subset(d$adlb, AVISIT == "Week 12" & BNRIND == "Normal")
+shift <- do.call(rbind, lapply(unique(at_end$PARAM), function(p) {
+  z <- at_end[at_end$PARAM == p, ]
+  n <- table(factor(z$TRTA, arms))
+  out_of_range <- function(to) paste0(table(factor(z$TRTA[z$ANRIND == to], arms)), "/", n)
+  data.frame(Parameter = c(p, ""), Shift = c("Normal to low", "Normal to high"),
+             rbind(out_of_range("Low"), out_of_range("High")))
+}))
+names(shift)[3:6] <- arms
+shift_table <- tlf_table(shift, widths = c(1.7, 1.2, rep(0.9, 4)), notes = paste(
+  "Participants with a value in the reference range at baseline: number with a value below (low) or above (high)",
+  "the range at week 12 / number with a value at week 12."
+))
+flextable::keep_with_next(shift_table, i = which(shift$Shift == "Normal to low"))   # a parameter stays on one page
+```
+
+```{r liver, include=FALSE}
+# Values that the investigator judged as clinically significant, and all liver values of
+# participants with ALT or AST of at least 3 times the upper limit of normal
+tests <- c("ALT", "AST", "ALP", "BILI")
+raised <- unique(subset(d$adlb, PARAMCD %in% c("ALT", "AST") & AVAL >= 3 * A1HI)$USUBJID)
+marked <- subset(d$adlb, CLINSIG == "Y" | (USUBJID %in% raised & PARAMCD %in% tests))
+liver_value <- function(test, visit) with(marked, AVAL[USUBJID == liver$USUBJID & PARAMCD == test & AVISIT == visit])
+liver_day <- function(visit) with(marked, ADY[USUBJID == liver$USUBJID & PARAMCD == "ALT" & AVISIT == visit])
+```
+
+`r word(length(raised), TRUE)` participant had an alanine aminotransferase (ALT) or aspartate aminotransferase (AST) of at least 3 times the upper limit of normal (ULN), without a rise of bilirubin (Table \@ref(tab:tbl-lab-marked)). No other laboratory value was judged as clinically significant.
+
+```{r lab-marked, tab.id="tbl-lab-marked", tab.cap="Raised liver values and clinically significant laboratory values (safety set)"}
+# One row per participant and day, one column per test: value and its multiple of the upper limit
+marked <- marked[order(marked$USUBJID, marked$ADY, match(marked$PARAMCD, tests)), ]
+marked$TEXT <- paste0(marked$AVAL, " (", fmt_num(marked$AVAL / marked$A1HI, 1), ")", ifelse(marked$CLINSIG == "Y", "*", ""))
+wide <- reshape(marked[c("USUBJID", "TRTA", "ADY", "PARAM", "TEXT")], direction = "wide",
+                idvar = c("USUBJID", "TRTA", "ADY"), timevar = "PARAM")
+names(wide) <- c("Participant", "Treatment", "Study day", sub("^TEXT\\.", "", names(wide)[-(1:3)]))
+tlf_table(wide, notes = "Value (multiple of the upper limit of normal). * Clinically significant in the judgement of the investigator.")
+```
+
+**Raised ALT (`r liver$USUBJID`, `r liver$TRT01A`).** A woman aged `r liver$AGE` had an ALT of `r liver_value("ALT", "Week 4")` U/L and an AST of `r liver_value("AST", "Week 4")` U/L at week 4 (day `r liver_day("Week 4")`). Both had been normal at baseline, and alkaline phosphatase and bilirubin remained normal. She had no complaints, took no medicine apart from salbutamol for her asthma and drank little alcohol, and tests for viral hepatitis were negative. She left out the study treatment for a week and then took it to week 12. The ALT was `r liver_value("ALT", "Unscheduled 1")` U/L on day `r liver_day("Unscheduled 1")` and normal on day `r liver_day("Unscheduled 2")` and at week 12. The investigator judged the event as related, because no other cause was found. She used both products. As little of Product Z reaches the blood, the sponsor regards a relationship with Product V tablets as possible; that the values stayed normal when both products were taken again speaks against it.
+
+## Vital signs, physical findings and other observations related to safety
+
+```{r vital-limits, include=FALSE}
+# Limits of the analysis plan for single values
+low <- c(SYSBP = 90, DIABP = 50, HR = 50)
+high <- c(SYSBP = 160, DIABP = 100, HR = 120)
+outside <- subset(d$advs, AVISIT != "Baseline" & (AVAL < low[PARAMCD] | AVAL > high[PARAMCD]))
+vital_change <- with(subset(d$advs, AVISIT == "Week 12"), tapply(CHG, list(PARAMCD, TRTA), mean))
+```
+
+Blood pressure and heart rate changed little (Table \@ref(tab:tbl-vitals)). The mean changes to week 12 were at most `r num(max(abs(vital_change)), 1)` mmHg or beats per minute in either direction. After baseline at least one value outside the limits of the analysis plan was measured in `r in_arms(once(outside))`, most often a low heart rate or a high diastolic blood pressure. Table \@ref(tab:tbl-listing-vitals) lists these values and the abnormal findings of the physical examination. None of them was judged as an adverse event. No pregnancy was reported.
+
+```{r vitals, tab.id="tbl-vitals", tab.cap="Vital signs: change from baseline to week 12 (safety set)"}
+tlf_change(d$advs, at = "Week 12")
+```
+
+<!-- if: report == "csr" -->
+## Safety conclusions
+
+- Reactions at the application site, mostly pain and itch, were reported for `r at_margin(once(site), safety$TRT01A, 1)`. `r word(sum(site$AESEV == "SEVERE"), TRUE)` of the `r nrow(site)` reactions were severe, and `r nrow(site_stopped)` led to the end of treatment.
+- Gastrointestinal events, nausea and diarrhoea, were reported for `r at_margin(once(gut), safety$TRT01A, 2)`, and headache was also more frequent under Product V tablets.
+- There was no death, and no serious adverse event was related to a study treatment.
+- One participant under Product Z cream and Product V tablets had raised liver values that returned to normal. A relationship with Product V tablets cannot be excluded.
+- Other laboratory values and vital signs gave no sign of an effect of either product.
+
+# Discussion and overall conclusions
+
+**Main result.** Both products were better than their controls in adults with moderate atopic dermatitis. After 12 weeks the EASI had fallen by `r num(-effect[[1]]$estimate)` points more under Product Z cream than under vehicle cream (95% CI `r num(-effect[[1]]$upper)` to `r num(-effect[[1]]$lower)`) and by `r num(-effect[[2]]$estimate)` points more under Product V tablets than under placebo tablets (95% CI `r num(-effect[[2]]$upper)` to `r num(-effect[[2]]$lower)`). Both are smaller than the `r assumed[1]` and `r assumed[2]` points on which the sample size was based. The results did not depend on the way in which missing values were handled.
+
+**Interaction.** The analysis at the margins estimates the effect of each product averaged over the two levels of the other, as they were allocated [@kahan2022estimands]. If the products do not interact, this is also the effect of each alone and the effect of each added to the other. The interaction was estimated as `r num(together$estimate)` points (`r ci(together)`). Its interval includes no interaction, but also values as large as the effects themselves: the trial cannot show whether the effect of the cream is the same with and without the tablets. The comparisons inside the table, which do not need this assumption, gave differences of the same sign with wider intervals (Figure \@ref(fig:fig-factorial)).
+
+**Itch.** Both products reduced itch more than their controls, Product V tablets by `r num(-itch_effect[[2]]$estimate)` points and Product Z cream by `r num(-itch_effect[[1]]$estimate)` points. For a single patient a change of 2 to 4 points counts as a response [@yosipovitch2019], so these mean differences are modest. Itch fell in all arms; the emollient and the cream base, which all participants used, may have contributed to this.
+
+**Safety.** Reactions at the application site were more frequent under Product Z cream than under vehicle cream, and gastrointestinal events and headache more frequent under Product V tablets than under placebo tablets. Most were mild or moderate. With `r sum(receives(safety$TRT01A, 2))` participants under Product V tablets, an adverse reaction that occurs in `r fmt_num(100 * (1 - 0.05^(1 / sum(receives(safety$TRT01A, 2)))), 1)`% of patients would have been missed with a probability of 5%, and rarer ones with a higher probability.
+
+**Limits of the trial.**
+
+- At week 12, `r percent(sum(people$IMPUTED), nrow(people))` of the EASI values could not be used, more than assumed. Whether they are missing at random cannot be tested.
+- The trial had the power for the two main comparisons, not for the interaction, whose interval is wide.
+- Reactions at the application site and events of the gut may have given some participants or investigators a hint about the treatment. The EASI was assessed before the question about adverse events, but the itch score depends on the participant alone.
+- Each product was compared with its own placebo only. The trial does not show how either compares with a topical corticosteroid.
+- Treatment lasted 12 weeks, and the EASI was not assessed after its end. The trial gives no information on longer use or on relapse.
+- All participants were adults with moderate disease on at most 20% of the body surface, and `r percent(sum(randomised$RACE == "White"), nrow(randomised))` were White. The results cannot be transferred to children or to severe disease.
+
+**Conclusions.** In adults with moderate atopic dermatitis, Product Z 1% cream twice daily and Product V 10 mg tablets once daily for 12 weeks each reduced the signs of the eczema and the itch more than their controls. Whether the effects add up when both are used could not be decided. Reactions at the application site were more frequent under the cream and gastrointestinal events under the tablets, and no serious adverse event was related to either product.
+
+# Tables, figures and graphs referred to but not included in the text
+
+All tables and figures of the analysis plan stand in the text:
+
+- demographic data (14.1): Figure \@ref(fig:fig-flow), Tables \@ref(tab:tbl-disposition) to \@ref(tab:tbl-compliance) and Table \@ref(tab:tbl-exposure);
+- efficacy data (14.2): Tables \@ref(tab:tbl-primary) to \@ref(tab:tbl-itch-visits), Figures \@ref(fig:fig-factorial) to \@ref(fig:fig-centres);
+- safety data (14.3): Tables \@ref(tab:tbl-ae-overview) to \@ref(tab:tbl-vitals), with the narratives next to Tables \@ref(tab:tbl-sae) and \@ref(tab:tbl-lab-marked).
+
+# Reference list
+
+::: {#refs}
+:::
+
+# Appendices
+
+Table \@ref(tab:tbl-appendices) lists the appendices by the numbers of ICH E3 and says where they are.
+
+```{r appendix-list, tab.id="tbl-appendices", tab.cap="Appendices"}
+text_table(widths = c(1.2, 3.4, 1.9), "
+Number | Content | Place
+16.1.1 | Protocol and protocol amendments | Separate file; no amendment
+16.1.2 | Sample case report form | Not part of this example
+16.1.3 | Ethics committees, participant information, consent form | Not part of this example
+16.1.4 | Investigators and their qualifications | Not part of this example
+16.1.5 | Signatures | End of this file
+16.1.6 | Participants who received product from specific batches | Not part of this example
+16.1.7 | Randomisation scheme and codes | Not part of this example
+16.1.8 | Audit certificates | Not part of this example
+16.1.9 | Statistical methods: analysis plan and programs | Separate files
+16.1.10 | Laboratory standardisation and quality assurance | Not part of this example
+16.1.11 | Publications based on the study | None so far
+16.1.12 | Important publications referenced in the report | Not part of this example
+16.2.1 | Listing: discontinued participants | End of this file
+16.2.2 | Listing: protocol deviations | End of this file
+16.2.3 | Listing: participants excluded from the efficacy analysis | End of this file
+16.2.4 to 16.2.6 | Listings: demographic data, compliance, efficacy data | Not part of this example
+16.2.7 | Listing: adverse events | End of this file
+16.2.8 | Listing: laboratory values | Not part of this example
+16.2.9 | Listing: vital signs and physical examination, abnormal findings | End of this file
+16.3 | Case report forms | Not part of this example
+")
+```
+
+\newpage
+
+# Signatures and versions of this report {.appendix}
+
+The undersigned have read this report and confirm that, to the best of their knowledge, it describes the conduct and the results of the trial correctly.
+
+```{r signatures}
+signature_page()
+```
+
+The report has had the following versions.
+
+```{r versions}
+version_history()
+```
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+<!-- end -->
+<!---BLOCK_LANDSCAPE_START--->
+
+# Patient data listings {.appendix}
+
+Study day 1 is the day of the first dose. Events with a negative day of onset began before it. Listings 16.2.4 to 16.2.6 and 16.2.8 of the analysis plan are not part of this example.
+
+```{r listing-disc, tab.id="tbl-listing-disc", tab.cap="Listing 16.2.1: randomised participants who stopped the study treatment or left the trial"}
+tlf_listing(subset(randomised, !EOTSTT %in% "COMPLETED" | EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c(
+  "Participant" = "USUBJID", "Treatment" = "TRT01P", "Last dose (day)" = "TRTEDY",
+  "Reason for stopping the treatment" = "DCTREAS", "Last day in the trial" = "EOSDY",
+  "Reason for leaving the trial" = "DCSREAS", sets
+), empty = "Nobody stopped the study treatment or left the trial.")
+```
+
+```{r listing-deviations, tab.id="tbl-listing-deviations", tab.cap="Listing 16.2.2: protocol deviations (randomised participants)"}
+tlf_listing(transform(d$addv, DVIMP = words[DVIMP]), sort_by = c("USUBJID", "DVSTDY"), c(
+  "Participant" = "USUBJID", "Treatment" = "TRTP", "Category" = "DVCAT", "Deviation" = "DVTERM",
+  "Study day" = "DVSTDY", "Important" = "DVIMP"
+), empty = "No protocol deviation.")
+```
+
+```{r listing-pps, tab.id="tbl-listing-pps", tab.cap="Listing 16.2.3: randomised participants excluded from the per-protocol set"}
+tlf_listing(subset(randomised, PPROTFL == "N"), sort_by = "USUBJID", c(
+  "Participant" = "USUBJID", "Treatment" = "TRT01P", "Reason" = "PPSREAS"
+), empty = "Nobody was excluded.")
+```
+
+```{r listing-ae, tab.id="tbl-listing-ae", tab.cap="Listing 16.2.7: adverse events (safety set)"}
+tlf_listing(events, sort_by = c("USUBJID", "ASTDY"), c(
+  "Participant" = "USUBJID", "Treatment" = "TRTA", "System organ class" = "AEBODSYS",
+  "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Severity" = "AESEV",
+  "Related" = "AEREL", "Serious" = "AESER", "Study treatment" = "AEACN", "Outcome" = "AEOUT"
+))
+```
+
+```{r listing-vitals, tab.id="tbl-listing-vitals", tab.cap="Listing 16.2.9: vital signs outside the limits of the plan and abnormal physical findings (safety set)"}
+findings <- rbind(
+  with(outside, data.frame(USUBJID, TRTA, AVISIT = as.character(AVISIT), WHAT = PARAM,
+                           RESULT = paste0(AVAL, " (baseline ", BASE, ")"))),
+  with(d$adpe, data.frame(USUBJID, TRTA, AVISIT, WHAT = PESYS, RESULT = PEFIND))
+)
+tlf_listing(findings, sort_by = c("USUBJID", "WHAT"), c(
+  "Participant" = "USUBJID", "Treatment" = "TRTA", "Visit" = "AVISIT", "Measurement or body system" = "WHAT",
+  "Value or finding" = "RESULT"
+), empty = "No such value or finding.")
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->

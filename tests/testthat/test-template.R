@@ -250,7 +250,7 @@ test_that("one call gives a folder with everything that the document needs", {
 })
 
 test_that("the finished example is a trial of its own", {
-  for (design in c(designs, "single_arm", "adaptive", "dose_selection")) {
+  for (design in c(designs, "single_arm", "adaptive", "dose_selection", "factorial")) {
     dir <- file.path(withr::local_tempdir(), "example")
     expect_message(create_trial(dir, design, style = "teal", example = TRUE), "finished example of an invented trial")
     code <- example_code(design)
@@ -259,9 +259,10 @@ test_that("the finished example is a trial of its own", {
     expect_setequal(list.files(dir), c("study.yml", "schedule.csv", "references.bib", "protocol.Rmd", "sap.Rmd", "report.Rmd",
                                        code, "example.Rproj"))
     study <- read_study(file.path(dir, "study.yml"))
-    # An adaptive or dose-selection trial is a parallel one with an interim section
+    # An adaptive or dose-selection trial is a parallel one with an interim section, a factorial one
+    # a parallel one with two treatments
     expect_identical(design_name(study), design)
-    expect_identical(study$design, if (design %in% c("adaptive", "dose_selection")) "parallel" else design)
+    expect_identical(study$design, if (design %in% c("adaptive", "dose_selection", "factorial")) "parallel" else design)
     expect_identical(study$style, "teal")
     # The full report, unless the tables are asked for
     expect_identical(study$documents$report$title, "Clinical Study Report")

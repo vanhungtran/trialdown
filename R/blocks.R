@@ -262,9 +262,10 @@ version_history <- function(document = NULL, study = current_study()) {
 #' study <- read_study(example_study())
 #' synopsis_table()
 synopsis_table <- function(study = current_study()) {
+  # Objectives can share an endpoint, as the two comparisons of a factorial trial do: it is listed once
   obj <- function(type, field) {
     x <- objectives_of(study, type)
-    if (length(x)) bullets(vapply(x, function(o) o[[field]] %||% "[text]", ""))
+    if (length(x)) bullets(unique(vapply(x, function(o) o[[field]] %||% "[text]", "")))
   }
   n <- tryCatch(sample_size_text(study), error = function(e) "[sample size]")
   # Within the sentence a capital is left only to names and abbreviations

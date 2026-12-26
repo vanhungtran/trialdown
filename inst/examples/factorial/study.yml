@@ -15,7 +15,7 @@ product_type: drug            # drug or device
 style: navy
 indication: "Moderate atopic dermatitis"
 centres: "8 centres in 2 countries"
-planned_period: "April 2027 to November 2028"
+planned_period: "April 2027 to July 2028"
 duration: "up to 18 weeks (screening up to 2 weeks, treatment 12 weeks, follow-up 4 weeks)"
 confidentiality: "This document is confidential and belongs to Example Pharma. The trial is an invented example: the sponsor, the products, the people and the data do not exist."
 
@@ -118,7 +118,7 @@ objectives:
       variable: "Change from baseline to week 12 in the EASI"
       summary: "Difference between Product Z cream and vehicle cream in mean change, averaged over the two kinds of tablets"
       intercurrent_events:
-        - event: "Discontinuation of a study treatment for any reason"
+        - event: "Discontinuation of the study treatment (cream and tablets) for any reason"
           strategy: treatment policy
           detail: "EASI values after the event are collected and used"
         - event: "Use of rescue medication (topical corticosteroid) or of another treatment for atopic dermatitis that the protocol does not allow"
@@ -126,14 +126,14 @@ objectives:
           detail: "Values after the event are set to missing, and the analysis estimates the outcome had no such treatment been available"
   - type: primary
     objective: "To compare the effect of Product V tablets with that of placebo tablets on the severity of atopic dermatitis after 12 weeks"
-    endpoint: "Change from baseline to week 12 in the EASI"
+    endpoint: "Change from baseline to week 12 in the Eczema Area and Severity Index (EASI)"
     estimand:
       population: "Adults with moderate atopic dermatitis as defined by the eligibility criteria"
       treatment: "Product V tablets compared with placebo tablets, once daily, in participants of whom half apply Product Z cream and half vehicle cream, as allocated"
       variable: "Change from baseline to week 12 in the EASI"
       summary: "Difference between Product V tablets and placebo tablets in mean change, averaged over the two kinds of cream"
       intercurrent_events:
-        - event: "Discontinuation of a study treatment for any reason"
+        - event: "Discontinuation of the study treatment (cream and tablets) for any reason"
           strategy: treatment policy
           detail: "EASI values after the event are collected and used"
         - event: "Use of rescue medication (topical corticosteroid) or of another treatment for atopic dermatitis that the protocol does not allow"
@@ -148,7 +148,7 @@ objectives:
       variable: "Change from baseline to week 12 in the EASI"
       summary: "Effect of Product Z cream with Product V tablets minus its effect with placebo tablets"
       intercurrent_events:
-        - event: "Discontinuation of a study treatment for any reason"
+        - event: "Discontinuation of the study treatment (cream and tablets) for any reason"
           strategy: treatment policy
           detail: "EASI values after the event are collected and used"
         - event: "Use of rescue medication (topical corticosteroid) or of another treatment for atopic dermatitis that the protocol does not allow"
@@ -163,7 +163,7 @@ objectives:
       variable: "Change from baseline to week 12 in the weekly mean of the peak itch score"
       summary: "Difference between each treatment and its control in mean change"
       intercurrent_events:
-        - event: "Discontinuation of a study treatment for any reason"
+        - event: "Discontinuation of the study treatment (cream and tablets) for any reason"
           strategy: treatment policy
           detail: "Itch scores after the event are collected and used"
         - event: "Use of rescue medication (topical corticosteroid) or of another treatment for atopic dermatitis that the protocol does not allow"
@@ -234,8 +234,8 @@ facts:
 
 milestones:
   approval: 2027-03-01         # last decision of the two Member States
-  database_lock: 2028-10-04    # the last visit of the trial was on 12 September
-  unblinding: 2028-10-06
+  database_lock: 2028-08-23    # the last visit of the trial was on 11 July
+  unblinding: 2028-08-25
 
 schedule_notes:
   - "Screening takes place 8 to 14 days before day 1. Visits after day 1 have a window of plus or minus 3 days."
@@ -286,15 +286,15 @@ documents:
   report:
     title: Clinical Study Report
     version: "1.0"
-    date: 2028-12-14
+    date: 2028-11-09
     status: "Final (invented example)"
     history:
       - version: "0.1"
-        date: 2028-11-02
+        date: 2028-09-28
         author: "C. Demo"
         changes: First draft
       - version: "1.0"
-        date: 2028-12-14
+        date: 2028-11-09
         author: "C. Demo"
         changes: "Comments of the investigators and of the sponsor included; version for signature"
     signatures:
@@ -307,6 +307,5 @@ documents:
 
 abbreviations:
   EASI: Eczema Area and Severity Index
-  EASI-75: Reduction of the EASI by at least 75% from baseline
   QTcF: QT interval corrected for heart rate by Fridericia's formula
   WHODrug: WHO Drug Dictionary (WHODrug Global)
