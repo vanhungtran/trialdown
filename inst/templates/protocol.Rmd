@@ -104,6 +104,13 @@ ICH M11 2.2. A table with one row per risk, its source and the measure against i
 ## Reasons for the design, the dose and the comparator
 
 [Reasons for the design and its duration.] [Reasons for the dose and the regimen.] [Reasons for the comparator.]
+<!-- if: factorial -->
+[Why the two treatments are tested together in one factorial trial, and whether they are expected to interact: if they are, how much and in which direction, and what that would mean for the comparisons at the margins.]
+
+::: guidance
+SPIRIT-factorial items 6a and 8 [@kahan2023spirit]: the reasons for the factorial design, whether an interaction is expected, the type of design (here a full 2 x 2 design) and the framework of each comparison.
+:::
+<!-- end -->
 <!-- if: cluster -->
 [Why clusters and not participants are randomised, for example because the treatment is given to a whole cluster, or because participants of one cluster would influence each other.]
 <!-- end -->
@@ -168,6 +175,9 @@ ICH M11 3; SPIRIT 2025 items 10 and 16.
 ## Design
 
 `r study$design_text`.
+<!-- if: factorial -->
+Each participant is randomised to `r study$factors[[1]]$label` or its control and, at the same time, to `r study$factors[[2]]$label` or its control, so that each of the four arms receives one combination of the two (Table \@ref(tab:tbl-arms)). The two main comparisons are made at the margins of the 2 x 2 table: all participants who receive `r study$factors[[1]]$label` against all who receive its control, and all who receive `r study$factors[[2]]$label` against all who receive its control.
+<!-- end -->
 <!-- if: cluster -->
 Clusters and not participants are randomised: `r study$cluster`.
 <!-- end -->
@@ -369,8 +379,15 @@ The investigator keeps records of all products received, dispensed, returned and
 <!-- if: design != "single_arm" -->
 ## Randomisation {#randomisation}
 
-<!-- if: design == "parallel" && !cluster -->
+<!-- if: design == "parallel" && !cluster && !factorial -->
 Participants who meet all criteria are randomised in the ratio [1:1] [, stratified by ...].
+<!-- end -->
+<!-- if: factorial -->
+Participants who meet all criteria are randomised to the four arms in the ratio 1:1:1:1 [, stratified by ...], and so to each treatment or its control in the ratio 1:1. Both treatments are allocated at the same time.
+
+::: guidance
+SPIRIT-factorial item 16a: say whether participants are allocated to the two treatments at the same time. A participant who cannot receive one of the treatments is left out of its comparison and of the estimate of the interaction (item 10).
+:::
 <!-- end -->
 <!-- if: cluster -->
 Clusters are randomised in the ratio [1:1] [, stratified by size and region]. All participants of a cluster receive the treatment of their cluster.
@@ -401,6 +418,9 @@ ICH M11 6.7; SPIRIT 2025 items 21a to 23. If participants are recruited after th
 [Who is blinded: participants, investigators, assessors, analysts.] [How the products are made to look, smell and taste alike.] The code of one participant may be opened in an emergency if the treatment has to be known for medical care. The investigator documents the time and the reason and informs the sponsor [within 24 hours], without giving the treatment.
 <!-- if: interim != "none" -->
 Results of an interim analysis by arm are seen only by [the independent statistician who prepares it] and the independent data monitoring committee (section \@ref(interim-analysis)).
+<!-- end -->
+<!-- if: factorial -->
+[How each treatment and its control are made to look alike, for example with a matching placebo for each (double dummy), so that no arm can be told from the others.]
 <!-- end -->
 
 ::: guidance
@@ -643,6 +663,9 @@ A statistical analysis plan (SAP) with the details of the analyses is signed bef
 
 ::: guidance
 The sentence is written from `sample_size` in `study.yml` and is the same in the SAP (ICH M11 10.11; SPIRIT 2025 item 19).
+<!-- if: factorial -->
+SPIRIT-factorial item 14: the number for each main comparison, and whether an interaction was assumed. A trial that is to find an interaction as large as the main effects needs about four times as many participants [@montgomery2003].
+<!-- end -->
 :::
 <!-- if: bounds -->
 
@@ -668,8 +691,15 @@ analysis_sets_table()
 
 `r study$statistics`
 
-<!-- if: !noninferiority && interim == "none" -->
+<!-- if: !noninferiority && interim == "none" && !factorial -->
 The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level.
+<!-- end -->
+<!-- if: factorial -->
+For each treatment, the null hypothesis of no difference from its control is tested against the two-sided alternative at the 5% level [, without adjustment for the two comparisons, because each answers its own question]. Each treatment is compared with its control in all participants, in one model with both treatments, so that each is adjusted for the other. This estimates the effect of a treatment averaged over the two levels of the other, as allocated; it is the effect without the other treatment only if the two do not interact [@kahan2023factorial]. The interaction is estimated in the model with the interaction of the treatments, with its 95% confidence interval; it does not decide which analysis is used. As a sensitivity analysis, each treatment is compared with its control within each level of the other.
+
+::: guidance
+SPIRIT-factorial item 20a: for each main comparison, whether the effect with the other treatment, without it, or averaged over it is wanted, whether the analysis is at the margins or inside the table, whether the treatments are adjusted for each other, and how the interaction is examined [@kahan2022estimands]. A test of the interaction should not choose the analysis.
+:::
 <!-- end -->
 <!-- if: bounds -->
 The null hypothesis that the test product is not better than the control is tested against the one-sided alternative that it is better, at the level of 2.5% over all analyses. The z statistics of the stages, each from the participants of its stage, are combined with weights fixed before the start (inverse normal method) and compared with the bounds of Table \@ref(tab:tbl-bounds). Estimate, confidence interval and p-value are given both adjusted for the interim analysis and without adjustment.

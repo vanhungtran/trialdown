@@ -11,10 +11,14 @@ phase: "[Phase]"
 # end
 # if: design == "parallel"
 # parallel, crossover, dose_escalation or single_arm; a group sequential, adaptive or
-# dose-selection trial is a parallel one with the section interim: below
+# dose-selection trial is a parallel one with the section interim: below, a factorial
+# trial one with the section factors:
 design: parallel
-# if: !cluster && !noninferiority && interim == "none"
+# if: !cluster && !noninferiority && interim == "none" && !factorial
 design_text: "[Randomised, double-blind, placebo-controlled, parallel-group trial]"
+# end
+# if: factorial
+design_text: "[Randomised, double-blind, double-dummy trial in four parallel groups with a 2 x 2 factorial design]"
 # end
 # if: interim == "group_sequential"
 design_text: "[Randomised, double-blind, placebo-controlled, parallel-group, group sequential trial]"
@@ -151,8 +155,21 @@ contacts:                     # not printed in the analysis plan
 # if: goal
 # One entry, because there is no control. Tables and figures use the label.
 # end
+# if: factorial
+# The two treatments of the factorial design, each against its own control. id is the
+# name of the column that factorial_data() adds to the data, used in the models of the
+# report; each arm lists under receives: the treatments it is given.
+factors:
+  - id: FIRST
+    label: "[First treatment]"
+    control: "[Control of the first treatment]"
+  - id: SECOND
+    label: "[Second treatment]"
+    control: "[Control of the second treatment]"
+
+# end
 arms:
-# if: comparative && !selection
+# if: comparative && !selection && !factorial
   - id: A
     label: "[Test product]"
 # if: product == "drug"
@@ -175,6 +192,33 @@ arms:
     dose: "[Frequency and duration of use]"
 # end
     control: true
+# end
+# if: factorial
+  - id: A
+    label: "[Neither treatment, for example Vehicle + placebo]"
+    product: "[Control of the first treatment and control of the second]"
+    dose: "[Dose and regimen of both]"
+    route: "[Route]"
+    receives: []
+    control: true
+  - id: B
+    label: "[First treatment only]"
+    product: "[First treatment and control of the second]"
+    dose: "[Dose and regimen of both]"
+    route: "[Route]"
+    receives: [FIRST]
+  - id: C
+    label: "[Second treatment only]"
+    product: "[Control of the first treatment and second treatment]"
+    dose: "[Dose and regimen of both]"
+    route: "[Route]"
+    receives: [SECOND]
+  - id: D
+    label: "[Both treatments]"
+    product: "[First and second treatment]"
+    dose: "[Dose and regimen of both]"
+    route: "[Route]"
+    receives: [FIRST, SECOND]
 # end
 # if: selection
   - id: A
@@ -262,7 +306,51 @@ schema:
 # estimand. Strategies (ICH E9(R1)): treatment policy, hypothetical, composite
 # variable, while on treatment, principal stratum.
 objectives:
-# if: comparative
+# if: factorial
+  # One primary objective for each treatment. The estimand says how the other treatment
+  # is handled: here averaged over its two levels, as allocated (the margins of the 2 x 2
+  # table); state it otherwise if the effect without or with the other is wanted.
+  - type: primary
+    objective: "[To compare the effect of the first treatment with that of its control on ...]"
+    endpoint: "[Variable, unit, time point, for example change from baseline to week 12]"
+    estimand:
+      population: "[Participants as defined by the eligibility criteria]"
+      treatment: "[First treatment compared with its control, in participants of whom half receive the second treatment and half its control, as allocated]"
+      variable: "[Change from baseline to week 12 in ...]"
+      summary: "[Difference between the first treatment and its control in mean change, averaged over the two levels of the second]"
+      intercurrent_events:
+        - event: "[Discontinuation of a study treatment]"
+          strategy: treatment policy
+          detail: "[Values after the event are used]"
+        - event: "[Use of rescue medication or of another treatment for the disease]"
+          strategy: "[strategy]"
+          detail: "[How values after the event are handled]"
+  - type: primary
+    objective: "[To compare the effect of the second treatment with that of its control on ...]"
+    endpoint: "[Variable, unit, time point, as for the first treatment]"
+    estimand:
+      population: "[Participants as defined by the eligibility criteria]"
+      treatment: "[Second treatment compared with its control, in participants of whom half receive the first treatment and half its control, as allocated]"
+      variable: "[Change from baseline to week 12 in ...]"
+      summary: "[Difference between the second treatment and its control in mean change, averaged over the two levels of the first]"
+      intercurrent_events:
+        - event: "[Discontinuation of a study treatment]"
+          strategy: treatment policy
+          detail: "[Values after the event are used]"
+        - event: "[Use of rescue medication or of another treatment for the disease]"
+          strategy: "[strategy]"
+          detail: "[How values after the event are handled]"
+  - type: secondary
+    objective: "[To estimate whether the effect of the first treatment depends on the second (interaction of the treatments)]"
+    endpoint: "[The primary endpoint]"
+  - type: secondary
+    objective: "[Secondary objective]"
+    endpoint: "[Secondary endpoint and time point]"
+  - type: safety
+    objective: "[To describe the safety and tolerability of the two treatments, alone and together]"
+    endpoint: "[Adverse events, laboratory values, vital signs]"
+# end
+# if: comparative && !factorial
   - type: primary
 # if: !noninferiority
     objective: "[To compare the effect of the test product with that of the control on ...]"
@@ -440,8 +528,13 @@ exclusion:                    # not printed in the analysis plan
 sample_size:
 # if: endpoint == "continuous"
   type: continuous
-# if: !noninferiority && !selection
+# if: !noninferiority && !selection && !factorial
   delta: "[difference to detect]"
+# end
+# if: factorial
+  # delta: the advantage over its control that is assumed for each treatment, in the order
+  # of factors:; positive for an advantage
+  delta: ["[advantage of the first treatment]", "[advantage of the second treatment]"]
 # end
 # if: selection
   # delta: the advantage over the control that is assumed for each dose, in the order of
@@ -661,8 +754,11 @@ analysis_sets:
 # end
 
 # not printed in the analysis plan
-# if: design != "single_arm"
+# if: design != "single_arm" && !factorial
 statistics: "[Primary analysis in one or two sentences: model, effect measure, confidence level, and how missing values are handled]"
+# end
+# if: factorial
+statistics: "[Each treatment is compared with its control at the margins of the 2 x 2 table, in one model with both treatments and the covariates; level of each comparison; how missing values are handled; the interaction is estimated in the model with the interaction of the treatments]"
 # end
 # if: goal
 statistics: "The success rate is compared with the performance goal by an exact one-sided binomial test at the 2.5% level and is given with its exact 95% confidence interval. All enrolled participants are in the denominator, and those without a value for the primary endpoint count as failures. [Secondary endpoints in one sentence.]"

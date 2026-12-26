@@ -151,6 +151,9 @@ ICH E9(R1) A.3.3 names the attributes. List every intercurrent event that is lik
 <!-- if: noninferiority -->
 The trial is to show that the test product is not inferior to the control. Section \@ref(primary) gives the margin.
 <!-- end -->
+<!-- if: factorial -->
+The trial has a 2 x 2 factorial design: each participant is randomised to `r study$factors[[1]]$label` or its control and, at the same time, to `r study$factors[[2]]$label` or its control, so that the four arms are the four combinations. Each treatment is compared with its control at the margins of the 2 x 2 table, in all participants.
+<!-- end -->
 
 ```{r fig-schema, fig.cap="Study design"}
 fig_schema()
@@ -544,7 +547,10 @@ ICH E9 4.5 and 4.6; ICH E3 11.4.2.3; Gamble 2017 item 13; FDA guidance on adapti
 <!-- if: design != "dose_escalation" -->
 ## Multiplicity and significance level {#multiplicity}
 
-<!-- if: comparative && !noninferiority && interim == "none" -->
+<!-- if: factorial -->
+The trial has one primary endpoint and two main comparisons, each treatment against its control. [Each is tested at the two-sided 5% level without adjustment, because each answers its own question about its own treatment. Or: the procedure that keeps the type I error over both comparisons at 5%.] The interaction of the treatments is estimated with its 95% confidence interval and is not used for a decision. [Secondary endpoints are tested for each treatment in the order of Table \@ref(tab:tbl-objectives), each at the 5% level, and only as long as all earlier tests of that treatment were significant.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
+<!-- end -->
+<!-- if: comparative && !noninferiority && interim == "none" && !factorial -->
 [The trial has one primary endpoint and one primary comparison, tested at the two-sided 5% level, so no adjustment is needed for it. Or, with several comparisons: the procedure that keeps the overall type I error at 5%, for example a fixed order of the tests, Holm or Dunnett.] [Secondary endpoints are tested in the order of Table \@ref(tab:tbl-objectives), each at the 5% level, and only as long as all earlier tests were significant.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
 <!-- end -->
 <!-- if: bounds -->
@@ -690,8 +696,11 @@ The efficacy analyses use the full analysis set unless stated otherwise.
 
 ### Hypotheses
 
-<!-- if: endpoint == "continuous" && !noninferiority && interim == "none" -->
+<!-- if: endpoint == "continuous" && !noninferiority && interim == "none" && !factorial -->
 The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$. The null hypothesis $H_0: \mu_T - \mu_C = 0$ is tested against the alternative $H_1: \mu_T - \mu_C \neq 0$.
+<!-- end -->
+<!-- if: factorial -->
+For treatment $j = 1, 2$, the mean changes under the treatment and under its control, each averaged over the two levels of the other treatment, are written $\mu_j$ and $\mu_{j0}$. For each treatment the null hypothesis $H_{0j}: \mu_j - \mu_{j0} = 0$ is tested against the alternative $H_{1j}: \mu_j - \mu_{j0} \neq 0$.
 <!-- end -->
 <!-- if: endpoint == "continuous" && bounds -->
 The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$, and $\delta$ is their difference in the direction that favours the test product: [$\delta = \mu_T - \mu_C$ if a high value is good, $\delta = \mu_C - \mu_T$ if a low value is good]. The null hypothesis $H_0: \delta \leq 0$ is tested against the alternative $H_1: \delta > 0$ at the one-sided level of 2.5%.
@@ -780,7 +789,16 @@ The report has to give the intracluster correlation coefficient [@campbell2012, 
 :::
 <!-- end -->
 <!-- if: design == "parallel" && endpoint == "continuous" && !cluster -->
-<!-- if: !noninferiority && interim == "none" -->
+<!-- if: factorial -->
+The change from baseline at [the primary time point] is compared at the margins of the 2 x 2 table by analysis of covariance (ANCOVA) with both treatments, [the stratification factors] and the baseline value as covariates. Each treatment is a factor with two levels, the treatment and its control, so that the model compares each treatment with its control in all participants and adjusts it for the other treatment. The result for each treatment is the difference between the model means of its two levels, averaged over the two levels of the other treatment with equal weight, with its 95% confidence interval (CI) and the two-sided p-value. The null hypothesis of a treatment is rejected if p < 0.05. Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
+
+The interaction of the treatments is estimated in the model that adds the interaction of the two factors. It is the effect of `r study$factors[[1]]$label` with `r study$factors[[2]]$label` minus its effect with the control of `r study$factors[[2]]$label`, given with its 95% CI and p-value. This model also gives the effect of each treatment within each level of the other (the comparisons inside the table) and the model mean of each arm. The interaction does not decide which analysis is primary: the comparisons at the margins are primary whatever its size, and those inside the table are a sensitivity analysis (section \@ref(sensitivity)). Table \@ref(tab:tbl-shell-primary) and Table \@ref(tab:tbl-shell-cells) show the results.
+
+::: guidance
+The margins estimate the effect of a treatment averaged over the other, as allocated. Without an interaction this is also its effect without the other treatment and with it; with an interaction it is neither [@kahan2023factorial; @kahan2022estimands]. Choosing the analysis after a test of the interaction is not recommended. `factorial_data()` adds the two factors to the data, and `factorial_effects()` gives the margins, the interaction, the comparisons inside the table and the model means of the arms.
+:::
+<!-- end -->
+<!-- if: !noninferiority && interim == "none" && !factorial -->
 The change from baseline at [the primary time point] is compared between treatments by analysis of covariance (ANCOVA) with treatment, [the stratification factors] and the baseline value as covariates. The result is the difference between the model means of the test product and the control, with its 95% confidence interval (CI) and the two-sided p-value. The null hypothesis is rejected if p < 0.05. Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
 <!-- end -->
 <!-- if: bounds -->
@@ -900,16 +918,32 @@ Sensitivity analyses address the same estimand under other assumptions about mis
 
 <!-- end -->
 <!-- if: design == "parallel" && endpoint == "continuous" && !cluster -->
+<!-- if: !factorial -->
 Sensitivity analyses address the same estimand under other assumptions about missing values.
+<!-- end -->
+<!-- if: factorial -->
+Sensitivity analyses 1 and 2 address the same estimand under other assumptions about missing values; analysis 3 gives the effect of each treatment without the assumption that the treatments do not interact.
+<!-- end -->
 
+<!-- if: !factorial -->
 1. Tipping point. Missing values are imputed under missing at random with [number, for example 50] imputations from the primary model, and the results are combined by Rubin's rules [@rubin1987] with the degrees of freedom of Barnard and Rubin [@barnard1999]. The imputed values of the test product are then made worse in steps of [size].
+<!-- end -->
+<!-- if: factorial -->
+1. Tipping point. Missing values are imputed under missing at random with [number, for example 50] imputations from the primary model, and the results are combined by Rubin's rules [@rubin1987] with the degrees of freedom of Barnard and Rubin [@barnard1999]. For each treatment in turn, the imputed values under the treatment are then made worse in steps of [size].
+<!-- end -->
 <!-- if: !noninferiority -->
 The step at which the confidence interval first includes zero is reported and judged for plausibility.
 <!-- end -->
 <!-- if: noninferiority -->
 The step at which the confidence interval first includes the margin is reported and judged for plausibility.
 <!-- end -->
+<!-- if: !factorial -->
 2. [Copy reference: values that are missing after a participant stopped the test product are imputed as if the participant had been in the control arm from the start.]
+<!-- end -->
+<!-- if: factorial -->
+2. [Copy reference: values that are missing after a participant stopped a treatment are imputed as if the participant had received its control from the start.]
+3. Inside the table. Each treatment is compared with its control within each level of the other treatment, from the model with the interaction of the treatments (section \@ref(primary-analysis)). These comparisons do not need the assumption that the treatments do not interact, but each uses half of the participants [@kahan2022estimands].
+<!-- end -->
 
 ::: guidance
 `tipping_point()` calculates the first analysis. The finished example has functions for the second and for the imputation from all visits.
@@ -1236,6 +1270,10 @@ Table 14.2.10 | Primary endpoint: results of the stages | FAS
 Table 14.2.11 | Primary endpoint: closed test of the selected dose | FAS
 Table 14.2.12 | Primary endpoint: estimates of the selected dose | FAS
 # end
+# if: factorial
+Table 14.2.10 | Primary endpoint: model means of the four arms and of the margins | FAS
+Figure 14.2.11 | Primary endpoint: effect of each treatment in all participants and within the levels of the other | FAS
+# end
 Table 14.3.1.1 | Overview of adverse events | Safety set
 Table 14.3.1.2 | Adverse events by SOC and PT | Safety set
 Table 14.3.1.3 | Adverse events by SOC, PT and severity | Safety set
@@ -1413,8 +1451,11 @@ model <- "Cox model with treatment and [strata]. p-value: log-rank test with the
 model <- "Cox model with treatment and [strata]."
 # end
 notes <- c(model, if (length(study$arms) > 2) "Adjustment for the number of comparisons: see the section on multiplicity.")
-# if: endpoint == "continuous" && !noninferiority && interim == "none"
+# if: endpoint == "continuous" && !noninferiority && interim == "none" && !factorial
 tlf_effect(notes = notes)
+# end
+# if: factorial
+tlf_factorial(notes = "Analysis of covariance with both treatments, [centre] and baseline value.")
 # end
 # if: endpoint == "continuous" && bounds
 tlf_effect(test = FALSE, notes = c(notes, "All data, not adjusted for the interim analysis; the test is the combination test of the stages."))
@@ -1440,6 +1481,12 @@ tlf_effect(ratio = TRUE, label = NULL, notes = notes)
 # if: endpoint == "time_to_event" && noninferiority
 tlf_effect(ratio = TRUE, label = NULL, margin = margin, notes = notes)
 # end
+```
+
+<!-- end -->
+<!-- if: factorial -->
+```{r shell-cells, tab.id="tbl-shell-cells", tab.cap="Shell: model means of the four arms and of the margins"}
+tlf_cells()
 ```
 
 <!-- end -->
@@ -1651,6 +1698,12 @@ fig_profile(visits = c("Baseline", "Time 1", "Time 2"), xlab = "Time after the d
 analyses <- c("Primary analysis", "Sensitivity analysis", "Per-protocol set", "Subgroup 1", "Subgroup 2")
 ```
 
+<!-- if: factorial -->
+```{r fig-shell-factorial, fig.cap="Shell: effect of each treatment in all participants and within the levels of the other"}
+fig_factorial()
+```
+
+<!-- end -->
 ```{r fig-shell-forest, fig.cap="Shell: treatment effect in the planned analyses"}
 # if: endpoint != "time_to_event" && !noninferiority
 fig_forest(shell_labels = analyses)

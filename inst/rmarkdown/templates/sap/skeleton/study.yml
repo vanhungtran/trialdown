@@ -8,7 +8,8 @@ title: "[Full title with design, treatment, population and phase]"
 short_title: "[Short title]"
 phase: "[Phase]"
 # parallel, crossover, dose_escalation or single_arm; a group sequential, adaptive or
-# dose-selection trial is a parallel one with the section interim: below
+# dose-selection trial is a parallel one with the section interim: below, a factorial
+# trial one with the section factors:
 design: parallel
 design_text: "[Randomised, double-blind, placebo-controlled, parallel-group trial]"
 primary_endpoint: continuous  # continuous, binary or time_to_event

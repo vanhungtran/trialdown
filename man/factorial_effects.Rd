@@ -66,4 +66,5 @@ Kahan BC, Morris TP, Goulao B, Carpenter J (2022). Estimands for factorial trial
 
 Montgomery AA, Peters TJ, Little P (2003). Design, analysis and presentation of
 factorial randomised controlled trials. \emph{BMC Medical Research Methodology} 3, 26.
+\doi{10.1186/1471-2288-3-26}
 }

@@ -611,11 +611,23 @@ eff$CHG[eff$RESCFL %in% "Y"] <- NA                   # hypothetical strategy for
 # Participants without a value are not in the model. If many values are missing, or were set
 # to missing after a poor response, impute them first: see the guidance in the analysis plan
 # end
-# if: multicentre
+# if: factorial
+# One column for each treatment, named by its id under factors: in study.yml (FIRST and
+# SECOND here), with the control as its first level. The model has both treatments and
+# no interaction; factorial_effects() adds the interaction
+eff <- factorial_data(eff)
+# end
+# if: multicentre && !factorial
 fit <- lm(CHG ~ TRTP + SITEID + BASE, data = eff)
 # end
-# if: !multicentre && !cluster
+# if: !multicentre && !cluster && !factorial
 fit <- lm(CHG ~ TRTP + BASE, data = eff)
+# end
+# if: multicentre && factorial
+fit <- lm(CHG ~ FIRST + SECOND + SITEID + BASE, data = eff)
+# end
+# if: !multicentre && factorial
+fit <- lm(CHG ~ FIRST + SECOND + BASE, data = eff)
 # end
 # if: cluster
 fit <- lme(CHG ~ TRTP + BASE, random = ~ 1 | CLUSTID, data = eff, na.action = na.omit, method = "REML")
@@ -627,7 +639,13 @@ fit <- lme(CHG ~ TRTP + BASE, random = ~ 1 | CLUSTID, data = eff, na.action = na
 eff$STAGE <- adsl$STAGE[match(eff$USUBJID, adsl$USUBJID)]
 fit <- update(fit, . ~ . + STAGE)
 # end
+# if: !factorial
 primary <- arm_means(fit, "TRTP")
+# end
+# if: factorial
+# The margins (primary), the interaction, the comparisons inside the table and the means of the arms
+effects <- factorial_effects(fit)
+# end
 # if: cluster
 
 # Intracluster correlation coefficient, from the variances between and within the clusters
@@ -636,7 +654,10 @@ icc <- variances[1] / sum(variances)
 # end
 ```
 
-<!-- if: !cluster -->
+<!-- if: factorial -->
+The primary analysis compares each treatment with its control at the margins of the 2 x 2 table, by analysis of covariance of the change from baseline at `r tolower(visit)` with both treatments in the model. It includes `r nobs(fit)` of `r nrow(eff)` participants of the full analysis set; the others have no value or have one after an intercurrent event with the hypothetical strategy.
+<!-- end -->
+<!-- if: !cluster && !factorial -->
 The primary analysis compares the change from baseline at `r tolower(visit)` by analysis of covariance. It includes `r nobs(fit)` of `r nrow(eff)` participants of the full analysis set; the others have no value or have one after an intercurrent event with the hypothetical strategy.
 <!-- end -->
 <!-- if: cluster -->
@@ -735,11 +756,17 @@ The primary analysis estimates the hazard ratio of the test product to the contr
 <!-- if: comparative -->
 
 ```{r primary, tab.id="tbl-primary", tab.cap="Primary analysis of the primary endpoint"}
-# if: design == "parallel" && endpoint == "continuous" && multicentre
+# if: design == "parallel" && endpoint == "continuous" && multicentre && !factorial
 model <- "Analysis of covariance with treatment, centre and baseline value."
 # end
-# if: design == "parallel" && endpoint == "continuous" && !multicentre && !cluster
+# if: design == "parallel" && endpoint == "continuous" && !multicentre && !cluster && !factorial
 model <- "Analysis of covariance with treatment and baseline value."
+# end
+# if: factorial && multicentre
+model <- "Analysis of covariance with both treatments, centre and baseline value."
+# end
+# if: factorial && !multicentre
+model <- "Analysis of covariance with both treatments and baseline value."
 # end
 # if: endpoint == "continuous" && cluster
 model <- "Linear mixed model with treatment and baseline value as fixed effects and cluster as random effect."
@@ -768,8 +795,11 @@ several <- if (length(study$arms) > 2) "Confidence intervals and p-values are no
 # if: noninferiority
 several <- if (length(study$arms) > 2) "Confidence intervals are not adjusted for the number of comparisons."
 # end
-# if: design == "parallel" && endpoint == "continuous" && !noninferiority && interim == "none"
+# if: design == "parallel" && endpoint == "continuous" && !noninferiority && interim == "none" && !factorial
 tlf_effect(primary$means, primary$contrasts, notes = c(model, several))
+# end
+# if: factorial
+tlf_factorial(effects, notes = c(model, several))
 # end
 # if: design == "parallel" && endpoint == "continuous" && bounds
 tlf_effect(primary$means, primary$contrasts, test = FALSE,
@@ -806,8 +836,25 @@ tlf_effect(contrasts = primary$contrasts, ratio = TRUE, margin = margin, notes =
 # end
 ```
 
-<!-- if: endpoint != "time_to_event" && !noninferiority && interim == "none" -->
+<!-- if: endpoint != "time_to_event" && !noninferiority && interim == "none" && !factorial -->
 [The result in one sentence, with the difference, its confidence interval and the p-value.]
+<!-- end -->
+<!-- if: factorial -->
+[The result for each treatment in one sentence, with the difference from its control, its confidence interval and the p-value; then the interaction with its confidence interval.]
+
+Table \@ref(tab:tbl-cells) gives the model means of the four arms and of the two levels of each treatment, and Figure \@ref(fig:fig-factorial) the effect of each treatment in all participants and within each level of the other.
+
+```{r cells, tab.id="tbl-cells", tab.cap="Primary endpoint: model means of the four arms and of the margins"}
+tlf_cells(effects)
+```
+
+```{r fig-factorial, fig.cap="Primary endpoint: effect of each treatment in all participants and within the levels of the other"}
+fig_factorial(effects, xlab = "Difference in mean change from baseline (95% CI)")
+```
+
+::: guidance
+CONSORT-factorial item 17a: for each main comparison the effect with its confidence interval, and for the primary endpoint the estimated interaction with its confidence interval. Item 18b: flow, losses, baseline values, outcomes and harms by arm, that is by cell of the table, as the tables of this report give them; items 13a, 13b, 15, 16 and 19 ask for the same for each main comparison, where each level of a treatment is the sum of two arms [@kahan2023factorial]. A comparison within one level of the other treatment uses half of the participants, so its interval is wider than that of the margins.
+:::
 <!-- end -->
 <!-- if: bounds -->
 Table \@ref(tab:tbl-primary) gives the result of all data, without adjustment for the interim analysis. The null hypothesis is tested by the combination test of the stages in Table \@ref(tab:tbl-stages), and Table \@ref(tab:tbl-adjusted) gives the estimate, the confidence interval and the p-value adjusted for the interim analysis.
@@ -1065,13 +1112,26 @@ The subgroups by sex and age are examples; use those of the analysis plan.
 <!-- end -->
 <!-- if: design == "parallel" && endpoint == "continuous" -->
 ```{r sensitivity-models, include=FALSE}
+# if: !factorial
 row <- function(label, fit) {
   data.frame(label = label, arm_means(fit, "TRTP")$contrasts[c("arm", "estimate", "lower", "upper")])
 }
+# end
+# if: factorial
+# One row for each treatment against its control, at the margins
+row <- function(label, fit) {
+  e <- factorial_effects(fit)$effects
+  e <- e[e$type == "margin", ]
+  data.frame(label = label, arm = e$group, e[c("estimate", "lower", "upper")])
+}
+# end
 observed <- subset(d$adeff, AVISIT == visit)         # values after rescue medication included
 observed$TRTP <- factor(observed$TRTP, arm_labels(study))
 # if: selection
 observed$STAGE <- adsl$STAGE[match(observed$USUBJID, adsl$USUBJID)]
+# end
+# if: factorial
+observed <- factorial_data(observed)
 # end
 per_protocol <- adsl$USUBJID[adsl$PPROTFL == "Y"]
 # if: cluster
@@ -1090,8 +1150,11 @@ models <- rbind(
 # No row for a group with fewer than 3 values in an arm
 subgroup <- function(label, rows) {
   z <- eff[rows & !is.na(eff$CHG), ]
-# if: !selection
+# if: !selection && !factorial
   if (all(table(z$TRTP) >= 3)) row(label, lm(CHG ~ TRTP + BASE, data = z))
+# end
+# if: factorial
+  if (all(table(z$TRTP) >= 3)) row(label, lm(CHG ~ FIRST + SECOND + BASE, data = z))
 # end
 # if: selection
   model <- if (length(unique(z$STAGE)) > 1) CHG ~ TRTP + STAGE + BASE else CHG ~ TRTP + BASE
@@ -1117,7 +1180,7 @@ groups <- rbind(
 # Test of the interaction with the treatment, added to the primary model
 interaction <- function(label, group) {
   z <- transform(eff, GROUP = group)
-# if: !cluster
+# if: !cluster && !factorial
   main <- update(fit, . ~ . + GROUP, data = z)
   p <- anova(main, update(main, . ~ . + TRTP:GROUP))[2, "Pr(>F)"]
 # end
@@ -1125,25 +1188,52 @@ interaction <- function(label, group) {
   both <- update(fit, fixed = . ~ . + GROUP + TRTP:GROUP, data = z)
   p <- anova(both, type = "marginal")["TRTP:GROUP", "p-value"]
 # end
+# if: !factorial
   data.frame(Factor = label, `p-value for the interaction with treatment` = fmt_p(p),
              check.names = FALSE)
+# end
+# if: factorial
+  # One test for each treatment
+  main <- update(fit, . ~ . + GROUP, data = z)
+  p <- c(anova(main, update(main, . ~ . + FIRST:GROUP))[2, "Pr(>F)"],
+         anova(main, update(main, . ~ . + SECOND:GROUP))[2, "Pr(>F)"])
+  out <- data.frame(Factor = label, t(fmt_p(p)))
+  names(out)[2:3] <- paste("p-value for the interaction with", c(study$factors[[1]]$label, study$factors[[2]]$label))
+  out
+# end
 }
 interactions <- rbind(
   interaction("Sex", who$SEX),
   interaction("Age below 40 years", who$AGE < 40)
 )
-# if: multicentre
+# if: multicentre && !factorial
 p <- anova(fit, update(fit, . ~ . + TRTP:SITEID))[2, "Pr(>F)"]
 interactions[nrow(interactions) + 1, ] <- c("Centre", fmt_p(p))
+# end
+# if: multicentre && factorial
+p <- c(anova(fit, update(fit, . ~ . + FIRST:SITEID))[2, "Pr(>F)"],
+       anova(fit, update(fit, . ~ . + SECOND:SITEID))[2, "Pr(>F)"])
+interactions[nrow(interactions) + 1, ] <- c("Centre", fmt_p(p))
+# end
+# if: multicentre
 centres <- do.call(rbind, lapply(sort(unique(eff$SITEID)), function(s) {
   subgroup(paste("Centre", s), eff$SITEID == s)
 }))
 # end
 models <- rbind(models, groups)
-# if: !cluster
+# if: !cluster && !factorial
 # The shifts are in the unit of the endpoint, and their sign has to mean worse:
 # 0:8 if a high value is bad, -(0:8) if a high value is good
 shifted <- tipping_point(eff, formula(fit), shifts = 0:8, imputations = 50)
+# end
+# if: factorial
+# One analysis for each treatment: the imputed values under the treatment are shifted.
+# The shifts are in the unit of the endpoint, and their sign has to mean worse:
+# 0:8 if a high value is bad, -(0:8) if a high value is good
+shifted <- tipping_point(eff, formula(fit), arm = "FIRST", control = study$factors[[1]]$control,
+                         shifts = 0:8, imputations = 50)
+shifted_2 <- tipping_point(eff, formula(fit), arm = "SECOND", control = study$factors[[2]]$control,
+                           shifts = 0:8, imputations = 50)
 # end
 ```
 
@@ -1320,7 +1410,12 @@ fig_forest(models, group = "arm", ratio = TRUE, margin = margin, xlab = "Hazard 
 ```
 
 ```{r interaction, tab.id="tbl-interaction", tab.cap="Interaction of subgroups with treatment"}
+# if: !factorial
 tlf_table(interactions, widths = c(3, 3.5))
+# end
+# if: factorial
+tlf_table(interactions, widths = c(2.5, 2, 2))
+# end
 ```
 
 <!-- if: multicentre && endpoint == "continuous" -->
@@ -1346,7 +1441,19 @@ tlf_table(data.frame(Centre = rownames(centres), centres, check.names = FALSE), 
 ```
 
 <!-- end -->
-<!-- if: endpoint == "continuous" && !cluster -->
+<!-- if: factorial -->
+Table \@ref(tab:tbl-primary) and Figure \@ref(fig:fig-factorial) give the comparisons inside the table, which do not need the assumption that the treatments do not interact. Table \@ref(tab:tbl-tipping) and Table \@ref(tab:tbl-tipping-2) show how much worse the missing values under each treatment would have to be to change its conclusion.
+
+```{r tipping, tab.id="tbl-tipping", tab.cap=paste0("Tipping point of ", study$factors[[1]]$label, ": difference if the imputed values under it are worse")}
+tlf_tipping(shifted)
+```
+
+```{r tipping-2, tab.id="tbl-tipping-2", tab.cap=paste0("Tipping point of ", study$factors[[2]]$label, ": difference if the imputed values under it are worse")}
+tlf_tipping(shifted_2)
+```
+
+<!-- end -->
+<!-- if: endpoint == "continuous" && !cluster && !factorial -->
 Table \@ref(tab:tbl-tipping) shows how much worse the missing values under the test product would have to be to change the conclusion.
 
 ```{r tipping, tab.id="tbl-tipping", tab.cap="Tipping point: difference if the imputed values of the test product are worse"}
