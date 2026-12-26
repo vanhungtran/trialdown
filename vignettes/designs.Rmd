@@ -25,6 +25,7 @@ The argument `design` of `create_trial()` selects the text, the tables and the f
 | | | `"binary"` | success rate, tested against a performance goal |
 | two arms, and an interim analysis can stop the trial early | `"group_sequential"` | `"continuous"`, `"binary"` | the analysis of `"parallel"` in each stage; the stages are combined and compared with the bounds of an alpha-spending function |
 | the same, and the interim analysis can enlarge the second stage | `"adaptive"` | `"continuous"`, `"binary"` | as `"group_sequential"`, with weights of the stages fixed before the start |
+| several doses against one control; the interim analysis selects one dose or stops the trial | `"dose_selection"` | `"continuous"` | analysis of covariance in each stage; a closed test combines a Dunnett test of the doses in the first stage with the test of the selected dose in the second |
 
 The first endpoint of a design is the default, except for a device in a single arm, where it is `"binary"`. Two arguments change the question of a trial with a control:
 
@@ -260,6 +261,15 @@ writeLines(strwrap(sample_size_text()))
 
 The report estimates the difference in each stage from the participants of that stage, combines the z statistics of the stages, and gives the estimate, confidence interval and p-value adjusted for the interim analysis (`interim_result()`). `create_trial("demo", design = "adaptive", example = TRUE)` creates the finished example of such a trial.
 
+`design = "dose_selection"` gives a trial of a drug with several doses and one control in parallel groups, for a test of superiority with a continuous endpoint. All doses are given in the first stage. At the interim analysis the dose with the largest z statistic goes on into the second stage together with the control, or the trial stops for futility. The final test is a closed test: each intersection of hypotheses that contains the selected dose combines a Dunnett test of its doses in the first stage with the test of the second stage by the inverse normal method (`selection_test()`), so that the familywise error rate is kept whichever dose is selected. `sample_size()` finds the number of participants from the assumed advantage of each dose, and `tlf_selection()` gives the probabilities of selecting each dose and of success:
+
+```{r}
+study <- read_study(example_study("dose_selection"))
+writeLines(strwrap(sample_size_text()))
+```
+
+The report gives the result of each stage and of the closed test (`selection_result()`). Its models of both stages contain the stage as a covariate, because the doses that were not selected were given in the first stage only. `create_trial("demo", design = "dose_selection", example = TRUE)` creates the finished example.
+
 ## Trials without a template
 
 There is no template text for
@@ -267,7 +277,7 @@ There is no template text for
 * equivalence trials;
 * counts and recurrent events as primary endpoint;
 * a binary endpoint or the time to an event in a cross-over trial, and the time to an event in a trial with clusters;
-* an interim analysis with more than two arms, the time to an event or non-inferiority;
+* an interim analysis with the time to an event or non-inferiority, and one with more than two arms that does not select a single dose;
 * factorial and stepped-wedge designs.
 
 If one of the designs is close, create its files and rewrite the primary analysis. With `type: none` the calculation of the sample size is described in your own words under `rationale`.

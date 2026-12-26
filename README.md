@@ -34,7 +34,7 @@ create_trial("my_trial", design = "parallel")
 render_trial("my_trial")
 ```
 
-There is a finished example for each `design`: `"parallel"`, `"crossover"`, `"dose_escalation"`, `"single_arm"` and `"adaptive"`. Each one has a protocol, an analysis plan and a clinical study report with simulated data, and the code that makes every number.
+There is a finished example for each `design`: `"parallel"`, `"crossover"`, `"dose_escalation"`, `"single_arm"`, `"adaptive"` and `"dose_selection"`. Each one has a protocol, an analysis plan and a clinical study report with simulated data, and the code that makes every number.
 
 ## Install
 
@@ -90,6 +90,7 @@ The files are ordinary R Markdown. Sections can be added, removed and put in ano
 | Parallel or cross-over, non-inferiority | `comparison = "noninferiority"` | confidence interval against a margin |
 | Two arms with an interim analysis that can stop the trial | `design = "group_sequential"` | bounds of an alpha-spending function, result adjusted for the interim analysis |
 | and can enlarge the second stage | `design = "adaptive"` | combination test of the two stages |
+| Several doses against one control, one dose selected at the interim analysis | `design = "dose_selection"` | closed test that combines a Dunnett test of the first stage with the test of the second |
 | Ascending doses | `design = "dose_escalation"` | safety and pharmacokinetics, no test |
 | One arm, tumour response, one or more cohorts | `design = "single_arm"` | response rate in two stages |
 | One arm against a performance goal | `design = "single_arm", endpoint = "binary"` | exact test |
@@ -169,9 +170,9 @@ Existing analysis code, table styles and plot themes remain under your control.
 ## Limits
 
 * No authority has reviewed the templates. A statistician and a physician have to read each document before it is used.
-* There is no template text for equivalence trials, for counts as primary endpoint, and for factorial or stepped-wedge designs. An interim analysis is covered for two arms in parallel groups, a test of superiority and a continuous or binary endpoint. In a cross-over trial the primary endpoint is continuous.
+* There is no template text for equivalence trials, for counts as primary endpoint, and for factorial or stepped-wedge designs. An interim analysis is covered for two arms in parallel groups, a test of superiority and a continuous or binary endpoint, and the selection of one of several doses of a drug for a test of superiority with a continuous endpoint. In a cross-over trial the primary endpoint is continuous.
 * The finished examples show one trial for each design. A binary endpoint, the time to an event, non-inferiority, clusters, a performance goal and a group sequential design have templates, but no finished example.
-* With several arms each one is compared with the control, without an adjustment for the number of comparisons.
+* With several arms in parallel groups each one is compared with the control, without an adjustment for the number of comparisons. Only `design = "dose_selection"` adjusts for them, by its closed test.
 
 ## Licence
 
