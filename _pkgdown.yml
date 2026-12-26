@@ -93,6 +93,15 @@ reference:
   - two_stage_rate
   - stage_numbers
 
+- title: Interim analyses
+  desc: Bounds, operating characteristics, the rule for the second stage, and the result adjusted for the interim analysis.
+  contents:
+  - interim_design
+  - interim_simulation
+  - tlf_boundaries
+  - interim_inference
+  - interim_result
+
 - title: Data of the report
   desc: Simulated data to try the report, and your own data sets.
   contents:

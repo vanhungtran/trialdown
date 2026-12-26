@@ -3,6 +3,7 @@
 ## Finished examples
 
 * `example = TRUE` in `create_trial()`, `use_protocol()`, `use_sap()` and `use_report()` creates the finished documents of an invented trial: text, statistical methods, simulated data, tables, figures and references, without a placeholder. There is one trial for each design. In version 0.1.0 the argument filled in the study file and left the text of the templates open.
+* The finished example of an adaptive design (DEMO-06) has the interim analysis of the first stage, a second stage enlarged by the rule of the plan, the combination test of the two stages and the result adjusted for the interim analysis.
 * `simulate-data.R` and `statistics.R` in the folder of an example hold the simulation and the analyses, to be read and changed.
 * `use_allergy_report()` creates an editable three-period crossover report in example, guided or minimal form.
 
@@ -10,6 +11,8 @@
 
 * `endpoint = "binary"` and `endpoint = "time_to_event"` for parallel groups, and `endpoint = "binary"` for one arm against a performance goal, for a drug or a device.
 * `comparison = "noninferiority"` for parallel and cross-over trials, `cluster = TRUE` for parallel trials that randomise clusters.
+* `design = "group_sequential"` and `design = "adaptive"` for two arms in parallel groups with an interim analysis, set under `interim:` in `study.yml`. The trial can stop at the interim analysis for efficacy or futility; in the adaptive design the second stage can also be enlarged when the conditional power lies in a promising zone. The protocol, the plan and the report have text for the bounds, the timing, the data monitoring committee and the analysis by stage.
+* `interim_design()` gives the bounds of an alpha-spending function, `sample_size()` the inflated and the largest number of participants, `conditional_power()` and `interim_size()` the rule for the second stage, `interim_result()` the combination test with the estimate, confidence interval and p-value adjusted for the interim analysis, and `interim_simulation()` the operating characteristics. `tlf_boundaries()`, `tlf_operating()`, `fig_boundaries()`, `fig_second_stage()`, `tlf_stages()` and `tlf_adjusted()` show them in the documents.
 * `sample_size()` covers the log-rank test, non-inferiority, clusters and the exact test against a performance goal. `noninferiority_text()` states the hypotheses and the rule for the margin.
 * `arm_means()` takes logistic regression, Cox models and Kaplan-Meier curves, gives ratios with `ratio = TRUE`, and standard errors without the assumption of equal variances with `robust = TRUE`.
 * `tlf_effect()` prints percentages and a margin, `tlf_rates()` tests a rate against a performance goal, and `fig_forest()` and `tlf_tipping()` show the margin.

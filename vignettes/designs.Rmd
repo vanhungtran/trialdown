@@ -23,6 +23,8 @@ The argument `design` of `create_trial()` selects the text, the tables and the f
 | cohorts receive rising doses | `"dose_escalation"` | none | no test; safety and pharmacokinetics are described |
 | all receive the same treatment | `"single_arm"` | `"tumour_response"` | response rate of each cohort, tested in two stages |
 | | | `"binary"` | success rate, tested against a performance goal |
+| two arms, and an interim analysis can stop the trial early | `"group_sequential"` | `"continuous"`, `"binary"` | the analysis of `"parallel"` in each stage; the stages are combined and compared with the bounds of an alpha-spending function |
+| the same, and the interim analysis can enlarge the second stage | `"adaptive"` | `"continuous"`, `"binary"` | as `"group_sequential"`, with weights of the stages fixed before the start |
 
 The first endpoint of a design is the default, except for a device in a single arm, where it is `"binary"`. Two arguments change the question of a trial with a control:
 
@@ -243,6 +245,21 @@ writeLines(strwrap(sample_size_text(study)))
 
 `p0` is the goal and `p1` the rate that is assumed. A participant without a value counts as a failure. The report repeats the analysis without these participants, and with them as successes.
 
+## An interim analysis
+
+```{r, eval = FALSE}
+create_trial("ABC-129", design = "adaptive")
+```
+
+`design = "group_sequential"` and `design = "adaptive"` give a trial of two arms in parallel groups with an interim analysis, for a test of superiority with a continuous or a binary endpoint. The trial can stop at the interim analysis for efficacy or futility; in the adaptive design the interim analysis can also enlarge the second stage. The settings stand under `interim:` in `study.yml`, and `interim_design()` turns them into bounds. The text on the sample size explains the design:
+
+```{r}
+study <- read_study(example_study("adaptive"))
+writeLines(strwrap(sample_size_text()))
+```
+
+The report estimates the difference in each stage from the participants of that stage, combines the z statistics of the stages, and gives the estimate, confidence interval and p-value adjusted for the interim analysis (`interim_result()`). `create_trial("demo", design = "adaptive", example = TRUE)` creates the finished example of such a trial.
+
 ## Trials without a template
 
 There is no template text for
@@ -250,7 +267,8 @@ There is no template text for
 * equivalence trials;
 * counts and recurrent events as primary endpoint;
 * a binary endpoint or the time to an event in a cross-over trial, and the time to an event in a trial with clusters;
-* factorial, adaptive and stepped-wedge designs.
+* an interim analysis with more than two arms, the time to an event or non-inferiority;
+* factorial and stepped-wedge designs.
 
 If one of the designs is close, create its files and rewrite the primary analysis. With `type: none` the calculation of the sample size is described in your own words under `rationale`.
 

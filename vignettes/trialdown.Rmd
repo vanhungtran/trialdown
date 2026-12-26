@@ -39,7 +39,7 @@ The text is chosen by these arguments:
 
 | Argument | Values | What it changes |
 |:--|:--|:--|
-| `design` | `"parallel"`, `"crossover"`, `"dose_escalation"`, `"single_arm"` | design, randomisation, baseline, primary analysis, tables |
+| `design` | `"parallel"`, `"crossover"`, `"dose_escalation"`, `"single_arm"`, `"group_sequential"`, `"adaptive"` | design, randomisation, baseline, primary analysis, tables; the last two add an interim analysis to two parallel arms |
 | `endpoint` | `"continuous"`, `"binary"`, `"time_to_event"`, `"tumour_response"` | estimand, sample size, primary analysis with its tables and figures |
 | `comparison` | `"superiority"`, `"noninferiority"` | hypotheses, margin, analysis sets |
 | `cluster` | `TRUE`, `FALSE` | participants or clusters are randomised |
@@ -150,11 +150,11 @@ The guidelines are cited by section number. Their text is not copied.
 
 ## What the package does not do
 
-* `sample_size()` covers a two-sample and a paired t-test, two proportions, the log-rank test, each of them also for non-inferiority, randomised clusters for means and proportions, an exact test against a performance goal, and the two-stage designs of Simon. For another calculation set `type: none` and describe it under `rationale`.
+* `sample_size()` covers a two-sample and a paired t-test, two proportions, the log-rank test, each of them also for non-inferiority, randomised clusters for means and proportions, an exact test against a performance goal, the two-stage designs of Simon, and group sequential and adaptive designs of two arms for means and proportions. For another calculation set `type: none` and describe it under `rationale`.
 * `arm_means()` compares each arm with the control and does not adjust for the number of comparisons.
 * `tipping_point()` covers one value per participant, analysed with `lm()`.
-* The templates have no text for equivalence trials, for counts as primary endpoint, and for factorial, adaptive and stepped-wedge designs. In a cross-over trial the primary endpoint is continuous.
-* The finished examples show one trial for each design. There is none for a binary endpoint, the time to an event, non-inferiority, clusters or a performance goal.
+* The templates have no text for equivalence trials, for counts as primary endpoint, and for factorial and stepped-wedge designs. An interim analysis is covered for two arms in parallel groups, a test of superiority and a continuous or binary endpoint. In a cross-over trial the primary endpoint is continuous.
+* The finished examples show one trial for each design. There is none for a binary endpoint, the time to an event, non-inferiority, clusters, a performance goal or a group sequential design.
 * The definitions of device effects are to be compared with your copy of ISO 14155.
 * No authority has reviewed the templates.
 
