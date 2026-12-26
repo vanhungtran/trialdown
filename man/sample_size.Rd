@@ -26,7 +26,9 @@ two-stage design, and with an interim analysis \code{interim} (from \code{\link[
 \code{fixed_per_arm} (the number for a single analysis), \code{looks_per_arm} (the number per
 arm at each analysis), \code{expected_per_arm} (without and with the assumed effect, if the
 size is not changed) and for an adaptive design \code{largest_per_arm} and
-\code{largest_randomised}.
+\code{largest_randomised}. A design that selects a dose (\code{\link[=selection_test]{selection_test()}}) has \code{per_arm}
+for the selected dose and the control, \code{stage_per_arm} and \code{randomised_per_arm} (each
+stage), \code{delta} (one for each dose) and \code{operating} (from \code{\link[=selection_operating]{selection_operating()}}).
 \code{sample_size_text()} returns a character string.
 }
 \description{

@@ -94,13 +94,14 @@ reference:
   - stage_numbers
 
 - title: Interim analyses
-  desc: Bounds, operating characteristics, the rule for the second stage, and the result adjusted for the interim analysis.
+  desc: Bounds, operating characteristics, the rule for the second stage, the result adjusted for the interim analysis, and the selection of a dose.
   contents:
   - interim_design
   - interim_simulation
   - tlf_boundaries
   - interim_inference
   - interim_result
+  - selection_test
 
 - title: Data of the report
   desc: Simulated data to try the report, and your own data sets.

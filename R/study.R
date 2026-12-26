@@ -243,6 +243,12 @@ check_study <- function(study = current_study()) {
     it <- tryCatch(interim_design(study), error = function(e) e)
     if (inherits(it, "error")) {
       add("error", "interim", conditionMessage(it))
+    } else if (identical(it$type, "dose_selection")) {
+      if (!identical(study$design %||% "parallel", "parallel") || length(study$arms) < 3 || is_noninferiority(study) ||
+          is_cluster(study) || !identical(primary_type(study), "continuous")) {
+        add("error", "interim", "the selection of a dose is written for two or more doses and one control in parallel groups, ",
+            "a test of superiority and a continuous endpoint")
+      }
     } else if (!is.null(it)) {
       if (!identical(study$design %||% "parallel", "parallel") || length(study$arms) != 2 || is_noninferiority(study) ||
           is_cluster(study) || !primary_type(study) %in% c("continuous", "binary")) {
@@ -276,7 +282,8 @@ check_study <- function(study = current_study()) {
       if (length(study$arms) > 1) {
         add("note", "arms", length(study$arms), " cohorts: state how multiplicity is handled")
       }
-    } else if (length(study$arms) > 2 && !identical(study$design, "dose_escalation")) {
+    } else if (length(study$arms) > 2 && !identical(study$design, "dose_escalation") && interim_type(study) != "dose_selection") {
+      # The closed test of a design that selects a dose handles the multiplicity
       add("note", "arms", length(study$arms) - 1,
           " comparisons with the control: state how multiplicity is handled")
     }

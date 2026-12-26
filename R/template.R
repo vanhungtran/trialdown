@@ -21,14 +21,14 @@ template_options <- function(design = "parallel", product = "drug", pk = FALSE,
 
 # A group sequential or adaptive trial is a parallel trial with an interim analysis:
 # study.yml has design: parallel and a section interim:
-interim_designs <- c("group_sequential", "adaptive")
+interim_designs <- c("group_sequential", "adaptive", "dose_selection")
 interim_type <- function(study) {
   type <- tolower(study$interim$type %||% "none")
   if (type %in% interim_designs) type else "none"
 }
 
 # The name of a design as the user gives it: a parallel trial with an interim analysis
-# is "group_sequential" or "adaptive"
+# is "group_sequential", "adaptive" or "dose_selection"
 design_name <- function(study) {
   type <- interim_type(study)
   if (type == "none") study$design %||% "parallel" else type
@@ -61,6 +61,14 @@ check_options <- function(design, product, multicentre, endpoint, comparison, cl
   }
   if (cluster && multicentre) {
     stop2("With cluster = TRUE the clusters take the place of the centres; use multicentre = FALSE.")
+  }
+  if (interim == "dose_selection") {
+    # Until the templates have its text
+    stop2("The templates have no text for design = \"dose_selection\" yet; selection_test() and sample_size() cover its statistics.")
+  }
+  if (interim == "dose_selection" && (design != "parallel" || endpoint != "continuous" || comparison != "superiority" || cluster)) {
+    stop2("The text on the selection of a dose is written for parallel groups, a test of superiority and ",
+          "endpoint = \"continuous\".")
   }
   if (interim != "none" && (design != "parallel" || !endpoint %in% c("continuous", "binary") ||
                             comparison != "superiority" || cluster)) {
@@ -126,9 +134,11 @@ resolve_template <- function(lines, options = template_options()) {
 #' @param design `"parallel"`, `"crossover"`, `"dose_escalation"` (single and
 #'   multiple ascending doses), `"single_arm"` (one treatment without a control),
 #'   `"group_sequential"` (two arms in parallel groups with interim analyses that can stop
-#'   the trial) or `"adaptive"` (two arms in parallel groups with one interim analysis
-#'   that can also enlarge the second stage). The last two are parallel trials with an
-#'   `interim:` section in `study.yml`; see [interim_design()].
+#'   the trial), `"adaptive"` (two arms in parallel groups with one interim analysis
+#'   that can also enlarge the second stage) or `"dose_selection"` (several doses against
+#'   one control; the interim analysis selects one dose for the second stage). The last
+#'   three are parallel trials with an `interim:` section in `study.yml`; see
+#'   [interim_design()] and [selection_test()].
 #' @param product `"drug"` or `"device"`. A device changes the safety
 #'   definitions, the identifiers and the title of the protocol.
 #' @param documents Which documents to create.
@@ -171,7 +181,7 @@ resolve_template <- function(lines, options = template_options()) {
 #' setwd(old)
 create_trial <- function(path,
                          design = c("parallel", "crossover", "dose_escalation", "single_arm",
-                                    "group_sequential", "adaptive"),
+                                    "group_sequential", "adaptive", "dose_selection"),
                          product = c("drug", "device"),
                          documents = c("protocol", "sap", "report"),
                          report = if (example) "csr" else "tables",
@@ -257,6 +267,9 @@ check_example <- function(options) {
   if (identical(options$interim, "group_sequential")) {
     stop2("The finished example with an interim analysis is that of design = \"adaptive\"; without the change of the ",
           "sample size it is a group sequential trial. Use example = FALSE for the template of a group sequential trial.")
+  }
+  if (!nzchar(system.file("examples", example_name(options), package = "trialdown"))) {
+    stop2("There is no finished example of design = \"", example_name(options), "\" yet; use example = FALSE for the template.")
   }
   own <- template_options(design, pk = design == "dose_escalation", multicentre = design %in% c("parallel", "single_arm"),
                           interim = options$interim %||% "none")

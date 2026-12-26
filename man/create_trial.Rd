@@ -7,7 +7,7 @@
 create_trial(
   path,
   design = c("parallel", "crossover", "dose_escalation", "single_arm",
-    "group_sequential", "adaptive"),
+    "group_sequential", "adaptive", "dose_selection"),
   product = c("drug", "device"),
   documents = c("protocol", "sap", "report"),
   report = if (example) "csr" else "tables",
@@ -27,9 +27,11 @@ overwritten.}
 \item{design}{\code{"parallel"}, \code{"crossover"}, \code{"dose_escalation"} (single and
 multiple ascending doses), \code{"single_arm"} (one treatment without a control),
 \code{"group_sequential"} (two arms in parallel groups with interim analyses that can stop
-the trial) or \code{"adaptive"} (two arms in parallel groups with one interim analysis
-that can also enlarge the second stage). The last two are parallel trials with an
-\verb{interim:} section in \code{study.yml}; see \code{\link[=interim_design]{interim_design()}}.}
+the trial), \code{"adaptive"} (two arms in parallel groups with one interim analysis
+that can also enlarge the second stage) or \code{"dose_selection"} (several doses against
+one control; the interim analysis selects one dose for the second stage). The last
+three are parallel trials with an \verb{interim:} section in \code{study.yml}; see
+\code{\link[=interim_design]{interim_design()}} and \code{\link[=selection_test]{selection_test()}}.}
 
 \item{product}{\code{"drug"} or \code{"device"}. A device changes the safety
 definitions, the identifiers and the title of the protocol.}

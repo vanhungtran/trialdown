@@ -76,7 +76,9 @@
 #'   `fixed_per_arm` (the number for a single analysis), `looks_per_arm` (the number per
 #'   arm at each analysis), `expected_per_arm` (without and with the assumed effect, if the
 #'   size is not changed) and for an adaptive design `largest_per_arm` and
-#'   `largest_randomised`.
+#'   `largest_randomised`. A design that selects a dose ([selection_test()]) has `per_arm`
+#'   for the selected dose and the control, `stage_per_arm` and `randomised_per_arm` (each
+#'   stage), `delta` (one for each dose) and `operating` (from [selection_operating()]).
 #'   `sample_size_text()` returns a character string.
 #' @references
 #' Schoenfeld DA (1983). Sample-size formula for the proportional-hazards regression
@@ -130,6 +132,9 @@ sample_size <- function(study = current_study()) {
   inferiority <- is_noninferiority(study)
   cluster <- is_cluster(study)
   interim <- interim_design(study)
+  if (identical(interim$type, "dose_selection")) {
+    return(selection_sample_size(study, s, num, empty, interim, type, k, inferiority, cluster, crossover))
+  }
   a <- list(alpha = num("alpha", if (inferiority) 0.025 else 0.05), power = num("power"),
             sides = num("sides", if (inferiority) 1 else 2), dropout = num("dropout", 0),
             delta = num("delta", if (inferiority) 0 else NA), sd = num("sd"), p_control = num("p_control"), p_test = num("p_test"),
@@ -347,6 +352,10 @@ sample_size_text <- function(study = current_study(), document = NULL) {
     return(paste(c(plan, rationale %||% "[Reason for this number]"), collapse = " "))
   }
   if (n$type == "two_stage") return(paste(c(two_stage_text(n, show, past), rationale), collapse = " "))
+  if (identical(n$interim$type, "dose_selection")) {
+    more <- !is.na(n$planned) && !is.na(n$randomised) && n$planned > n$randomised
+    return(paste(c(selection_text(study, n, show, past), if (more) plan, rationale), collapse = " "))
+  }
 
   known <- !is.na(n$evaluable)
   count <- function(x) if (known) x else "[number]"

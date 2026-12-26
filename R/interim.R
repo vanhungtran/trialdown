@@ -82,8 +82,8 @@ interim_design <- function(study = current_study()) {
   it <- study$interim
   type <- tolower(it$type %||% "none")
   if (identical(type, "none") || is.null(it)) return(NULL)
-  if (!type %in% c("group_sequential", "adaptive")) {
-    stop2("interim: type is '", type, "'; use group_sequential, adaptive or none")
+  if (!type %in% c("group_sequential", "adaptive", "dose_selection")) {
+    stop2("interim: type is '", type, "'; use group_sequential, adaptive, dose_selection or none")
   }
   num <- function(x, field, default = NA_real_) {
     v <- x[[field]]
@@ -105,6 +105,21 @@ interim_design <- function(study = current_study()) {
     better <- tolower(trimws(as.character(better)))
     if (!better %in% c("high", "low")) stop2("interim: better is '", better, "'; use high or low")
     better == "high"
+  }
+  if (type == "dose_selection") {
+    # No stop for efficacy at the interim analysis; the closed test at the end (selection_test())
+    if (length(info) != 1) stop2("a design that selects a dose has one interim analysis: give one value for information")
+    if (!is.na(info) && (info <= 0 || info >= 1)) stop2("interim: information must lie between 0 and 1, for example 0.5")
+    out$test <- tolower(it$test %||% "dunnett")
+    if (!out$test %in% c("dunnett", "bonferroni")) stop2("interim: test is '", out$test, "'; use dunnett or bonferroni")
+    out$doses <- if (length(study$arms)) length(study$arms) - 1 else NA_real_
+    out$spending <- "none"
+    out$upper <- c(Inf, stats::qnorm(1 - out$alpha))
+    out$lower <- c(out$futility[1], -Inf)
+    out$spent <- c(0, out$alpha)
+    out$inflation <- NA_real_
+    out$drift <- NA_real_
+    return(structure(out, class = "trial_interim"))
   }
   if (type == "adaptive") {
     if (length(info) != 1) stop2("an adaptive design has one interim analysis: give one value for information")
@@ -154,6 +169,13 @@ interim_timing_text <- function(study = current_study(), document = NULL) {
 
 #' @export
 print.trial_interim <- function(x, ...) {
+  if (identical(x$type, "dose_selection")) {
+    cat("Design that selects one of", format(x$doses), "doses at information", format(x$t[1]), "\n")
+    cat("Test of an intersection in the first stage:", x$test, "\n")
+    cat("Futility bound (z of the best dose):", format(x$lower[1]), "\n")
+    cat("Critical value of the combined statistic:", format(round(x$upper[2], 4)), "\n")
+    return(invisible(x))
+  }
   cat(if (x$type == "adaptive") "Adaptive" else "Group sequential", "design with", length(x$t) - 1,
       "interim analysis(es) at information", paste(format(x$t[-length(x$t)]), collapse = ", "), "\n")
   print(data.frame(information = x$t, efficacy_z = round(x$upper, 4), futility_z = round(x$lower, 4),

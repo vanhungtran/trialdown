@@ -147,7 +147,7 @@ test_that("open settings leave placeholders, and wrong ones stop with a message"
   expect_true(is.na(n$per_arm))
   expect_match(sample_size_text(open, "sap"), "[share]", fixed = TRUE)
   expect_null(interim_design(read_study(example_study())))
-  expect_error(interim_design(study_with(type = "sequential")), "use group_sequential, adaptive or none")
+  expect_error(interim_design(study_with(type = "sequential")), "use group_sequential, adaptive, dose_selection or none")
   expect_error(interim_design(study_with(spending = "linear")), "use obf, pocock or hsd")
   expect_error(interim_design(study_with(information = 1.2)), "must rise between 0 and 1")
   expect_error(interim_design(study_with(information = c(0.6, 0.3))), "must rise between 0 and 1")
