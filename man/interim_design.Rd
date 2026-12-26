@@ -2,12 +2,18 @@
 % Please edit documentation in R/interim.R
 \name{interim_design}
 \alias{interim_design}
+\alias{interim_timing_text}
 \title{Group sequential and adaptive designs}
 \usage{
 interim_design(study = current_study())
+
+interim_timing_text(study = current_study(), document = NULL)
 }
 \arguments{
 \item{study}{The study to use.}
+
+\item{document}{\code{"protocol"}, \code{"sap"} or \code{"report"}; default: the document
+being rendered.}
 }
 \value{
 A list with \code{type}, \code{t} (information fractions, the last is 1), \code{alpha}
@@ -17,9 +23,12 @@ as a multiple of that of a single analysis with the same level and power), \code
 (expected z statistic at the end under the effect that is assumed), \code{h0} and \code{h1}
 (probabilities of stopping at each analysis, of rejecting, and the expected
 information as a share of the maximum, under no effect and under the assumed effect),
-and for an adaptive design \code{conditional_power}, \code{promising} and \code{max_increase}.
-\code{NULL} for a trial without interim analysis. The numbers are \code{NA} while a setting is
-still a placeholder.
+\code{high_is_good} (from \code{better}; \code{NA} while it is open), and for an adaptive design
+\code{conditional_power}, \code{promising} and \code{max_increase}. \code{NULL} for a trial without
+interim analysis. The numbers are \code{NA} while a setting is still a placeholder.
+
+\code{interim_timing_text()}: the sentence on when the interim analyses are done, with the
+numbers of \code{\link[=sample_size]{sample_size()}}; a report looks back.
 }
 \description{
 A trial with \code{design = "group_sequential"} has interim analyses at which it can stop
@@ -43,6 +52,9 @@ efficacy bounds: \code{obf} (O'Brien-Fleming type), \code{pocock} (Pocock type) 
 none. The trial stops if the z statistic is below it. The bound is non-binding: the
 efficacy bounds are computed without it, so the trial may go on against it without
 raising the type I error. The power assumes that the trial stops at it.
+\item \code{better}: \code{high} or \code{low}, the values of the primary endpoint that are better for the
+participant. The test is one-sided, and a positive z statistic favours the test
+product; \code{\link[=interim_result]{interim_result()}} turns the differences around if low values are better.
 \item For \code{type: adaptive}: \code{conditional_power}, the target of the new size of the second
 stage (for example 0.9); \code{promising}, the conditional power at the observed effect
 from which on the size is increased (the promising zone of Mehta and Pocock 2011; 0

@@ -87,6 +87,7 @@ Other kinds of trial need other columns:
 | binary endpoint, performance goal | `adeff` has `AVALC` with `Y` and `N`, and `1` and `0` in `AVAL`; there is no `CHG` |
 | time to an event | `adtte` takes the place of `adeff`, with one row per participant: `STRAT1R`, `TRTP`, `AVAL` (the time), `CNSR` and `EVNTDESC` (the event or the reason for censoring); `adsl` has the stratum too |
 | clusters | `CLUSTID` in `adsl` and `adeff` |
+| interim analysis | `STAGE` in `adsl`: 1 if the value of the primary endpoint was used at the interim analysis, 2 if not |
 | one arm, clusters | `ENRLFL` in place of `RANDFL`, because participants are enrolled and not randomised |
 | cross-over | `adsl` and the tables by sequence have `TRTSEQP`; `adeff` has the period in `APERIOD` and the time after the dose in `ATPT` |
 | tumour response | `adrs`, `adtte` and `admark` take the place of `adeff` |

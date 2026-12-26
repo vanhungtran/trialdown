@@ -399,6 +399,9 @@ ICH M11 6.7; SPIRIT 2025 items 21a to 23. If participants are recruited after th
 ## Blinding and disclosure of the treatment
 
 [Who is blinded: participants, investigators, assessors, analysts.] [How the products are made to look, smell and taste alike.] The code of one participant may be opened in an emergency if the treatment has to be known for medical care. The investigator documents the time and the reason and informs the sponsor [within 24 hours], without giving the treatment.
+<!-- if: interim != "none" -->
+Results of an interim analysis by arm are seen only by [the independent statistician who prepares it] and the independent data monitoring committee (section \@ref(interim-analysis)).
+<!-- end -->
 
 ::: guidance
 SPIRIT 2025 items 24a to 24c. Describe the emergency access and test it before the first participant is included.
@@ -608,7 +611,15 @@ The trial is monitored by [organisation]. Monitoring is based on the risks of th
 
 A deviation from the protocol is recorded with its reason. A deviation is allowed without prior approval only to remove an immediate hazard to a participant. Serious breaches are reported as the law requires.
 
+<!-- if: interim == "none" -->
 [Composition, tasks and charter of the data monitoring committee, or the reason why there is none.]
+<!-- end -->
+<!-- if: interim != "none" -->
+An independent data monitoring committee (IDMC) of [two clinicians and a statistician] who are not otherwise involved in the trial reviews the interim analysis and the safety data [every six months]. It recommends to the sponsor whether the trial stops or continues. Its charter gives its members, meetings and rules.
+<!-- if: interim == "adaptive" -->
+After the interim analysis it also gives the size of the second stage, which follows from the rule of section \@ref(interim-analysis).
+<!-- end -->
+<!-- end -->
 
 ::: guidance
 ICH M11 11.4, 11.6 and 11.10; SPIRIT 2025 items 28a and 29.
@@ -630,6 +641,12 @@ A statistical analysis plan (SAP) with the details of the analyses is signed bef
 ::: guidance
 The sentence is written from `sample_size` in `study.yml` and is the same in the SAP (ICH M11 10.11; SPIRIT 2025 item 19).
 :::
+<!-- if: interim != "none" -->
+
+```{r bounds, tab.id="tbl-bounds", tab.cap="Bounds of the interim and final analyses"}
+tlf_boundaries()
+```
+<!-- end -->
 
 ## Analysis sets
 
@@ -642,8 +659,11 @@ analysis_sets_table()
 
 `r study$statistics`
 
-<!-- if: !noninferiority -->
+<!-- if: !noninferiority && interim == "none" -->
 The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level.
+<!-- end -->
+<!-- if: interim != "none" -->
+The null hypothesis that the test product is not better than the control is tested against the one-sided alternative that it is better, at the level of 2.5% over all analyses. The z statistics of the stages, each from the participants of its stage, are combined with weights fixed before the start (inverse normal method) and compared with the bounds of Table \@ref(tab:tbl-bounds). Estimate, confidence interval and p-value are given both adjusted for the interim analysis and without adjustment.
 <!-- end -->
 <!-- if: endpoint == "continuous" && noninferiority -->
 The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$. `r noninferiority_text()` [If non-inferiority is shown, superiority is tested with the same confidence interval.]
@@ -709,10 +729,19 @@ Adverse events are summarised by treatment with the number and percentage of par
 Adverse events are summarised by cohort and for all participants, with the number and percentage of participants, by the highest grade. Laboratory values and vital signs are summarised by cycle with the change from baseline. No tests are done.
 <!-- end -->
 
-## Interim analysis
+## Interim analysis {#interim-analysis}
 
-<!-- if: !tumour -->
+<!-- if: !tumour && interim == "none" -->
 [None is planned.] [Or: purpose, time, who sees the results, and stopping rules.]
+<!-- end -->
+<!-- if: interim == "group_sequential" -->
+`r interim_timing_text()` At each interim analysis the trial stops for efficacy if the z statistic is at or above the efficacy bound of Table \@ref(tab:tbl-bounds), and for futility if it is below the futility bound; otherwise it continues unchanged.
+<!-- end -->
+<!-- if: interim == "adaptive" -->
+`r interim_timing_text()` At the interim analysis the trial stops for efficacy if the z statistic is at or above the efficacy bound of Table \@ref(tab:tbl-bounds), and for futility if it is below the futility bound. Otherwise the second stage keeps its planned size or is enlarged by the rule given with the sample size; it is not made smaller.
+<!-- end -->
+<!-- if: interim != "none" -->
+The futility bound is non-binding. The analysis is done by [an independent statistician] and reviewed by the IDMC; sponsor, investigators and the trial team see no results by arm. The SAP gives the details.
 <!-- end -->
 <!-- if: tumour -->
 The decision after stage 1 is the only interim analysis of efficacy, and the error rates of the design include it. [Safety reviews: who, how often, and rules for stopping.]

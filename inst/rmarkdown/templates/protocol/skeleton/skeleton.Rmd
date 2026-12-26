@@ -378,7 +378,7 @@ The primary analysis assumes that missing values are missing at random given the
 
 Adverse events are summarised by treatment with the number and percentage of participants and the number of events. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done.
 
-## Interim analysis
+## Interim analysis {#interim-analysis}
 
 [None is planned.] [Or: purpose, time, who sees the results, and stopping rules.]
 

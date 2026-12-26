@@ -143,7 +143,7 @@ needed_columns <- function(study = current_study()) {
   visits <- c("AVISITN", "AVISIT")
   out <- list(
     adsl = c("USUBJID", "SITEID", entry(study)$flag, "SFREAS", if (cluster) "CLUSTID", if (type == "time_to_event") "STRAT1R",
-             if (cross) "TRTSEQP" else c("TRT01P", "TRT01A"), if (tumour) "STAGE",
+             if (cross) "TRTSEQP" else c("TRT01P", "TRT01A"), if (tumour || interim_type(study) != "none") "STAGE",
              "AGE", "SEX", "RACE", if (!tumour) "HEIGHTBL", "WEIGHTBL", "BMIBL", if (tumour) c("ECOGBL", "PRIORLN"),
              if (design != "dose_escalation") "FASFL", if (tumour) "RESPFL",
              if (design != "dose_escalation" && !tumour) "PPROTFL", "SAFFL", if (pk) "PKFL",

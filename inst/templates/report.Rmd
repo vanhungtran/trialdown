@@ -293,6 +293,12 @@ estimand_table()
 ### Determination of sample size
 
 `r sample_size_text()`
+<!-- if: interim != "none" -->
+
+```{r bounds, tab.id="tbl-bounds", tab.cap="Bounds of the interim and final analyses"}
+tlf_boundaries()
+```
+<!-- end -->
 
 ## Changes in the conduct of the study or planned analyses {#changes}
 
@@ -749,8 +755,12 @@ several <- if (length(study$arms) > 2) "Confidence intervals and p-values are no
 # if: noninferiority
 several <- if (length(study$arms) > 2) "Confidence intervals are not adjusted for the number of comparisons."
 # end
-# if: design == "parallel" && endpoint == "continuous" && !noninferiority
+# if: design == "parallel" && endpoint == "continuous" && !noninferiority && interim == "none"
 tlf_effect(primary$means, primary$contrasts, notes = c(model, several))
+# end
+# if: design == "parallel" && endpoint == "continuous" && interim != "none"
+tlf_effect(primary$means, primary$contrasts, test = FALSE,
+           notes = c(model, "All data, not adjusted for the interim analysis; the test is the combination test of the stages."))
 # end
 # if: design == "parallel" && endpoint == "continuous" && noninferiority
 tlf_effect(primary$means, primary$contrasts, margin = margin, notes = c(model, several))
@@ -761,8 +771,12 @@ tlf_effect(primary$means, primary$contrasts, digits = 3, notes = c(model, severa
 # if: design == "crossover" && noninferiority
 tlf_effect(primary$means, primary$contrasts, digits = 3, margin = margin, notes = c(model, several))
 # end
-# if: endpoint == "binary" && !noninferiority
+# if: endpoint == "binary" && !noninferiority && interim == "none"
 tlf_effect(primary$means, primary$contrasts, percent = TRUE, notes = c(model, several))
+# end
+# if: endpoint == "binary" && interim != "none"
+tlf_effect(primary$means, primary$contrasts, percent = TRUE, test = FALSE,
+           notes = c(model, "All data, not adjusted for the interim analysis; the test is the combination test of the stages."))
 # end
 # if: endpoint == "binary" && noninferiority
 tlf_effect(primary$means, primary$contrasts, percent = TRUE, margin = margin, notes = c(model, several))
@@ -775,8 +789,35 @@ tlf_effect(contrasts = primary$contrasts, ratio = TRUE, margin = margin, notes =
 # end
 ```
 
-<!-- if: endpoint != "time_to_event" && !noninferiority -->
+<!-- if: endpoint != "time_to_event" && !noninferiority && interim == "none" -->
 [The result in one sentence, with the difference, its confidence interval and the p-value.]
+<!-- end -->
+<!-- if: interim != "none" -->
+Table \@ref(tab:tbl-primary) gives the result of all data, without adjustment for the interim analysis. The null hypothesis is tested by the combination test of the stages in Table \@ref(tab:tbl-stages), and Table \@ref(tab:tbl-adjusted) gives the estimate, the confidence interval and the p-value adjusted for the interim analysis.
+
+```{r stages-model, include=FALSE}
+# The stage of each participant: 1 if the value of the primary endpoint was used at the
+# interim analysis, 2 if not. The primary model is fitted to each stage alone.
+eff$STAGE <- adsl$STAGE[match(eff$USUBJID, adsl$USUBJID)]
+by_stage <- lapply(split(eff, eff$STAGE), function(s) update(fit, data = droplevels(s)))
+per_stage <- do.call(rbind, lapply(by_stage, function(f) arm_means(f, "TRTP")$contrasts))
+design <- interim_design()
+# The tables stay shells while interim: or sample_size: in study.yml hold placeholders;
+# interim_result() takes the direction that is good for the test product from better:
+result <- if (!anyNA(design$upper) && length(design$t) == 2) {
+  interim_result(design, estimate = per_stage$estimate, se = per_stage$se, n = vapply(by_stage, nobs, 0))
+}
+```
+
+```{r stages, tab.id="tbl-stages", tab.cap="Primary endpoint: results of the stages and of the combination test"}
+tlf_stages(result)
+```
+
+```{r adjusted, tab.id="tbl-adjusted", tab.cap="Primary endpoint: result adjusted for the interim analysis"}
+tlf_adjusted(result)
+```
+
+[The result in one sentence: whether the null hypothesis was rejected, and at which analysis, with the adjusted difference, its confidence interval and the p-value.]
 <!-- end -->
 <!-- if: endpoint == "time_to_event" && !noninferiority -->
 [The result in one sentence, with the hazard ratio, its confidence interval and the p-value.]
@@ -1338,6 +1379,19 @@ fig_survival(subset(d$adtte, PARAMCD == "OS"), ylab = "Alive (%)")
 <!-- if: design != "dose_escalation" && report == "csr" -->
 ### Statistical and analytical issues
 
+<!-- if: interim != "none" -->
+#### Interim analyses and data monitoring
+
+`r interim_timing_text()` [The interim analysis was done on [date] with [number] participants per arm with a value of the primary endpoint, [share] of the planned information.]
+<!-- if: interim == "group_sequential" -->
+[On [date] the IDMC recommended to continue the trial unchanged / to stop it for efficacy / to stop it for futility.]
+<!-- end -->
+<!-- if: interim == "adaptive" -->
+[On [date] the IDMC recommended to continue the trial with the planned second stage / to enlarge the second stage to [number] participants per arm / to stop it for efficacy / to stop it for futility.]
+<!-- end -->
+[Who knew results by arm before the database lock.]
+
+<!-- end -->
 [Adjustment for covariates, handling of dropouts and missing data, interim analyses, centres, multiplicity, subgroups: one heading per item, 11.4.2.1 to 11.4.2.8, where there is something to say.]
 
 ### Efficacy conclusions

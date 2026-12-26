@@ -21,7 +21,9 @@
 #' event and 1 for a censored time in `CNSR`, the kind of event or the reason for
 #' censoring in `EVNTDESC`, and the stratum of the randomisation in `STRAT1R`. In a trial
 #' that randomises clusters, `CLUSTID` holds the cluster, and the included participants
-#' have `ENRLFL`.
+#' have `ENRLFL`. In a trial with an interim analysis, `STAGE` in `adsl` holds the stage:
+#' the participants randomised first form stage 1, as many as the share of the interim
+#' analysis says.
 #'
 #' A single-arm trial has its cohorts in `TRT01A` and `TRTA`, and the enrolled
 #' participants have `ENRLFL`. With a success rate as endpoint it has `adeff` with the
@@ -151,6 +153,16 @@ sim_participants <- function(study, design) {
     }
   }
   adsl$TRT01A <- adsl$TRT01P
+  if (interim_type(study) != "none") {
+    # The participants randomised first form stage 1, as many as the shares of the interim
+    # analyses say; 0.5 while the share is a placeholder
+    plan <- tryCatch(interim_design(study), error = function(e) NULL)
+    shares <- if (is.null(plan) || anyNA(plan$t)) c(0.5, 1) else plan$t
+    i <- which(rand)
+    cuts <- ceiling(shares[-length(shares)] * length(i) - 1e-9)
+    adsl$STAGE <- NA_integer_
+    adsl$STAGE[i] <- 1L + findInterval(seq_along(i), cuts + 1L)
+  }
 
   adsl$AGE <- round(pmin(65, pmax(18, rnorm(total, 38, 12))))
   adsl$SEX <- pick(c("Female", "Male"), total, c(0.54, 0.46))

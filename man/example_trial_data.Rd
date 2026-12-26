@@ -38,7 +38,9 @@ the response as \code{"Y"} or \code{"N"} in \code{AVALC} and as 1 or 0 in \code{
 event and 1 for a censored time in \code{CNSR}, the kind of event or the reason for
 censoring in \code{EVNTDESC}, and the stratum of the randomisation in \code{STRAT1R}. In a trial
 that randomises clusters, \code{CLUSTID} holds the cluster, and the included participants
-have \code{ENRLFL}.
+have \code{ENRLFL}. In a trial with an interim analysis, \code{STAGE} in \code{adsl} holds the stage:
+the participants randomised first form stage 1, as many as the share of the interim
+analysis says.
 
 A single-arm trial has its cohorts in \code{TRT01A} and \code{TRTA}, and the enrolled
 participants have \code{ENRLFL}. With a success rate as endpoint it has \code{adeff} with the

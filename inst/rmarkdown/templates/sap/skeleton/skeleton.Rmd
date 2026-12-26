@@ -154,7 +154,7 @@ ICH E3 9.4.3 and 9.4.6; ICH E9 2.3.1 and 2.3.2; Gamble 2017 item 10.
 schedule_table("schedule.csv", orientation = "portrait")
 ```
 
-# Determination of sample size
+# Determination of sample size {#sample-size}
 
 `r sample_size_text()`
 
@@ -229,7 +229,7 @@ Missing items of a questionnaire are handled by the rules of its manual [referen
 ICH E9(R1) A.3 and A.5; ICH E9 5.3; ICH E3 11.4.2.2; Gamble 2017 item 28.
 :::
 
-## Interim analyses and data monitoring
+## Interim analyses and data monitoring {#interim}
 
 No interim analysis is planned. [If one is: purpose, time, who sees the results, stopping boundaries, and the significance level left for the final analysis.]
 

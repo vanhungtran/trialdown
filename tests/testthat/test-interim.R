@@ -189,3 +189,118 @@ test_that("design = \"adaptive\" or \"group_sequential\" makes a parallel trial 
   expect_error(create_trial(file.path(dir, "y"), design = "group_sequential", example = TRUE), "design = \"adaptive\"")
   expect_false(dir.exists(file.path(dir, "y")))
 })
+
+test_that("the sentence on the timing takes shares and numbers from study.yml", {
+  study <- study_with("adaptive", futility = 0, conditional_power = 0.9, promising = 0.3, max_increase = 2)
+  n <- sample_size(study)
+  expect_identical(interim_timing_text(study, "sap"), paste0(
+    "The interim analysis is done when ", n$looks_per_arm[1], " participants per arm, 50% of the planned ",
+    n$per_arm, ", have a value of the primary endpoint."))
+  expect_identical(interim_timing_text(study, "report"), paste0(
+    "The interim analysis was planned for the time when ", n$looks_per_arm[1], " participants per arm, 50% of the planned ",
+    n$per_arm, ", had a value of the primary endpoint."))
+  three <- study_with(information = c(1, 2) / 3)
+  n <- sample_size(three)
+  expect_identical(interim_timing_text(three, "protocol"), paste0(
+    "Interim analyses are done when ", n$looks_per_arm[1], " and ", n$looks_per_arm[2], " participants per arm, ",
+    "33.3% and 66.7% of the planned ", n$per_arm, ", have a value of the primary endpoint."))
+  open <- study_with(information = "[share, for example 0.5]")
+  expect_identical(interim_timing_text(open, "sap"), paste(
+    "The interim analysis is done when [number] participants per arm, [share] of the planned number, have a value",
+    "of the primary endpoint."))
+  expect_error(interim_timing_text(read_study(example_study()), "sap"), "no section interim:")
+})
+
+test_that("better: gives the direction of the test, and is high or low", {
+  expect_true(is.na(interim_design(study_with())$high_is_good))
+  expect_true(interim_design(study_with(better = "high"))$high_is_good)
+  expect_false(interim_design(study_with(better = "Low"))$high_is_good)
+  expect_true(is.na(interim_design(study_with(better = "[high or low]"))$high_is_good))
+  expect_error(interim_design(study_with(better = "higher")), "use high or low")
+})
+
+test_that("the table of bounds and the operating characteristics agree with the design", {
+  study <- study_with(futility = 0, better = "low")
+  d <- interim_design(study)
+  n <- sample_size(study)
+  b <- tlf_boundaries(study)$body$dataset
+  expect_identical(b$analysis, c("Interim", "Final"))
+  expect_identical(b$upper, fmt_num(d$upper, 3))
+  expect_identical(b$n, as.character(n$looks_per_arm))
+  expect_identical(b$lower, c(fmt_num(0, 3), "-"))
+  # Exact for a group sequential design: without a futility bound the level is that of the plan,
+  # and the power with the assumed effect at least that of the plan (the numbers are rounded up)
+  plain <- study_with(better = "low")
+  o <- tlf_operating(plain)$body$dataset
+  expect_identical(o$reject[1], "2.5%")
+  n0 <- sample_size(plain)
+  power <- gs_probabilities(interim_design(plain), 4 * sqrt(n0$per_arm / (2 * 7.5^2)))$reject
+  expect_gte(power, 0.9)
+  expect_identical(o$reject[4], paste0(fmt_num(100 * power, 1), "%"))
+  # With the futility bound followed, the level is a little below that of the plan
+  expect_lt(d$h0$reject, 0.025)
+  expect_gt(d$h0$reject, 0.024)
+  # A low value is better, so the assumed difference test product minus control is below 0
+  expect_identical(o$effect[4], "\u22124.0 (assumed)")
+  expect_identical(o$effect[1], "0.0")
+  expect_identical(tlf_operating(study_with(futility = 0, better = "high"))$body$dataset$effect[4], "4.0 (assumed)")
+  expect_false("larger" %in% names(o))
+  open <- tlf_boundaries(study_with(information = "[share, for example 0.5]", futility = "[z value, for example 0]"))
+  expect_identical(open$body$dataset$upper, c("X.XXX", "X.XXX"))
+  expect_identical(tlf_operating(study_with(information = "[share, for example 0.5]"))$body$dataset$reject[1], "XX%")
+  ad <- study_with("adaptive", futility = 0, conditional_power = 0.9, promising = 0.3, max_increase = 2, better = "low")
+  a <- tlf_operating(ad, nsim = 4000)$body$dataset
+  expect_true("larger" %in% names(a))
+  expect_lt(abs(as.numeric(sub("%", "", a$reject[1])) - 2.5), 1)
+})
+
+test_that("the figures of the design are drawn, also as shells", {
+  ad <- study_with("adaptive", futility = 0, conditional_power = 0.9, promising = 0.3, max_increase = 2)
+  for (p in list(fig_boundaries(ad), fig_second_stage(ad), fig_boundaries(study_with(information = c(1, 2) / 3)),
+                 fig_boundaries(study_with(information = "[share, for example 0.5]")))) {
+    expect_s3_class(p, "ggplot")
+    expect_silent(ggplot2::ggplot_build(p))
+  }
+  expect_error(fig_second_stage(study_with()), "for type: adaptive")
+})
+
+test_that("interim_result() combines the stages in the direction that is better", {
+  ad <- study_with("adaptive", futility = 0, conditional_power = 0.9, promising = 0.3, max_increase = 2, better = "low")
+  d <- interim_design(ad)
+  x <- interim_result(d, estimate = c(-3.1, -4.4), se = c(1.60, 1.25), n = c(76, 120))
+  expect_true(all(x$stages$z > 0))
+  expect_equal(x$combined, sqrt(0.5) * 3.1 / 1.60 + sqrt(0.5) * 4.4 / 1.25)
+  expect_true(x$rejected)
+  expect_lt(x$estimate, 0)
+  expect_lt(x$lower, x$estimate)
+  expect_gt(x$upper, x$estimate)
+  # The same with the direction given in the call
+  expect_equal(interim_result(interim_design(study_with("adaptive", futility = 0, conditional_power = 0.9,
+                                                        promising = 0.3, max_increase = 2)),
+                              c(-3.1, -4.4), c(1.60, 1.25), high_is_good = FALSE)$p, x$p)
+  s <- tlf_stages(x)$body$dataset
+  expect_identical(s$stage, c("Stage 1", "Stage 2", "Combination test"))
+  expect_identical(s$decision, c("Continue", "-", "Rejected"))
+  expect_identical(s$n, c("76", "120", "-"))
+  a <- tlf_adjusted(x)$body$dataset
+  expect_identical(a$analysis, c("Adjusted for the interim analysis", "Repeated confidence interval", "Not adjusted"))
+  expect_identical(tlf_stages()$body$dataset$z, c("XX.XX", "XX.XX", "XX.XX"))
+  expect_identical(tlf_adjusted()$body$dataset$p, c("X.XXX", "-", "X.XXX"))
+  expect_error(interim_result(interim_design(study_with("adaptive", futility = 0, conditional_power = 0.9, promising = 0.3,
+                                                        max_increase = 2)), c(-3.1, -4.4), c(1.60, 1.25)),
+               "better: high or better: low")
+  expect_error(interim_result(interim_design(study_with(information = "[share, for example 0.5]", better = "low")), 1, 1),
+               "placeholders")
+})
+
+test_that("the simulated data and the list of columns have the stage", {
+  study <- study_with(information = 0.4, better = "low")
+  adsl <- example_trial_data(study)$adsl
+  rand <- adsl$RANDFL == "Y"
+  expect_true(all(is.na(adsl$STAGE[!rand])))
+  expect_identical(sum(adsl$STAGE == 1, na.rm = TRUE), as.integer(ceiling(0.4 * sum(rand) - 1e-9)))
+  expect_identical(sort(unique(adsl$STAGE[rand])), 1:2)
+  expect_true("STAGE" %in% needed_columns(study)$adsl)
+  expect_false("STAGE" %in% needed_columns(read_study(example_study()))$adsl)
+  expect_null(example_trial_data(read_study(example_study()))$adsl$STAGE)
+})

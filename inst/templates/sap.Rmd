@@ -220,7 +220,12 @@ Within each cohort, participants are randomised to the active dose or placebo in
 The block sizes are not stated here, so that the allocation cannot be predicted.
 <!-- end -->
 <!-- if: !goal -->
+<!-- if: interim == "none" -->
 Codes are disclosed for the analysis after the database lock.
+<!-- end -->
+<!-- if: interim != "none" -->
+For an interim analysis the codes go only to [the independent statistician who prepares it]; for the final analysis they are disclosed after the database lock.
+<!-- end -->
 
 <!-- if: !cluster -->
 ::: guidance
@@ -241,13 +246,41 @@ If participants are recruited after the randomisation of their cluster by somebo
 schedule_table("schedule.csv", orientation = "portrait")
 ```
 
-# Determination of sample size
+# Determination of sample size {#sample-size}
 
 `r sample_size_text()`
 
 ::: guidance
 The sentence is written from `sample_size` in `study.yml`, so protocol and SAP agree. State the source of each assumption and the program used for the calculation (ICH E3 9.7.2, ICH E9 3.5, Gamble 2017 item 11). Replace the sentence if the calculation is of another kind.
 :::
+<!-- if: interim != "none" -->
+
+Table \@ref(tab:tbl-bounds) and Figure \@ref(fig:fig-bounds) give the bounds of the analyses, and Table \@ref(tab:tbl-operating) the probabilities of the decisions for several true differences.
+
+```{r bounds, tab.id="tbl-bounds", tab.cap="Bounds of the interim and final analyses"}
+tlf_boundaries()
+```
+
+```{r fig-bounds, fig.cap="Bounds of the interim and final analyses"}
+fig_boundaries()
+```
+
+```{r operating, tab.id="tbl-operating", tab.cap="Operating characteristics of the design"}
+tlf_operating()
+```
+<!-- if: interim == "adaptive" -->
+
+Figure \@ref(fig:fig-second-stage) shows how the size of the second stage and the conditional power follow from the z statistic at the interim analysis.
+
+```{r fig-second-stage, fig.cap="Size of the second stage after the interim analysis"}
+fig_second_stage()
+```
+<!-- end -->
+
+::: guidance
+Bounds, numbers and probabilities are calculated from `interim` and `sample_size` in `study.yml` [@lan1983]. Name the program with which the design was checked, for example the R package rpact or gsDesign. Simulations under other assumptions, such as another standard deviation or another time of the interim analysis, show how the design behaves when the planning was wrong; `tlf_operating(effects = ...)` takes other true differences.
+:::
+<!-- end -->
 
 # General analysis considerations
 
@@ -256,8 +289,11 @@ The sentence is written from `sample_size` in `study.yml`, so protocol and SAP a
 <!-- if: design == "dose_escalation" -->
 Safety data are reviewed after each cohort to decide on the next dose. These reviews are descriptive and need no statistical adjustment. The final analysis is done once, after the last participant has completed the trial, all data are entered and cleaned, and the database is locked.
 <!-- end -->
-<!-- if: design != "dose_escalation" -->
+<!-- if: design != "dose_escalation" && interim == "none" -->
 The final analysis is done once, after the last participant has completed the trial, all data are entered and cleaned, and the database is locked. [Any earlier analysis is described under interim analyses.]
+<!-- end -->
+<!-- if: interim != "none" -->
+`r interim_timing_text()` Each interim analysis uses the data in the database at a cut-off date set beforehand; the values of the primary endpoint are checked before it as for the final analysis. Section \@ref(interim) describes the analysis and who sees its results. Unless the trial stops at an interim analysis, the final analysis is done after the last participant has completed the trial, all data are entered and cleaned, and the database is locked.
 <!-- end -->
 
 ## Analysis sets {#sets}
@@ -449,24 +485,49 @@ If missing values count as no response in both arms, the proportions move toward
 <!-- end -->
 <!-- end -->
 
-## Interim analyses and data monitoring
+## Interim analyses and data monitoring {#interim}
 
 <!-- if: design == "dose_escalation" -->
 There is no interim analysis of efficacy. [Rules for stopping the dose escalation, as in the protocol.]
 <!-- end -->
-<!-- if: design != "dose_escalation" -->
+<!-- if: design != "dose_escalation" && interim == "none" -->
 No interim analysis is planned. [If one is: purpose, time, who sees the results, stopping boundaries, and the significance level left for the final analysis.]
 <!-- end -->
+<!-- if: interim == "group_sequential" -->
+`r interim_timing_text()` At each interim analysis the trial stops for efficacy if the combined z statistic of section \@ref(stages) is at or above the efficacy bound of Table \@ref(tab:tbl-bounds), and for futility if it is below the futility bound. Otherwise it continues unchanged.
+<!-- end -->
+<!-- if: interim == "adaptive" -->
+`r interim_timing_text()` At the interim analysis the trial stops for efficacy if the z statistic of stage 1 is at or above the efficacy bound of Table \@ref(tab:tbl-bounds), and for futility if it is below the futility bound. Otherwise the conditional power is calculated: the probability that the final analysis rejects the null hypothesis if the true difference is the one observed at the interim analysis. The size of the second stage follows from it by the rule of section \@ref(sample-size) and Figure \@ref(fig:fig-second-stage) [@mehta2011]; it can grow but not shrink. [Recruitment goes on while the decision is made.]
+<!-- end -->
+<!-- if: interim != "none" -->
 
+The efficacy bounds come from an alpha-spending function [@lan1983] and keep the one-sided type I error over all analyses at 2.5%. The z statistics of the stages are combined with weights fixed before the start (inverse normal method), so the type I error holds whatever the size of the stages [@lehmacher1999]. If an interim analysis comes at another share of the participants than planned, the bounds and the weights stay as planned; only the power changes. The futility bound is non-binding: the efficacy bounds are calculated without it, so the trial may continue against it, for example because of the secondary endpoints, without raising the type I error.
+
+The interim analysis is done by [an independent statistician who is not otherwise involved in the trial] and reviewed by an independent data monitoring committee (IDMC), whose members, meetings and rules are described in [its charter]. Sponsor, investigators and the trial team see no results by arm; they learn only whether the trial stops or continues.
+<!-- end -->
+<!-- if: interim == "adaptive" -->
+The new size of the second stage lets anyone who knows the rule work out the range of the observed difference. It is therefore told only to [the persons who need it to supply the trial]; the investigators learn only that recruitment continues [until a date or a number].
+<!-- end -->
+
+<!-- if: interim == "none" -->
 ::: guidance
 ICH E9 4.5 and 4.6; ICH E3 11.4.2.3; Gamble 2017 item 13. For designs that change during the trial see the FDA guidance on adaptive designs of November 2019.
 :::
+<!-- end -->
+<!-- if: interim != "none" -->
+::: guidance
+ICH E9 4.5 and 4.6; ICH E3 11.4.2.3; Gamble 2017 item 13; FDA guidance on adaptive designs of November 2019. Describe the cut-off, the checks of the data before the interim analysis, and how the results are kept from the trial team; the charter of the IDMC gives the details. A change of the bounds or of the rule after the start, made with knowledge of results, can raise the type I error.
+:::
+<!-- end -->
 
 <!-- if: design != "dose_escalation" -->
 ## Multiplicity and significance level {#multiplicity}
 
-<!-- if: comparative && !noninferiority -->
+<!-- if: comparative && !noninferiority && interim == "none" -->
 [The trial has one primary endpoint and one primary comparison, tested at the two-sided 5% level, so no adjustment is needed for it. Or, with several comparisons: the procedure that keeps the overall type I error at 5%, for example a fixed order of the tests, Holm or Dunnett.] [Secondary endpoints are tested in the order of Table \@ref(tab:tbl-objectives), each at the 5% level, and only as long as all earlier tests were significant.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
+<!-- end -->
+<!-- if: interim != "none" -->
+The trial has one primary endpoint and one primary comparison. It is tested at the one-sided level of 2.5% over the interim and final analyses together, with the bounds of section \@ref(interim). [Secondary endpoints are tested only if the primary null hypothesis is rejected, in the order of Table \@ref(tab:tbl-objectives), each with bounds of its own.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
 <!-- end -->
 <!-- if: noninferiority -->
 The trial has one primary endpoint and one primary comparison. Non-inferiority is tested with a one-sided level of 2.5%, which is what the comparison of the two-sided 95% confidence interval with the margin amounts to. [If non-inferiority is shown, superiority is tested with the same confidence interval in the full analysis set. This needs no adjustment, because superiority is tested only after non-inferiority.] [Secondary endpoints are tested in the order of Table \@ref(tab:tbl-objectives), and only as long as all earlier tests were significant.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
@@ -475,9 +536,14 @@ The trial has one primary endpoint and one primary comparison. Non-inferiority i
 The trial has one primary endpoint, which is tested once against the performance goal with a one-sided level of 2.5%. [Secondary endpoints that are tested as well, and their order.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
 <!-- end -->
 
-<!-- if: comparative && !noninferiority -->
+<!-- if: comparative && !noninferiority && interim == "none" -->
 ::: guidance
 Several primary endpoints, more than one comparison with the control, and interim analyses all raise the type I error (ICH E9 2.2.5 and 5.6; ICH E3 11.4.2.5; Gamble 2017 items 16 to 18).
+:::
+<!-- end -->
+<!-- if: interim != "none" -->
+::: guidance
+A secondary endpoint that is tested at the full level once the primary endpoint has crossed its bound at an interim analysis can raise the type I error; a bound of its own at each analysis, for example from a Pocock-type spending function, prevents this [@hung2007]. ICH E9 2.2.5 and 4.5; ICH E3 11.4.2.5; Gamble 2017 items 16 to 18.
 :::
 <!-- end -->
 <!-- if: goal -->
@@ -595,14 +661,20 @@ The efficacy analyses use the full analysis set unless stated otherwise.
 
 ### Hypotheses
 
-<!-- if: endpoint == "continuous" && !noninferiority -->
+<!-- if: endpoint == "continuous" && !noninferiority && interim == "none" -->
 The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$. The null hypothesis $H_0: \mu_T - \mu_C = 0$ is tested against the alternative $H_1: \mu_T - \mu_C \neq 0$.
+<!-- end -->
+<!-- if: endpoint == "continuous" && interim != "none" -->
+The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$, and $\delta$ is their difference in the direction that favours the test product: [$\delta = \mu_T - \mu_C$ if a high value is good, $\delta = \mu_C - \mu_T$ if a low value is good]. The null hypothesis $H_0: \delta \leq 0$ is tested against the alternative $H_1: \delta > 0$ at the one-sided level of 2.5%.
 <!-- end -->
 <!-- if: endpoint == "continuous" && noninferiority -->
 The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$. `r noninferiority_text()`
 <!-- end -->
-<!-- if: endpoint == "binary" && comparative && !noninferiority -->
+<!-- if: endpoint == "binary" && comparative && !noninferiority && interim == "none" -->
 The proportions of participants with a response under the test product and the control are written $\pi_T$ and $\pi_C$. The null hypothesis $H_0: \pi_T - \pi_C = 0$ is tested against the alternative $H_1: \pi_T - \pi_C \neq 0$.
+<!-- end -->
+<!-- if: endpoint == "binary" && interim != "none" -->
+The proportions of participants with a response under the test product and the control are written $\pi_T$ and $\pi_C$, and $\delta$ is their difference in the direction that favours the test product: [$\delta = \pi_T - \pi_C$ if a response is good, $\delta = \pi_C - \pi_T$ if it is bad]. The null hypothesis $H_0: \delta \leq 0$ is tested against the alternative $H_1: \delta > 0$ at the one-sided level of 2.5%.
 <!-- end -->
 <!-- if: endpoint == "binary" && comparative && noninferiority -->
 The proportions of participants with a response under the test product and the control are written $\pi_T$ and $\pi_C$. `r noninferiority_text()`
@@ -629,8 +701,11 @@ The number of successes that meets the goal is stated with the sample size, if a
 <!-- end -->
 <!-- if: endpoint == "binary" && comparative && !cluster -->
 The proportion of participants with a response at [the primary time point] is compared between treatments by logistic regression with treatment, [the stratification factors] and the baseline value as covariates. The model gives for each participant of the full analysis set the probability of a response under either treatment. The means of these probabilities are the proportions under the test product and under the control (standardisation). The result is the difference between them with its 95% confidence interval (CI). The ratio of the two proportions is given as well, with an interval calculated on the logarithmic scale.
-<!-- if: !noninferiority -->
+<!-- if: !noninferiority && interim == "none" -->
 The null hypothesis is rejected if the two-sided p-value is below 0.05.
+<!-- end -->
+<!-- if: interim != "none" -->
+These results of all participants are not adjusted for the interim analysis. For the test of section \@ref(stages) the model is fitted to the participants of each stage separately.
 <!-- end -->
 The standard error does not need the logistic model to be right and takes into account that the covariates are those of a sample [@ye2023]. If the model cannot be fitted, for example because nobody in a stratum has a response, [the strata are combined in the order ...].
 
@@ -673,8 +748,11 @@ The report has to give the intracluster correlation coefficient [@campbell2012, 
 :::
 <!-- end -->
 <!-- if: design == "parallel" && endpoint == "continuous" && !cluster -->
-<!-- if: !noninferiority -->
+<!-- if: !noninferiority && interim == "none" -->
 The change from baseline at [the primary time point] is compared between treatments by analysis of covariance (ANCOVA) with treatment, [the stratification factors] and the baseline value as covariates. The result is the difference between the model means of the test product and the control, with its 95% confidence interval (CI) and the two-sided p-value. The null hypothesis is rejected if p < 0.05. Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
+<!-- end -->
+<!-- if: interim != "none" -->
+The change from baseline at [the primary time point] is compared between treatments by analysis of covariance (ANCOVA) with treatment, [the stratification factors] and the baseline value as covariates. The model is fitted to all participants, which gives the difference between the model means of the test product and the control with its 95% confidence interval (CI) without adjustment for the interim analysis, and to the participants of each stage separately for the test of section \@ref(stages). Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
 <!-- end -->
 <!-- if: noninferiority -->
 The change from baseline at [the primary time point] is compared between treatments by analysis of covariance (ANCOVA) with treatment, [the stratification factors] and the baseline value as covariates. The result is the difference between the model means of the test product and the control with its two-sided 95% confidence interval (CI), which is compared with the margin. Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
@@ -684,6 +762,20 @@ The change from baseline at [the primary time point] is compared between treatme
 This analysis uses the values recorded at the primary time point and nothing else. That is enough if there is one visit after baseline, or if not more than about 5% of the values are missing. With more missing values, or if values are set to missing after an event that shows a poor response, such as rescue medication, the difference can be biased and the test loses power. Then impute the missing values from all visits and analyse each completed data set with the same model. The finished example does so: `create_trial("example", design = "parallel", example = TRUE)` writes its text and, in `statistics.R`, its functions. The EMA guideline on missing data does not recommend complete cases as the primary analysis of a confirmatory trial (EMA/CPMP/EWP/1776/99 Rev. 1, section 6.2).
 
 Other alternatives, to be chosen here and not after the data are seen. Repeated visits: a mixed model for repeated measures with treatment, visit, their interaction, baseline and baseline by visit, an unstructured covariance matrix and Kenward-Roger degrees of freedom (package mmrm; nlme does not calculate them). Counts: negative binomial regression with the time observed as offset (Gamble 2017 items 27a to 27d). Templates for a binary endpoint and for the time to an event come with `endpoint` in `create_trial()`.
+:::
+<!-- end -->
+<!-- if: interim != "none" -->
+
+### Analysis by stage {#stages}
+
+Stage 1 consists of the participants whose value of the primary endpoint is used at the [first] interim analysis. [Stage 2 consists of all others, including those who were randomised before the cut-off date but reached the primary time point after it.] The primary model is fitted to the participants of each stage separately. The z statistic of stage $k$ is $Z_k = \hat\delta_k / \mathrm{SE}(\hat\delta_k)$, where $\hat\delta_k$ is the estimated difference in the direction that favours the test product. At analysis $k$ the z statistics of the stages so far are combined with the weights fixed in the plan,
+$$Z^*_k = \frac{1}{\sqrt{t_k}} \sum_{j=1}^{k} \sqrt{t_j - t_{j-1}}\, Z_j ,$$
+where $t_j$ is the share of the information planned for analysis $j$ and $t_0 = 0$ (inverse normal method) [@lehmacher1999]. The null hypothesis is rejected at analysis $k$ if $Z^*_k$ is at or above the efficacy bound of that analysis. If the stages have their planned size, $Z^*_k$ is the z statistic of all data up to analysis $k$.
+
+The estimate from all data is biased away from zero when the trial stops early for efficacy, and its confidence interval does not have its nominal coverage. The difference is therefore also given with the estimate, the 95% confidence interval and the one-sided p-value that take the interim analysis into account. For these, a result is more extreme if the trial stops earlier for efficacy, or at the same analysis with a larger combined z statistic (stagewise ordering), and the estimate is median-unbiased [@wassmer2016]. The repeated 95% confidence interval [@jennison2000] holds whatever the rule for stopping and is given as well.
+
+::: guidance
+`interim_result()` takes the estimate and the standard error of each stage and gives the combination test, the adjusted estimate, interval and p-value, and the repeated confidence interval; `tlf_stages()` and `tlf_adjusted()` show them. The adjusted inference of the package covers one interim analysis; with more, the bounds and the combination test of this section still hold, but the adjusted estimate needs another program, for example the R package rpact. Say whether the final analysis takes the z statistic of stage 1 as calculated at the interim analysis or calculates it again from the cleaned data of the same participants; the participants of a stage do not change.
 :::
 <!-- end -->
 <!-- if: design == "crossover" -->
@@ -788,6 +880,9 @@ The finished example has the text and the functions for the third analysis: `cre
 
 <!-- if: !noninferiority -->
 The primary analysis is repeated in the per-protocol set. [Analysis of a further estimand, for example with the treatment policy strategy for all intercurrent events.]
+<!-- end -->
+<!-- if: interim != "none" -->
+The primary model is fitted to all participants with treatment, stage and their interaction. The interaction shows whether the effect differs between the stages, for example because the participants changed after the interim analysis; it is described, not tested.
 <!-- end -->
 <!-- if: noninferiority -->
 The primary analysis is repeated in the per-protocol set. [Non-inferiority is claimed only if it is shown in both sets.] [Analysis of a further estimand, for example of the effect in participants who take the treatment as planned.]
@@ -1078,6 +1173,10 @@ Table 14.2.8 | Pharmacokinetic parameters | Pharmacokinetic set
 # if: multicentre && (goal || design == "parallel" && endpoint != "continuous")
 Table 14.2.9 | Primary endpoint by centre | FAS
 # end
+# if: interim != "none"
+Table 14.2.10 | Primary endpoint: results of the stages and of the combination test | FAS
+Table 14.2.11 | Primary endpoint: result adjusted for the interim analysis | FAS
+# end
 Table 14.3.1.1 | Overview of adverse events | Safety set
 Table 14.3.1.2 | Adverse events by SOC and PT | Safety set
 Table 14.3.1.3 | Adverse events by SOC, PT and severity | Safety set
@@ -1255,14 +1354,20 @@ model <- "Cox model with treatment and [strata]. p-value: log-rank test with the
 model <- "Cox model with treatment and [strata]."
 # end
 notes <- c(model, if (length(study$arms) > 2) "Adjustment for the number of comparisons: see the section on multiplicity.")
-# if: endpoint == "continuous" && !noninferiority
+# if: endpoint == "continuous" && !noninferiority && interim == "none"
 tlf_effect(notes = notes)
+# end
+# if: endpoint == "continuous" && interim != "none"
+tlf_effect(test = FALSE, notes = c(notes, "All data, not adjusted for the interim analysis; the test is the combination test of the stages."))
 # end
 # if: endpoint == "continuous" && noninferiority
 tlf_effect(margin = margin, notes = notes)
 # end
-# if: endpoint == "binary" && !noninferiority
+# if: endpoint == "binary" && !noninferiority && interim == "none"
 tlf_effect(percent = TRUE, notes = notes)
+# end
+# if: endpoint == "binary" && interim != "none"
+tlf_effect(percent = TRUE, test = FALSE, notes = c(notes, "All data, not adjusted for the interim analysis; the test is the combination test of the stages."))
 # end
 # if: endpoint == "binary" && noninferiority
 tlf_effect(percent = TRUE, margin = margin, notes = notes)
@@ -1273,6 +1378,16 @@ tlf_effect(ratio = TRUE, label = NULL, notes = notes)
 # if: endpoint == "time_to_event" && noninferiority
 tlf_effect(ratio = TRUE, label = NULL, margin = margin, notes = notes)
 # end
+```
+
+<!-- end -->
+<!-- if: interim != "none" -->
+```{r shell-stages, tab.id="tbl-shell-stages", tab.cap="Shell: results of the stages and of the combination test"}
+tlf_stages()
+```
+
+```{r shell-adjusted, tab.id="tbl-shell-adjusted", tab.cap="Shell: result adjusted for the interim analysis"}
+tlf_adjusted()
 ```
 
 <!-- end -->

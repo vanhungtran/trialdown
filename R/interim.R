@@ -19,6 +19,9 @@
 #'   none. The trial stops if the z statistic is below it. The bound is non-binding: the
 #'   efficacy bounds are computed without it, so the trial may go on against it without
 #'   raising the type I error. The power assumes that the trial stops at it.
+#' * `better`: `high` or `low`, the values of the primary endpoint that are better for the
+#'   participant. The test is one-sided, and a positive z statistic favours the test
+#'   product; [interim_result()] turns the differences around if low values are better.
 #' * For `type: adaptive`: `conditional_power`, the target of the new size of the second
 #'   stage (for example 0.9); `promising`, the conditional power at the observed effect
 #'   from which on the size is increased (the promising zone of Mehta and Pocock 2011; 0
@@ -43,9 +46,12 @@
 #'   (expected z statistic at the end under the effect that is assumed), `h0` and `h1`
 #'   (probabilities of stopping at each analysis, of rejecting, and the expected
 #'   information as a share of the maximum, under no effect and under the assumed effect),
-#'   and for an adaptive design `conditional_power`, `promising` and `max_increase`.
-#'   `NULL` for a trial without interim analysis. The numbers are `NA` while a setting is
-#'   still a placeholder.
+#'   `high_is_good` (from `better`; `NA` while it is open), and for an adaptive design
+#'   `conditional_power`, `promising` and `max_increase`. `NULL` for a trial without
+#'   interim analysis. The numbers are `NA` while a setting is still a placeholder.
+#'
+#'   `interim_timing_text()`: the sentence on when the interim analyses are done, with the
+#'   numbers of [sample_size()]; a report looks back.
 #' @references
 #' Armitage P, McPherson CK, Rowe BC (1969). Repeated significance tests on accumulating
 #' data. *Journal of the Royal Statistical Society A* 132, 235-244. \doi{10.2307/2343787}
@@ -93,6 +99,13 @@ interim_design <- function(study = current_study()) {
   if (!spending %in% c("obf", "pocock", "hsd")) stop2("interim: spending is '", spending, "'; use obf, pocock or hsd")
   out <- list(type = type, t = c(info, 1), alpha = num(s, "alpha", 0.05) / num(s, "sides", 2), power = num(s, "power"),
               spending = spending, gamma = num(it, "gamma", -4), futility = num(it, "futility", -Inf))
+  # Which values of the primary endpoint are better: the direction of the one-sided test
+  better <- it$better
+  out$high_is_good <- if (is_blank(better) || is_placeholder(better)) NA else {
+    better <- tolower(trimws(as.character(better)))
+    if (!better %in% c("high", "low")) stop2("interim: better is '", better, "'; use high or low")
+    better == "high"
+  }
   if (type == "adaptive") {
     if (length(info) != 1) stop2("an adaptive design has one interim analysis: give one value for information")
     out$conditional_power <- num(it, "conditional_power", 0.9)
@@ -118,6 +131,25 @@ interim_design <- function(study = current_study()) {
   out$h0 <- gs_probabilities(b, 0)
   out$h1 <- gs_probabilities(b, out$drift)
   structure(out, class = "trial_interim")
+}
+
+#' @rdname interim_design
+#' @export
+interim_timing_text <- function(study = current_study(), document = NULL) {
+  d <- design_of(study)
+  n <- sample_size(study)
+  past <- identical(document %||% the$document, "report")
+  K <- length(d$t)
+  one <- K == 2
+  shares <- if (anyNA(d$t)) "[share]" else paste_and(short_pct(d$t[-K]))
+  known <- !is.null(n$looks_per_arm) && !anyNA(n$looks_per_arm) && !is.na(n$per_arm)
+  numbers <- if (known) paste_and(n$looks_per_arm[-K]) else "[number]"
+  planned <- if (known) paste("the planned", n$per_arm) else "the planned number"
+  start <- if (past) {
+    paste(if (one) "The interim analysis was planned for the time" else "Interim analyses were planned for the times", "when")
+  } else if (one) "The interim analysis is done when" else "Interim analyses are done when"
+  paste0(start, " ", numbers, " participants per arm, ", shares, " of ", planned, ", ",
+         if (past) "had" else "have", " a value of the primary endpoint.")
 }
 
 #' @export

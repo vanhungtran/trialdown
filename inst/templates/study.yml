@@ -539,6 +539,9 @@ interim:
   # futility: the trial stops if the z statistic at an interim analysis is below this
   # value (non-binding); empty for no stop for futility
   futility: "[z value, for example 0]"
+  # better: high or low, the values of the primary endpoint that are better for the
+  # participant; the one-sided test looks for an effect in this direction
+  better: "[high or low]"
 # if: interim == "adaptive"
   # The second stage is enlarged if the conditional power at the observed effect is at
   # least promising and below conditional_power, to reach conditional_power, up to
