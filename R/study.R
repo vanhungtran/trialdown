@@ -85,14 +85,15 @@ current_study <- function() {
 #' The filled-in `study.yml` of a trial that does not exist. With `create_trial(example
 #' = TRUE)` you get a copy of it together with the finished documents of that trial.
 #'
-#' @param design `"parallel"`, `"crossover"`, `"dose_escalation"`, `"single_arm"` or
-#'   `"adaptive"`.
+#' @param design `"parallel"`, `"crossover"`, `"dose_escalation"`, `"single_arm"`,
+#'   `"adaptive"` or `"dose_selection"`.
 #' @return A file path.
 #' @export
 #' @examples
 #' study <- read_study(example_study("crossover"))
 #' study$title
-example_study <- function(design = c("parallel", "crossover", "dose_escalation", "single_arm", "adaptive")) {
+example_study <- function(design = c("parallel", "crossover", "dose_escalation", "single_arm", "adaptive",
+                                     "dose_selection")) {
   design <- match.arg(design)
   pkg_file("examples", design, "study.yml")
 }

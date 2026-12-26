@@ -322,7 +322,6 @@ The estimate from all data is biased away from zero when the trial stops early f
 The final analysis calculates the z statistic of stage 1 again from the locked database; the participants of stage 1 do not change, and a difference from the value of the interim analysis is reported.
 
 ### Checks of the model
-### Checks of the model
 
 The ANCOVA is fitted to the values recorded at week 12, and its residuals are plotted against fitted values and against normal quantiles. If they show strong skewness (a coefficient above 1 or below -1) or unequal variances (more than 3 times as large in one arm as in the other), the whole analysis, including the imputation, is repeated with the logarithm of the EASI plus 1 as outcome and as baseline, which gives a ratio of geometric means. The primary analysis stays the one stated above; the repeated analysis is reported next to it.
 

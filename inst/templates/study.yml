@@ -10,8 +10,8 @@ short_title: "[Short title]"
 phase: "[Phase]"
 # end
 # if: design == "parallel"
-# parallel, crossover, dose_escalation or single_arm; a group sequential or adaptive
-# trial is a parallel one with the section interim: below
+# parallel, crossover, dose_escalation or single_arm; a group sequential, adaptive or
+# dose-selection trial is a parallel one with the section interim: below
 design: parallel
 # if: !cluster && !noninferiority && interim == "none"
 design_text: "[Randomised, double-blind, placebo-controlled, parallel-group trial]"

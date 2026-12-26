@@ -5,8 +5,8 @@ id: "DEMO-06"
 title: "A randomised, double-blind, vehicle-controlled, parallel-group trial of Product X cream in adults with moderate atopic dermatitis, with an interim analysis that can enlarge the second stage"
 short_title: "Product X cream in atopic dermatitis, adaptive phase 3"
 phase: "3"
-# parallel, crossover, dose_escalation or single_arm; a group sequential or adaptive
-# trial is a parallel one with the section interim: below
+# parallel, crossover, dose_escalation or single_arm; a group sequential, adaptive or
+# dose-selection trial is a parallel one with the section interim: below
 design: parallel
 design_text: "Randomised, double-blind, vehicle-controlled, parallel-group, multicentre trial with two stages and an adaptive sample size"
 primary_endpoint: continuous  # continuous, binary or time_to_event

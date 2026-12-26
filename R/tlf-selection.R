@@ -149,6 +149,8 @@ selection_result <- function(design, estimate1, se1, estimate2 = NULL, se2 = NUL
   if (any(c(se1, se2) <= 0)) stop2("the standard errors are above 0")
   if (!is.null(n1) && length(n1) != K + 1) stop2("give n1 for the control and each dose: ", K + 1, " numbers")
   if (!is.null(n2) && length(n2) != 2) stop2("give n2 for the control and the selected dose: 2 numbers")
+  if (!is.null(n1)) n1 <- as.vector(n1)
+  if (!is.null(n2)) n2 <- as.vector(n2)
   doses <- names(estimate1) %||% paste("Dose", seq_len(K))
   if (is.null(high_is_good)) high_is_good <- design$high_is_good
   if (length(high_is_good) != 1 || is.na(high_is_good)) {
@@ -161,7 +163,7 @@ selection_result <- function(design, estimate1, se1, estimate2 = NULL, se2 = NUL
   if (is.null(selected)) selected <- which.max(z1)
   if (is.character(selected)) selected <- match(selected, doses)
   if (length(selected) != 1 || is.na(selected) || selected < 1 || selected > K) stop2("'selected' is not one of the doses")
-  count <- function(n, i) if (is.null(n)) NA_real_ else unname(n[i])
+  count <- function(n, i) if (is.null(n)) NA_real_ else as.vector(n)[i]     # also for counts from table()
   stage1 <- data.frame(dose = doses, n = count(n1, -1), n_control = count(n1, 1), estimate = estimate1, se = se1,
                        z = unname(z1), p = stats::pnorm(unname(z1), lower.tail = FALSE))
   out <- list(stage1 = stage1, selected = doses[selected], stopped = is.null(estimate2), futility = design$lower[1],

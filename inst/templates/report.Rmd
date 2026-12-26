@@ -620,6 +620,13 @@ fit <- lm(CHG ~ TRTP + BASE, data = eff)
 # if: cluster
 fit <- lme(CHG ~ TRTP + BASE, random = ~ 1 | CLUSTID, data = eff, na.action = na.omit, method = "REML")
 # end
+# if: selection
+# The doses that were not selected were given in stage 1 only. With the stage (1 or 2) as a
+# covariate, the control participants of stage 2 enter their comparison only through the effect
+# of the stage, which the model takes to be the same under the control and the selected dose.
+eff$STAGE <- adsl$STAGE[match(eff$USUBJID, adsl$USUBJID)]
+fit <- update(fit, . ~ . + STAGE)
+# end
 primary <- arm_means(fit, "TRTP")
 # if: cluster
 
@@ -770,7 +777,7 @@ tlf_effect(primary$means, primary$contrasts, test = FALSE,
 # end
 # if: selection
 tlf_effect(primary$means, primary$contrasts, test = FALSE,
-           notes = c(model, "All data, not adjusted for the selection of the dose; the test is the closed test of the stages."))
+           notes = c(model, "All data with the stage as a covariate, not adjusted for the selection of the dose; the test is the closed test of the stages."))
 # end
 # if: design == "parallel" && endpoint == "continuous" && noninferiority
 tlf_effect(primary$means, primary$contrasts, margin = margin, notes = c(model, several))
@@ -830,13 +837,13 @@ tlf_adjusted(result)
 [The result in one sentence: whether the null hypothesis was rejected, and at which analysis, with the adjusted difference, its confidence interval and the p-value.]
 <!-- end -->
 <!-- if: selection -->
-Table \@ref(tab:tbl-primary) gives the results of all data, without adjustment for the selection of the dose. Table \@ref(tab:tbl-stages) gives the results of the two stages, Table \@ref(tab:tbl-closed) the closed test of the selected dose and Table \@ref(tab:tbl-selected) its estimates.
+Table \@ref(tab:tbl-primary) gives the results of all data, with the stage as a covariate and without adjustment for the selection of the dose. The doses that were not selected were given in stage 1 only. Table \@ref(tab:tbl-stages) gives the results of each stage, among them the comparison of these doses with the control within stage 1, Table \@ref(tab:tbl-closed) the closed test of the selected dose and Table \@ref(tab:tbl-selected) its estimates.
 
 ```{r stages-model, include=FALSE}
-# The stage of each participant: 1 if the value of the primary endpoint was used at the
-# interim analysis, 2 if not. The primary model is fitted to each stage alone.
-eff$STAGE <- adsl$STAGE[match(eff$USUBJID, adsl$USUBJID)]
-by_stage <- lapply(split(eff, eff$STAGE), function(s) update(fit, data = droplevels(s)))
+# The stage of each participant (eff$STAGE, set with the model): 1 if the value of the primary
+# endpoint was used at the interim analysis, 2 if not. The primary model, without the stage, is
+# fitted to each stage alone.
+by_stage <- lapply(split(eff, eff$STAGE), function(s) update(fit, . ~ . - STAGE, data = droplevels(s)))
 first <- arm_means(by_stage[["1"]], "TRTP")
 second <- arm_means(by_stage[["2"]], "TRTP")
 # The selected dose is the one that went on into stage 2
@@ -1063,6 +1070,9 @@ row <- function(label, fit) {
 }
 observed <- subset(d$adeff, AVISIT == visit)         # values after rescue medication included
 observed$TRTP <- factor(observed$TRTP, arm_labels(study))
+# if: selection
+observed$STAGE <- adsl$STAGE[match(observed$USUBJID, adsl$USUBJID)]
+# end
 per_protocol <- adsl$USUBJID[adsl$PPROTFL == "Y"]
 # if: cluster
 clusters <- aggregate(cbind(CHG, BASE) ~ CLUSTID + TRTP, data = eff, FUN = mean)     # one row per cluster
@@ -1080,7 +1090,13 @@ models <- rbind(
 # No row for a group with fewer than 3 values in an arm
 subgroup <- function(label, rows) {
   z <- eff[rows & !is.na(eff$CHG), ]
+# if: !selection
   if (all(table(z$TRTP) >= 3)) row(label, lm(CHG ~ TRTP + BASE, data = z))
+# end
+# if: selection
+  model <- if (length(unique(z$STAGE)) > 1) CHG ~ TRTP + STAGE + BASE else CHG ~ TRTP + BASE
+  if (all(table(z$TRTP) >= 3)) row(label, lm(model, data = z))
+# end
 }
 # end
 # if: cluster

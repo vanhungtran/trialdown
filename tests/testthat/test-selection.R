@@ -163,6 +163,11 @@ test_that("selection_result() gives the closed test and the estimates of the sel
   expect_identical(st$decision, c("Not selected", "Selected", "Not selected", "-"))
   expect_identical(st$n, c("50 / 50", "50 / 50", "50 / 50", "47 / 47"))
   expect_identical(st$estimate[4], "\u22122.60")
+  # Counts may come from table(), as in a report
+  arm <- factor(rep(c("Placebo", "10 mg", "20 mg", "40 mg"), each = 50), c("Placebo", "10 mg", "20 mg", "40 mg"))
+  counted <- selection_result(d, est1, c(1.5, 1.5, 1.5), -2.6, 1.55, n1 = table(arm), n2 = table(arm)[1:2] - 3)
+  expect_identical(tlf_selection_stages(counted)$body$dataset$n, st$n)
+  expect_equal(counted$estimates$n, x$estimates$n)
   ct <- tlf_closed_test(x)$body$dataset
   expect_identical(ct$doses, c("10 mg, 20 mg, 40 mg", "10 mg, 20 mg", "20 mg, 40 mg", "20 mg"))
   expect_identical(ct$rejected, rep("Yes", 4))

@@ -19,7 +19,7 @@ template_options <- function(design = "parallel", product = "drug", pk = FALSE,
        interim = interim, bounds = interim %in% c("group_sequential", "adaptive"), selection = interim == "dose_selection")
 }
 
-# A group sequential or adaptive trial is a parallel trial with an interim analysis:
+# A group sequential, adaptive or dose-selection trial is a parallel trial with an interim analysis:
 # study.yml has design: parallel and a section interim:
 interim_designs <- c("group_sequential", "adaptive", "dose_selection")
 interim_type <- function(study) {
