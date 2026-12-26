@@ -112,6 +112,14 @@ reference:
   - factorial_effects
   - tlf_factorial
 
+- title: Bioequivalence
+  desc: A single dose of a test and of a reference product in a 2 x 2 cross-over. Non-compartmental analysis, the analysis of variance of the log values, the power of the two one-sided tests, tables and a figure.
+  contents:
+  - be_power
+  - nca
+  - be_anova
+  - tlf_be
+
 - title: Data of the report
   desc: Simulated data to try the report, and your own data sets.
   contents:

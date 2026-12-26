@@ -45,6 +45,14 @@
 #'   one-sided binomial test. The number is the smallest one that has the `power` if the
 #'   true rate is `p1`.
 #'
+#' @section Bioequivalence:
+#' `type: bioequivalence` is for a 2 x 2 cross-over of a test and a reference product
+#' with a `bioequivalence:` section in `study.yml`. The number is the smallest even
+#' number, at least 12, for which the two one-sided tests at `alpha` (usually 0.05,
+#' a 90% confidence interval) reach the `power`, given the intra-subject coefficient of
+#' variation `cv` and the assumed ratio test/reference `ratio` (usually 0.95). The
+#' power is exact ([be_power()]); the limits are those of `bioequivalence:`.
+#'
 #' @section Interim analyses:
 #' A trial with an `interim:` section ([interim_design()]) needs more participants than one
 #' that is analysed once: the number for a single analysis is multiplied by the inflation
@@ -117,10 +125,11 @@ sample_size <- function(study = current_study()) {
   empty <- list(type = type, per_arm = NA_integer_, per_comparison = NA_integer_, evaluable = NA_integer_,
                 randomised = NA_integer_, planned = planned, crossover = crossover, arms = k)
   if (type == "none") return(empty)
+  if (type == "bioequivalence") return(be_sample_size(study, s, num, empty, type, is_noninferiority(study), is_cluster(study)))
   one_arm <- c("two_stage", "performance_goal")
   two_arms <- c("continuous", "binary", "time_to_event")
   if (!type %in% c(one_arm, two_arms)) {
-    stop2("type is '", type, "'; use ", paste(c(two_arms, one_arm), collapse = ", "), " or none")
+    stop2("type is '", type, "'; use ", paste(c(two_arms, "bioequivalence", one_arm), collapse = ", "), " or none")
   }
   if (single != (type %in% one_arm)) {
     stop2("type ", type, if (single) " needs a control; for design: single_arm use two_stage, performance_goal or none" else
@@ -359,6 +368,10 @@ sample_size_text <- function(study = current_study(), document = NULL) {
   if (identical(n$interim$type, "dose_selection")) {
     more <- !is.na(n$planned) && !is.na(n$randomised) && n$planned > n$randomised
     return(paste(c(selection_text(study, n, show, past), if (more) plan, rationale), collapse = " "))
+  }
+  if (isTRUE(n$bioequivalence)) {
+    more <- !is.na(n$planned) && !is.na(n$randomised) && n$planned > n$randomised
+    return(paste(c(be_text(study, n, show, past), if (more) plan, rationale), collapse = " "))
   }
   if (isTRUE(n$factorial)) {
     more <- !is.na(n$planned) && !is.na(n$randomised) && n$planned > n$randomised

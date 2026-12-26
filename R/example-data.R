@@ -67,7 +67,8 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
   adsl <- sim_participants(study, design)
   adtrt <- sim_treatments(adsl, study, design)
   out <- list(adsl = adsl, adtrt = adtrt)
-  if (design == "crossover") out$adeff <- sim_crossover(adtrt, study)
+  be <- is_bioequivalence(study)
+  if (design == "crossover" && !be) out$adeff <- sim_crossover(adtrt, study)
   if (design == "parallel") {
     type <- primary_type(study)
     out[[if (type == "time_to_event") "adtte" else "adeff"]] <-
@@ -83,7 +84,7 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
     admh = sim_terms(adsl[adsl$SAFFL == "Y", ], treated, "MH"),
     addv = sim_deviations(adsl[adsl$RANDFL == "Y", ], treated),
     adex = sim_exposure(treated, design)
-  ), sim_pk(treated, study))
+  ), if (be) sim_be(treated, study) else sim_pk(treated, study))
   out$adsl$PKFL <- ifelse(adsl$USUBJID %in% out$adpc$USUBJID, "Y", "N")
   # Who is not randomised as a person is enrolled
   names(out$adsl)[names(out$adsl) == "RANDFL"] <- entry(study)$flag
@@ -421,6 +422,45 @@ sim_pk <- function(treated, study) {
   }))
   rownames(adpc) <- rownames(adpp) <- NULL
   adpp$PARAM <- factor(adpp$PARAM, unique(adpp$PARAM))
+  list(adpc = adpc, adpp = adpp)
+}
+
+# Concentrations of a bioequivalence study: both formulations in each participant, with a
+# variability between participants and from period to period; the parameters by nca()
+sim_be <- function(treated, study) {
+  arms <- be_arms(study)
+  s <- tryCatch(sample_size(study), error = function(e) list())
+  cv <- s$cv %||% NA
+  if (is.na(cv)) cv <- 0.22
+  facts <- study$facts %||% list()
+  hours <- as.numeric(unlist(facts$times %||% c(0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 6, 8, 12, 16, 24, 36, 48)))
+  dose <- as.numeric(facts$dose %||% 20)
+  lloq <- as.numeric(facts$lloq %||% 0.2)
+  ids <- unique(treated$USUBJID)
+  who <- match(treated$USUBJID, ids)
+  n <- length(ids)
+  m <- nrow(treated)
+  # Between participants: clearance (L/h), volume (L) and absorption (1/h)
+  cl <- (20 * exp(rnorm(n, 0, 0.3)))[who]
+  v <- (170 * exp(rnorm(n, 0, 0.2)))[who]
+  ka <- (1.8 * exp(rnorm(n, 0, 0.25)))[who]
+  # From period to period: the share absorbed and the rate of absorption
+  sw <- sqrt(log(cv^2 + 1))
+  test <- treated$TRTA == arms$test
+  f <- exp(rnorm(m, 0, 0.75 * sw)) * ifelse(test, 0.97, 1)
+  ka <- ka * exp(rnorm(m, 0, 0.6 * sw)) * ifelse(test, 1.04, 1)
+  ke <- cl / v
+  adpc <- do.call(rbind, lapply(seq_len(m), function(i) {
+    conc <- f[i] * dose * 1000 / v[i] * ka[i] / (ka[i] - ke[i]) * (exp(-ke[i] * hours) - exp(-ka[i] * hours))
+    conc <- conc * exp(rnorm(length(hours), 0, 0.06))
+    conc[hours == 0] <- 0
+    actual <- ifelse(hours == 0, 0, round(hours + stats::runif(length(hours), -2, 2) / 60 * (hours > 0.5), 3))
+    data.frame(USUBJID = treated$USUBJID[i], TRTSEQP = treated$TRTSEQP[i], APERIOD = treated$APERIOD[i],
+               TRTA = treated$TRTA[i], ATPTN = hours, ARRLT = actual,
+               AVAL = ifelse(conc < lloq, 0, signif(conc, 4)), BLQFL = ifelse(conc < lloq, "Y", "N"))
+  }))
+  rownames(adpc) <- NULL
+  adpp <- nca(adpc, by = c("USUBJID", "TRTSEQP", "APERIOD", "TRTA"))
   list(adpc = adpc, adpp = adpp)
 }
 

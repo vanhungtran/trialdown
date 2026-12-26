@@ -93,7 +93,7 @@ current_study <- function() {
 #' study <- read_study(example_study("crossover"))
 #' study$title
 example_study <- function(design = c("parallel", "crossover", "dose_escalation", "single_arm", "adaptive",
-                                     "dose_selection", "factorial")) {
+                                     "dose_selection", "factorial", "bioequivalence")) {
   design <- match.arg(design)
   pkg_file("examples", design, "study.yml")
 }
@@ -156,6 +156,7 @@ is_single <- function(study) identical(study$design, "single_arm")
 endpoint_types <- list(parallel = c("continuous", "binary", "time_to_event"), crossover = "continuous",
                        single_arm = c("tumour_response", "binary"))
 primary_type <- function(study) {
+  if (is_bioequivalence(study)) return("none")
   known <- endpoint_types[[study$design %||% "parallel"]]
   type <- tolower(study$primary_endpoint %||% "")
   if (type %in% known) return(type)

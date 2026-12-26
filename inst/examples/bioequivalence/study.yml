@@ -1,0 +1,249 @@
+# An invented trial. The products, the sponsor, the people and all numbers do not
+# exist; the file shows what a complete study.yml of a bioequivalence study looks like.
+
+id: "DEMO-09"
+title: "A randomised, open-label, two-period, two-sequence cross-over study of the bioequivalence of single doses of two tablets of 20 mg of substance W in healthy adults under fasting conditions"
+short_title: "Bioequivalence of two tablets of substance W 20 mg"
+phase: "1"
+design: crossover             # a bioequivalence study is a cross-over with the section bioequivalence: below
+design_text: "Randomised, open-label, single-dose, two-period, two-sequence cross-over study"
+sequences: ["Test then Reference", "Reference then Test"]
+washout: "7 days"
+product_type: drug
+style: navy
+indication: "Healthy adults (substance W is used for hypertension)"
+centres: "1 clinical pharmacology unit"
+planned_period: "April 2027 to June 2027"
+duration: "up to 6 weeks (screening up to 4 weeks, two periods of 3 days with a washout of 7 days between the doses, follow-up visit 5 to 7 days after the last dose)"
+confidentiality: "This document is confidential and belongs to Example Pharma. The study is an invented example: the sponsor, the products, the people and the data do not exist."
+
+registry:
+  EU CT number: "2099-000009-00-00 (invented)"
+  ClinicalTrials.gov: "NCT00000009 (invented)"
+
+sponsor:
+  name: "Example Pharma"
+  address: "1 Example Street, 1000 Exampletown"
+
+contacts:
+  - role: Sponsor representative
+    name: "Dr A. Example"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 01"
+    email: "a.example@example.org"
+  - role: Principal investigator
+    name: "Dr B. Sample"
+    organisation: "Example Clinical Pharmacology Unit"
+    phone: "+00 000 000 02"
+    email: "b.sample@example.org"
+  - role: Drug safety
+    name: "G. Pattern"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 04"
+    email: "safety@example.org"
+  - role: Trial statistician
+    name: "C. Demo"
+    organisation: "Example Statistics"
+    email: "c.demo@example.org"
+  - role: Pharmacokineticist
+    name: "K. Curve"
+    organisation: "Example Statistics"
+    email: "k.curve@example.org"
+  - role: Data management
+    name: "D. Test"
+    organisation: "Example Data"
+    email: "d.test@example.org"
+  - role: Bioanalytical laboratory
+    name: "H. Specimen"
+    organisation: "Example Bioanalytics"
+    email: "h.specimen@example.org"
+
+arms:
+  - id: T
+    label: "Test"
+    product: "Substance W 20 mg film-coated tablet of Example Pharma"
+    dose: "Single dose of 1 tablet with 240 mL of water after a fast of at least 10 hours"
+    route: "Oral"
+  - id: R
+    label: "Reference"
+    product: "Substance W 20 mg film-coated tablet of Example Originator, the reference medicinal product"
+    dose: "Single dose of 1 tablet with 240 mL of water after a fast of at least 10 hours"
+    route: "Oral"
+    control: true
+
+schema:
+  screening: "up to 4 weeks"
+  follow_up: "5 to 7 days"
+
+bioequivalence:
+  parameters: [Cmax, AUC0-t]  # primary pharmacokinetic parameters
+  supportive: [AUC0-inf]      # estimated in the same way, not part of the decision
+  limits: [80.00, 125.00]     # acceptance limits of the ratio, percent
+  level: 90                   # confidence level, percent
+
+objectives:
+  - type: primary
+    objective: "To show that a single dose of the test tablet is bioequivalent to a single dose of the reference tablet under fasting conditions"
+    endpoint: "Cmax and AUC0-t of substance W in plasma"
+    estimand:
+      population: "Healthy adults as defined by the eligibility criteria"
+      treatment: "A single dose of 20 mg of substance W as the test tablet compared with the reference tablet, taken with water after a fast of at least 10 hours"
+      variable: "Cmax and AUC0-t of substance W in plasma, each on the log scale"
+      summary: "Ratio of the geometric means, test to reference, with its 90% confidence interval"
+      intercurrent_events:
+        - event: "Vomiting within 3 hours after the dose, twice the median Tmax of the reference product"
+          strategy: hypothetical
+          detail: "The period is left out, and the analysis estimates the ratio had the whole dose been absorbed"
+        - event: "Second dose not taken"
+          strategy: hypothetical
+          detail: "The participant has values for one formulation only and does not contribute to the comparison"
+  - type: secondary
+    objective: "To compare the extent of exposure to infinity and the rate of absorption"
+    endpoint: "AUC0-inf, Tmax and t1/2 of substance W in plasma"
+  - type: safety
+    objective: "To describe the safety and tolerability of single doses of both tablets"
+    endpoint: "Adverse events, vital signs and ECG up to the follow-up visit, laboratory values at the follow-up visit"
+
+inclusion:
+  - "Age 18 to 55 years"
+  - "Body mass index of 18.5 to 30.0 kg/m² and body weight of at least 50 kg"
+  - "Healthy according to medical history, physical examination, vital signs, 12-lead ECG and laboratory values at screening"
+  - "Systolic blood pressure of 100 to 139 mmHg and diastolic blood pressure of 60 to 89 mmHg at screening"
+  - "Non-smoker for at least 6 months before screening"
+  - "For women who can become pregnant: negative pregnancy test and effective contraception from screening to the follow-up visit"
+  - "Written informed consent given before any study procedure"
+exclusion:
+  - "A disease of the heart, liver, kidneys, gut or nervous system, or any other disease, now or in the past, that could change the absorption, distribution, metabolism or excretion of substance W"
+  - "Symptomatic low blood pressure or fainting in the past"
+  - "Known hypersensitivity to substance W or to a component of the tablets"
+  - "Any medication within 14 days before the first dose, except contraceptives and paracetamol up to 2 g a day"
+  - "Medicines or food that strongly inhibit or induce the enzyme CYP3A4, including grapefruit, within 14 days before the first dose"
+  - "More than 21 units of alcohol a week, or a positive test for alcohol or drugs of abuse"
+  - "Donation or loss of more than 450 mL of blood within 3 months before screening"
+  - "Positive test for hepatitis B surface antigen, hepatitis C antibodies or HIV antibodies"
+  - "Pregnancy or breast-feeding"
+  - "Participation in another study with an investigational product within 3 months before the first dose"
+
+sample_size:
+  type: bioequivalence
+  cv: 0.22                    # intra-subject coefficient of variation, the larger of Cmax and AUC0-t
+  ratio: 0.95                 # assumed ratio test/reference
+  alpha: 0.05                 # level of each one-sided test: 90% confidence interval
+  power: 0.90
+  dropout: 0.10
+  planned: 34
+  rationale: "In the pilot study 001 (12 healthy adults, the same two tablets under fasting conditions) the intra-subject coefficient of variation was 22% for Cmax and 14% for AUC0-t, and the ratio of the geometric means was 1.02 for Cmax and 0.99 for AUC0-t. A ratio of 0.95 allows for a difference between batches."
+
+analysis_sets:
+  - name: Screened set
+    definition: "All participants who gave informed consent."
+    use: "Disposition"
+  - name: Randomised set
+    definition: "All randomised participants, by the randomised sequence."
+    use: "Disposition, demographic data"
+  - name: Pharmacokinetic set (PKS)
+    definition: "All participants who took both formulations and have Cmax and AUC0-t for both of them, without the periods that the rules of the plan leave out."
+    use: "Bioequivalence analysis"
+  - name: Safety set
+    definition: "All participants who took at least one dose; events are assigned to the formulation taken last before their onset."
+    use: "Safety analyses"
+
+statistics: "Cmax and AUC0-t of substance W are log-transformed and analysed by an analysis of variance with sequence, participant within sequence, period and formulation as fixed effects. The two tablets are bioequivalent if the 90% confidence interval of the ratio of the geometric means, test to reference, lies inside 80.00% to 125.00% for both parameters."
+
+# Facts that more than one document uses. The documents read them as study$facts$...
+facts:
+  substance: "substance W"
+  dose: 20                    # mg, one tablet in each period
+  half_life: 6                # hours, terminal half-life of substance W
+  median_tmax: 1.5            # hours, median Tmax of the reference tablet in study 001
+  vomit_hours: 3              # twice the median Tmax: vomiting before this leaves the period out
+  fast_hours: 10              # fast before the dose
+  water_ml: 240
+  lloq: 0.20                  # ng/mL, lower limit of quantification of substance W in plasma
+  sample_ml: 4                # mL of blood for each pharmacokinetic sample
+  times: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 6, 8, 12, 16, 24, 36, 48]   # hours after the dose
+  predose_limit: 5            # percent of Cmax: a higher concentration before the dose leaves the period out
+  seed: 20270615              # seed of the randomisation of the example data
+
+milestones:
+  approval: 2027-03-01         # decision of the Member State
+  last_sample: 2027-06-04      # last pharmacokinetic sample of the study
+  bioanalysis_end: 2027-07-02
+  database_lock: 2027-07-23
+
+schedule_notes:
+  - "Participants stay in the unit from the evening before each dose to 24 hours after it and come back for the samples at 36 and 48 hours."
+  - "The second dose is given 7 days after the first one, at the same time of day."
+  - "The follow-up visit takes place 5 to 7 days after the last dose, also in participants who did not take the second one."
+  - "Adverse events are recorded from the signature of the consent form."
+
+documents:
+  protocol:
+    version: "1.0"
+    date: 2026-12-14
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2026-11-02
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2026-12-14
+        author: "C. Demo"
+        changes: "Comments of the investigator and of the bioanalytical laboratory included; first version for submission"
+    signatures:
+      - role: Sponsor representative
+        name: "Dr A. Example"
+      - role: Principal investigator
+        name: "Dr B. Sample"
+      - role: Trial statistician
+        name: "C. Demo"
+  sap:
+    version: "1.0"
+    date: 2027-04-09
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2027-03-12
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2027-04-09
+        author: "C. Demo"
+        changes: "Rules for the exclusion of periods and the table shells added; version for signature before the first dose"
+    signatures:
+      - role: Trial statistician (author)
+        name: "C. Demo"
+      - role: Pharmacokineticist
+        name: "K. Curve"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+  report:
+    title: Clinical Study Report
+    version: "1.0"
+    date: 2027-09-17
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2027-08-13
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2027-09-17
+        author: "C. Demo"
+        changes: "Comments of the investigator and of the sponsor included; version for signature"
+    signatures:
+      - role: Trial statistician
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Dr B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+
+abbreviations:
+  AUC0-inf: Area under the concentration-time curve from 0 to infinity
+  AUC0-t: Area under the concentration-time curve from 0 to the last measurable concentration
+  Cmax: Maximum observed concentration
+  LLOQ: Lower limit of quantification
+  Tmax: Time of the maximum observed concentration
+  WHODrug: WHO Drug Dictionary (WHODrug Global)

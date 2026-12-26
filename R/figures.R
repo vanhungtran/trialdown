@@ -607,7 +607,8 @@ fig_individual <- function(data = NULL, value = "AVAL", time = "ATPTN", arm = "T
 #'   reference line at 1 instead of 0.
 #' @param margin Position of a second reference line, for example a margin of
 #'   non-inferiority. A shell has an invented scale, so it shows on which side the margin
-#'   lies. With `NA`, for a margin that is still open, only a shell has the line.
+#'   lies. With `NA`, for a margin that is still open, only a shell has the line. Two
+#'   values give two lines, for example the limits of equivalence `c(0.8, 1.25)`.
 #' @param xlab Axis title.
 #' @param favours Two texts for the left and the right of the reference line, printed
 #'   under the axis, for example `c("Favours Product X", "Favours vehicle")`. The figure
@@ -619,6 +620,8 @@ fig_individual <- function(data = NULL, value = "AVAL", time = "ATPTN", arm = "T
 #' @param increase Should the shell show differences above the reference line?
 #' @param heads Heads of the column with the labels and of the column with the numbers,
 #'   or `NULL`.
+#' @param percent With `ratio = TRUE`: print the ratios in percent, beside the plot,
+#'   on the axis and in the note on the dashed lines, as in a study of bioequivalence.
 #' @inheritParams cover_page
 #' @return A ggplot. [fig_height()] gives the height that suits it.
 #' @export
@@ -633,8 +636,11 @@ fig_forest <- function(data = NULL, label = "label", estimate = "estimate",
                        digits = 2,
                        shell_labels = c("Primary analysis", "Sensitivity analysis", "Per-protocol set",
                                         "Subgroup 1", "Subgroup 2"),
-                       increase = FALSE, heads = c("Analysis", "Estimate (95% CI)"), study = current_study()) {
+                       increase = FALSE, heads = c("Analysis", "Estimate (95% CI)"), percent = FALSE,
+                       study = current_study()) {
   shell <- is.null(data)
+  if (percent && !ratio) stop2("percent is for ratios: give ratio = TRUE as well.")
+  scale <- if (percent) 100 else 1
   if (shell) {
     panel <- if (is.list(shell_labels)) rep(names(shell_labels), lengths(shell_labels))
     shell_labels <- unlist(shell_labels, use.names = FALSE)
@@ -644,7 +650,7 @@ fig_forest <- function(data = NULL, label = "label", estimate = "estimate",
                     half = rep_len(c(0.5, 0.52, 0.58, 0.8, 0.85), k))
     # Non-inferiority: no difference, and intervals that exclude the margin
     if (!is.null(margin)) {
-      side <- if (is.na(margin)) (if (ratio) 1 else -1) else sign(margin - if (ratio) 1 else 0)
+      side <- if (length(margin) == 2) c(-1, 1) else if (is.na(margin)) (if (ratio) 1 else -1) else sign(margin - if (ratio) 1 else 0)
       d$estimate <- rep_len(c(0, -0.08, 0.06, 0.12, -0.15), k)
     }
     d$lower <- d$estimate - d$half
@@ -664,7 +670,7 @@ fig_forest <- function(data = NULL, label = "label", estimate = "estimate",
       stop2("More than one estimate for ", paste(twice, collapse = ", "),
             ". Name the column that tells them apart as group, for example \"arm\".")
     }
-    f <- function(v) fmt_num(v, digits)
+    f <- function(v) fmt_num(scale * v, digits)
     d$text <- minus(paste0(f(d$estimate), " (", f(d$lower), " to ", f(d$upper), ")"))
   }
   if (!is.null(favours) && length(favours) != 2) stop2("favours needs two texts, for the left and for the right.")
@@ -673,8 +679,11 @@ fig_forest <- function(data = NULL, label = "label", estimate = "estimate",
   groups <- if (is.null(group)) "" else unique(as.character(d$group))
   panels <- length(groups)
   ref <- if (ratio) 1 else 0
-  note <- if (!is.null(margin) && (shell || !is.na(margin))) {
-    paste0("Dashed line: ", if (is.na(margin)) "margin of non-inferiority" else minus(format(margin)), ".")
+  lines_at <- function(m) if (percent) fmt_num(100 * m, digits) else minus(format(m))
+  note <- if (!is.null(margin) && length(margin) == 2 && (shell || !anyNA(margin))) {
+    paste0("Dashed lines: ", if (anyNA(margin)) "limits of equivalence" else paste(lines_at(margin), collapse = " and "), ".")
+  } else if (!is.null(margin) && (shell || !is.na(margin))) {
+    paste0("Dashed line: ", if (is.na(margin)) "margin of non-inferiority" else lines_at(margin), ".")
   }
   if (shell && !is.null(margin)) margin <- if (ratio) exp(1.3 * side) else 1.3 * side
   if (is.null(note)) margin <- NULL
@@ -701,7 +710,8 @@ fig_forest <- function(data = NULL, label = "label", estimate = "estimate",
     place_text(d, ggplot2::aes(x = I(1), y = .data$row, label = .data$text), dx = 4, vjust = 0.5, size = size / ggplot2::.pt) +
     place_text(d, ggplot2::aes(x = I(0), y = .data$row, label = named(.data$label)), dx = -left, vjust = 0.5, size = size / ggplot2::.pt) +
     ggplot2::scale_y_discrete(labels = function(x) rep("\u00a0", length(x))) +
-    (if (ratio) ggplot2::scale_x_log10(breaks = ratio_ticks, labels = axis_numbers(shell, ref, log = TRUE)) else
+    (if (ratio) ggplot2::scale_x_log10(breaks = ratio_ticks,
+                                       labels = function(b) axis_numbers(shell, scale * ref, log = TRUE)(scale * b)) else
       ggplot2::scale_x_continuous(labels = axis_numbers(shell, ref))) +
     ggplot2::coord_cartesian(xlim = span, clip = "off") +
     ggplot2::labs(x = xlab, y = NULL, subtitle = if (!is.null(heads)) "") +

@@ -89,6 +89,16 @@ true rate is \code{p1}.
 }
 }
 
+\section{Bioequivalence}{
+
+\code{type: bioequivalence} is for a 2 x 2 cross-over of a test and a reference product
+with a \verb{bioequivalence:} section in \code{study.yml}. The number is the smallest even
+number, at least 12, for which the two one-sided tests at \code{alpha} (usually 0.05,
+a 90\% confidence interval) reach the \code{power}, given the intra-subject coefficient of
+variation \code{cv} and the assumed ratio test/reference \code{ratio} (usually 0.95). The
+power is exact (\code{\link[=be_power]{be_power()}}); the limits are those of \verb{bioequivalence:}.
+}
+
 \section{Interim analyses}{
 
 A trial with an \verb{interim:} section (\code{\link[=interim_design]{interim_design()}}) needs more participants than one

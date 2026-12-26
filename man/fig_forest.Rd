@@ -20,6 +20,7 @@ fig_forest(
     "Subgroup 1", "Subgroup 2"),
   increase = FALSE,
   heads = c("Analysis", "Estimate (95\% CI)"),
+  percent = FALSE,
   study = current_study()
 )
 }
@@ -38,7 +39,8 @@ reference line at 1 instead of 0.}
 
 \item{margin}{Position of a second reference line, for example a margin of
 non-inferiority. A shell has an invented scale, so it shows on which side the margin
-lies. With \code{NA}, for a margin that is still open, only a shell has the line.}
+lies. With \code{NA}, for a margin that is still open, only a shell has the line. Two
+values give two lines, for example the limits of equivalence \code{c(0.8, 1.25)}.}
 
 \item{xlab}{Axis title.}
 
@@ -56,6 +58,9 @@ per dose.}
 
 \item{heads}{Heads of the column with the labels and of the column with the numbers,
 or \code{NULL}.}
+
+\item{percent}{With \code{ratio = TRUE}: print the ratios in percent, beside the plot,
+on the axis and in the note on the dashed lines, as in a study of bioequivalence.}
 
 \item{study}{The study to use.}
 }
