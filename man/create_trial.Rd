@@ -7,7 +7,7 @@
 create_trial(
   path,
   design = c("parallel", "crossover", "dose_escalation", "single_arm",
-    "group_sequential", "adaptive", "dose_selection"),
+    "group_sequential", "adaptive", "dose_selection", "factorial"),
   product = c("drug", "device"),
   documents = c("protocol", "sap", "report"),
   report = if (example) "csr" else "tables",
@@ -29,9 +29,11 @@ multiple ascending doses), \code{"single_arm"} (one treatment without a control)
 \code{"group_sequential"} (two arms in parallel groups with interim analyses that can stop
 the trial), \code{"adaptive"} (two arms in parallel groups with one interim analysis
 that can also enlarge the second stage) or \code{"dose_selection"} (several doses against
-one control; the interim analysis selects one dose for the second stage). The last
+one control; the interim analysis selects one dose for the second stage). These
 three are parallel trials with an \verb{interim:} section in \code{study.yml}; see
-\code{\link[=interim_design]{interim_design()}} and \code{\link[=selection_test]{selection_test()}}.}
+\code{\link[=interim_design]{interim_design()}} and \code{\link[=selection_test]{selection_test()}}. \code{"factorial"} is a 2 x 2 factorial trial
+of two treatments, each against its own control, in four parallel arms, with a
+\verb{factors:} section in \code{study.yml}; see \code{\link[=factorial_effects]{factorial_effects()}}.}
 
 \item{product}{\code{"drug"} or \code{"device"}. A device changes the safety
 definitions, the identifiers and the title of the protocol.}

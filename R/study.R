@@ -93,7 +93,7 @@ current_study <- function() {
 #' study <- read_study(example_study("crossover"))
 #' study$title
 example_study <- function(design = c("parallel", "crossover", "dose_escalation", "single_arm", "adaptive",
-                                     "dose_selection")) {
+                                     "dose_selection", "factorial")) {
   design <- match.arg(design)
   pkg_file("examples", design, "study.yml")
 }
@@ -102,6 +102,7 @@ example_study <- function(design = c("parallel", "crossover", "dose_escalation",
 print.trial_study <- function(x, ...) {
   writeLines(strwrap(paste0("<trial> ", x$id %||% "[no id]", ": ", x$title %||% "[no title]"), exdent = 2))
   cat("  design:    ", x$design %||% "?", if (interim_type(x) != "none") paste0(", ", sub("_", " ", interim_type(x))),
+      if (is_factorial(x)) ", 2 x 2 factorial",
       " (", x$product_type %||% "drug", ")\n", sep = "")
   cat(if (is_single(x)) "  cohorts:   " else "  arms:      ", paste(arm_labels(x), collapse = ", "), "\n", sep = "")
   for (doc in names(x$documents)) {
@@ -262,6 +263,14 @@ check_study <- function(study = current_study()) {
       }
     }
   }
+  if (is_factorial(study)) {
+    for (p in factorial_problems(study)) add("error", "factors", p)
+    if (!identical(study$design %||% "parallel", "parallel") || is_noninferiority(study) || is_cluster(study) ||
+        !is.null(study$interim) || !identical(primary_type(study), "continuous")) {
+      add("error", "factors", "a factorial trial is written for parallel groups, a test of superiority and a continuous ",
+          "endpoint, without an interim analysis")
+    }
+  }
   files <- documents_beside(study)
   fields <- fields_of(files)
   for (f in c("design_text", "centres", "duration")) {
@@ -283,8 +292,10 @@ check_study <- function(study = current_study()) {
       if (length(study$arms) > 1) {
         add("note", "arms", length(study$arms), " cohorts: state how multiplicity is handled")
       }
-    } else if (length(study$arms) > 2 && !identical(study$design, "dose_escalation") && interim_type(study) != "dose_selection") {
-      # The closed test of a design that selects a dose handles the multiplicity
+    } else if (length(study$arms) > 2 && !identical(study$design, "dose_escalation") && interim_type(study) != "dose_selection" &&
+               !is_factorial(study)) {
+      # The closed test of a design that selects a dose handles the multiplicity, and a
+      # factorial trial compares each treatment with its control at the margins
       add("note", "arms", length(study$arms) - 1,
           " comparisons with the control: state how multiplicity is handled")
     }
@@ -293,7 +304,8 @@ check_study <- function(study = current_study()) {
   # Objectives and estimands
   primary <- objectives_of(study, "primary")
   if (!length(primary)) add("error", "objectives", "no primary objective")
-  if (length(primary) > 1) {
+  # A factorial trial has one primary objective for each of its two treatments
+  if (length(primary) > 1 && !(is_factorial(study) && length(primary) == 2)) {
     add("note", "objectives", length(primary),
         " primary objectives: state how multiplicity is handled")
   }

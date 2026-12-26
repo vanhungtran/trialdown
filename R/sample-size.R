@@ -135,6 +135,10 @@ sample_size <- function(study = current_study()) {
   if (identical(interim$type, "dose_selection")) {
     return(selection_sample_size(study, s, num, empty, interim, type, k, inferiority, cluster, crossover))
   }
+  if (is_factorial(study)) {
+    if (!is.null(interim)) stop2("an interim analysis of a factorial trial is not covered; use type: none")
+    return(factorial_sample_size(study, s, num, empty, type, k, inferiority, cluster, crossover))
+  }
   a <- list(alpha = num("alpha", if (inferiority) 0.025 else 0.05), power = num("power"),
             sides = num("sides", if (inferiority) 1 else 2), dropout = num("dropout", 0),
             delta = num("delta", if (inferiority) 0 else NA), sd = num("sd"), p_control = num("p_control"), p_test = num("p_test"),
@@ -355,6 +359,10 @@ sample_size_text <- function(study = current_study(), document = NULL) {
   if (identical(n$interim$type, "dose_selection")) {
     more <- !is.na(n$planned) && !is.na(n$randomised) && n$planned > n$randomised
     return(paste(c(selection_text(study, n, show, past), if (more) plan, rationale), collapse = " "))
+  }
+  if (isTRUE(n$factorial)) {
+    more <- !is.na(n$planned) && !is.na(n$randomised) && n$planned > n$randomised
+    return(paste(c(factorial_text(study, n, show, past), if (more) plan, rationale), collapse = " "))
   }
 
   known <- !is.na(n$evaluable)

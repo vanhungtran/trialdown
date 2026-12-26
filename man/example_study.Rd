@@ -6,7 +6,7 @@
 \usage{
 example_study(
   design = c("parallel", "crossover", "dose_escalation", "single_arm", "adaptive",
-    "dose_selection")
+    "dose_selection", "factorial")
 )
 }
 \arguments{

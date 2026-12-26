@@ -9,18 +9,20 @@
 
 template_options <- function(design = "parallel", product = "drug", pk = FALSE,
                              multicentre = !cluster, report = "tables", endpoint = NULL,
-                             comparison = "superiority", cluster = FALSE, interim = "none") {
+                             comparison = "superiority", cluster = FALSE, interim = "none", factorial = FALSE) {
   endpoint <- endpoint %||% usual_endpoint(design, product)
-  check_options(design, product, multicentre, endpoint, comparison, cluster, interim)
+  check_options(design, product, multicentre, endpoint, comparison, cluster, interim, factorial)
   tumour <- endpoint == "tumour_response"
   list(design = design, product = product, pk = pk, multicentre = multicentre, report = report, endpoint = endpoint,
        comparison = comparison, noninferiority = comparison == "noninferiority", cluster = cluster,
        comparative = design %in% c("parallel", "crossover"), tumour = tumour, goal = design == "single_arm" && !tumour,
-       interim = interim, bounds = interim %in% c("group_sequential", "adaptive"), selection = interim == "dose_selection")
+       interim = interim, bounds = interim %in% c("group_sequential", "adaptive"), selection = interim == "dose_selection",
+       factorial = factorial)
 }
 
 # A group sequential, adaptive or dose-selection trial is a parallel trial with an interim analysis:
-# study.yml has design: parallel and a section interim:
+# study.yml has design: parallel and a section interim:. A factorial trial is a parallel trial
+# with a section factors: (see factorial.R)
 interim_designs <- c("group_sequential", "adaptive", "dose_selection")
 interim_type <- function(study) {
   type <- tolower(study$interim$type %||% "none")
@@ -30,12 +32,14 @@ interim_type <- function(study) {
 # The name of a design as the user gives it: a parallel trial with an interim analysis
 # is "group_sequential", "adaptive" or "dose_selection"
 design_name <- function(study) {
+  if (is_factorial(study)) return("factorial")
   type <- interim_type(study)
   if (type == "none") study$design %||% "parallel" else type
 }
 
 # The folder of the finished example of a design
 example_name <- function(options) {
+  if (isTRUE(options$factorial)) return("factorial")
   if (is.null(options$interim) || identical(options$interim, "none")) options$design else options$interim
 }
 
@@ -44,7 +48,12 @@ usual_endpoint <- function(design, product = "drug") {
 }
 
 # The kinds of trial for which the templates have text
-check_options <- function(design, product, multicentre, endpoint, comparison, cluster, interim = "none") {
+check_options <- function(design, product, multicentre, endpoint, comparison, cluster, interim = "none", factorial = FALSE) {
+  if (factorial && (design != "parallel" || endpoint != "continuous" || comparison != "superiority" || cluster ||
+                    interim != "none" || product != "drug")) {
+    stop2("The text on factorial trials is written for a drug in parallel groups, a test of superiority and ",
+          "endpoint = \"continuous\", without an interim analysis.")
+  }
   known <- endpoint_types[[design]] %||% "none"
   if (!endpoint %in% known) {
     stop2("The templates for design = \"", design, "\" ", if (identical(known, "none")) "have no primary endpoint of efficacy, so leave endpoint out." else
@@ -133,9 +142,11 @@ resolve_template <- function(lines, options = template_options()) {
 #'   `"group_sequential"` (two arms in parallel groups with interim analyses that can stop
 #'   the trial), `"adaptive"` (two arms in parallel groups with one interim analysis
 #'   that can also enlarge the second stage) or `"dose_selection"` (several doses against
-#'   one control; the interim analysis selects one dose for the second stage). The last
+#'   one control; the interim analysis selects one dose for the second stage). These
 #'   three are parallel trials with an `interim:` section in `study.yml`; see
-#'   [interim_design()] and [selection_test()].
+#'   [interim_design()] and [selection_test()]. `"factorial"` is a 2 x 2 factorial trial
+#'   of two treatments, each against its own control, in four parallel arms, with a
+#'   `factors:` section in `study.yml`; see [factorial_effects()].
 #' @param product `"drug"` or `"device"`. A device changes the safety
 #'   definitions, the identifiers and the title of the protocol.
 #' @param documents Which documents to create.
@@ -178,7 +189,7 @@ resolve_template <- function(lines, options = template_options()) {
 #' setwd(old)
 create_trial <- function(path,
                          design = c("parallel", "crossover", "dose_escalation", "single_arm",
-                                    "group_sequential", "adaptive", "dose_selection"),
+                                    "group_sequential", "adaptive", "dose_selection", "factorial"),
                          product = c("drug", "device"),
                          documents = c("protocol", "sap", "report"),
                          report = if (example) "csr" else "tables",
@@ -191,14 +202,15 @@ create_trial <- function(path,
                          cluster = FALSE) {
   design <- match.arg(design)
   interim <- if (design %in% interim_designs) design else "none"
-  if (interim != "none") design <- "parallel"
+  factorial <- design == "factorial"
+  if (interim != "none" || factorial) design <- "parallel"
   product <- match.arg(product)
   report <- match.arg(report, c("tables", "csr"))
   style <- match.arg(style)
   documents <- match.arg(documents, several.ok = TRUE)
   comparison <- match.arg(comparison)
   if (!is.null(endpoint)) endpoint <- match.arg(endpoint, unique(unlist(endpoint_types)))
-  opts <- template_options(design, product, pk, multicentre, report, endpoint, comparison, cluster, interim)
+  opts <- template_options(design, product, pk, multicentre, report, endpoint, comparison, cluster, interim, factorial)
   if (example) check_example(opts)
 
   new <- trial_files(documents, opts, example)
@@ -269,7 +281,7 @@ check_example <- function(options) {
     stop2("There is no finished example of design = \"", example_name(options), "\" yet; use example = FALSE for the template.")
   }
   own <- template_options(design, pk = design == "dose_escalation", multicentre = design %in% c("parallel", "single_arm"),
-                          interim = options$interim %||% "none")
+                          interim = options$interim %||% "none", factorial = isTRUE(options$factorial))
   for (k in c("pk", "endpoint", "comparison", "cluster", "multicentre")) {
     if (!identical(options[[k]], own[[k]])) {
       stop2("The finished example of this design has ", k, " = ", own[[k]], "; use example = FALSE for a template with ",
@@ -403,7 +415,8 @@ use_document <- function(document, path, design = NULL, example = FALSE, report 
     pk = pk %||% (own == "dose_escalation"),
     multicentre = multicentre %||% (own %in% c("parallel", "single_arm") && !has$cluster),
     report = report %||% "tables",
-    endpoint = has$endpoint, comparison = has$comparison, cluster = has$cluster, interim = interim_type(study)
+    endpoint = has$endpoint, comparison = has$comparison, cluster = has$cluster, interim = interim_type(study),
+    factorial = is_factorial(study)
   )
   if (example) {
     check_example(options)

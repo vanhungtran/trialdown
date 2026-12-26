@@ -1,0 +1,312 @@
+# An invented trial. The products, the sponsor, the people and all numbers do not
+# exist; the file shows what a complete study.yml looks like.
+
+id: "DEMO-08"
+title: "A randomised, double-blind, double-dummy, 2 x 2 factorial trial of Product Z cream and Product V tablets in adults with moderate atopic dermatitis"
+short_title: "Product Z cream and Product V tablets in atopic dermatitis, 2 x 2 factorial, phase 2"
+phase: "2"
+# parallel, crossover, dose_escalation or single_arm; a factorial trial is a parallel one
+# with the section factors: below
+design: parallel
+design_text: "Randomised, double-blind, double-dummy, multicentre trial in four parallel groups with a 2 x 2 factorial design"
+primary_endpoint: continuous  # continuous, binary or time_to_event
+comparison: superiority       # superiority or noninferiority
+product_type: drug            # drug or device
+style: navy
+indication: "Moderate atopic dermatitis"
+centres: "8 centres in 2 countries"
+planned_period: "April 2027 to November 2028"
+duration: "up to 18 weeks (screening up to 2 weeks, treatment 12 weeks, follow-up 4 weeks)"
+confidentiality: "This document is confidential and belongs to Example Pharma. The trial is an invented example: the sponsor, the products, the people and the data do not exist."
+
+registry:
+  EU CT number: "2099-000008-00-00 (invented)"
+  ClinicalTrials.gov: "NCT00000008 (invented)"
+
+sponsor:
+  name: "Example Pharma"
+  address: "1 Example Street, 1000 Exampletown"
+
+contacts:
+  - role: Sponsor representative
+    name: "Dr A. Example"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 01"
+    email: "a.example@example.org"
+  - role: Principal investigator
+    name: "Prof. B. Sample"
+    organisation: "Example University Hospital"
+    phone: "+00 000 000 02"
+    email: "b.sample@example.org"
+  - role: Medical monitor
+    name: "Dr F. Model"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 03"
+    email: "f.model@example.org"
+  - role: Drug safety
+    name: "G. Pattern"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 04"
+    email: "safety@example.org"
+  - role: Trial statistician
+    name: "C. Demo"
+    organisation: "Example Statistics"
+    email: "c.demo@example.org"
+  - role: Data management
+    name: "D. Test"
+    organisation: "Example Data"
+    email: "d.test@example.org"
+  - role: Monitoring
+    name: "E. Trial"
+    organisation: "Example Monitoring"
+    email: "e.trial@example.org"
+  - role: Central laboratory
+    name: "H. Specimen"
+    organisation: "Example Laboratory"
+    email: "h.specimen@example.org"
+
+# The two treatments of the factorial design, each against its own control. id is the
+# name of the column that factorial_data() adds to the data; each arm lists under
+# receives: the treatments it is given.
+factors:
+  - id: CREAM
+    label: "Product Z cream"
+    control: "Vehicle cream"
+  - id: TABLET
+    label: "Product V tablets"
+    control: "Placebo tablets"
+
+arms:
+  - id: A
+    label: "Vehicle + placebo"
+    product: "Vehicle cream and placebo tablets"
+    dose: "Cream twice daily on all lesions and one tablet daily, for 12 weeks"
+    route: "Topical and oral"
+    receives: []
+    control: true
+  - id: B
+    label: "Product Z + placebo"
+    product: "Product Z 1% cream and placebo tablets"
+    dose: "Cream twice daily on all lesions and one tablet daily, for 12 weeks"
+    route: "Topical and oral"
+    receives: [CREAM]
+  - id: C
+    label: "Vehicle + Product V"
+    product: "Vehicle cream and Product V 10 mg tablets"
+    dose: "Cream twice daily on all lesions and one tablet daily, for 12 weeks"
+    route: "Topical and oral"
+    receives: [TABLET]
+  - id: D
+    label: "Product Z + Product V"
+    product: "Product Z 1% cream and Product V 10 mg tablets"
+    dose: "Cream twice daily on all lesions and one tablet daily, for 12 weeks"
+    route: "Topical and oral"
+    receives: [CREAM, TABLET]
+
+schema:
+  screening: "up to 2 weeks"
+  treatment: "12 weeks"
+  follow_up: "4 weeks"
+
+objectives:
+  - type: primary
+    objective: "To compare the effect of Product Z cream with that of vehicle cream on the severity of atopic dermatitis after 12 weeks"
+    endpoint: "Change from baseline to week 12 in the Eczema Area and Severity Index (EASI)"
+    estimand:
+      population: "Adults with moderate atopic dermatitis as defined by the eligibility criteria"
+      treatment: "Product Z cream compared with vehicle cream, twice daily with the same emollient, in participants of whom half take Product V tablets and half placebo tablets, as allocated"
+      variable: "Change from baseline to week 12 in the EASI"
+      summary: "Difference between Product Z cream and vehicle cream in mean change, averaged over the two kinds of tablets"
+      intercurrent_events:
+        - event: "Discontinuation of a study treatment for any reason"
+          strategy: treatment policy
+          detail: "EASI values after the event are collected and used"
+        - event: "Use of rescue medication (topical corticosteroid) or of another treatment for atopic dermatitis that the protocol does not allow"
+          strategy: hypothetical
+          detail: "Values after the event are set to missing, and the analysis estimates the outcome had no such treatment been available"
+  - type: primary
+    objective: "To compare the effect of Product V tablets with that of placebo tablets on the severity of atopic dermatitis after 12 weeks"
+    endpoint: "Change from baseline to week 12 in the EASI"
+    estimand:
+      population: "Adults with moderate atopic dermatitis as defined by the eligibility criteria"
+      treatment: "Product V tablets compared with placebo tablets, once daily, in participants of whom half apply Product Z cream and half vehicle cream, as allocated"
+      variable: "Change from baseline to week 12 in the EASI"
+      summary: "Difference between Product V tablets and placebo tablets in mean change, averaged over the two kinds of cream"
+      intercurrent_events:
+        - event: "Discontinuation of a study treatment for any reason"
+          strategy: treatment policy
+          detail: "EASI values after the event are collected and used"
+        - event: "Use of rescue medication (topical corticosteroid) or of another treatment for atopic dermatitis that the protocol does not allow"
+          strategy: hypothetical
+          detail: "Values after the event are set to missing, and the analysis estimates the outcome had no such treatment been available"
+  - type: secondary
+    objective: "To estimate whether the effect of Product Z cream depends on Product V tablets (interaction of the treatments)"
+    endpoint: "Change from baseline to week 12 in the EASI"
+    estimand:
+      population: "Adults with moderate atopic dermatitis as defined by the eligibility criteria"
+      treatment: "The four combinations of the two creams and the two kinds of tablets"
+      variable: "Change from baseline to week 12 in the EASI"
+      summary: "Effect of Product Z cream with Product V tablets minus its effect with placebo tablets"
+      intercurrent_events:
+        - event: "Discontinuation of a study treatment for any reason"
+          strategy: treatment policy
+          detail: "EASI values after the event are collected and used"
+        - event: "Use of rescue medication (topical corticosteroid) or of another treatment for atopic dermatitis that the protocol does not allow"
+          strategy: hypothetical
+          detail: "Values after the event are set to missing, and the analysis estimates the outcome had no such treatment been available"
+  - type: secondary
+    objective: "To compare the effect of each treatment with that of its control on itch"
+    endpoint: "Change from baseline to week 12 in the weekly mean of the peak itch score (0 to 10)"
+    estimand:
+      population: "Adults with moderate atopic dermatitis as defined by the eligibility criteria"
+      treatment: "Each treatment compared with its control, averaged over the two levels of the other treatment, as allocated"
+      variable: "Change from baseline to week 12 in the weekly mean of the peak itch score"
+      summary: "Difference between each treatment and its control in mean change"
+      intercurrent_events:
+        - event: "Discontinuation of a study treatment for any reason"
+          strategy: treatment policy
+          detail: "Itch scores after the event are collected and used"
+        - event: "Use of rescue medication (topical corticosteroid) or of another treatment for atopic dermatitis that the protocol does not allow"
+          strategy: hypothetical
+          detail: "Values after the event are set to missing, and the analysis estimates the outcome had no such treatment been available"
+  - type: safety
+    objective: "To describe the safety and tolerability of Product Z cream and Product V tablets, alone and together"
+    endpoint: "Adverse events and vital signs up to week 16, application site reactions, laboratory values up to week 12"
+
+inclusion:
+  - "Age 18 to 70 years"
+  - "Atopic dermatitis by the criteria of Hanifin and Rajka for at least 1 year"
+  - "EASI above 7 and up to 21 at screening and at baseline"
+  - "Atopic dermatitis on 5% to 20% of the body surface at baseline"
+  - "Weekly mean of the peak itch score of at least 4 in the 7 days before day 1, calculated from at least 4 daily scores"
+  - "For women who can become pregnant: negative pregnancy test and effective contraception from screening to 4 weeks after the last dose"
+  - "Willing and able to apply the cream, take the tablets, keep the electronic diary and attend the visits"
+  - "Written informed consent given before any trial procedure"
+exclusion:
+  - "Systemic treatment for atopic dermatitis within 4 weeks before baseline, or treatment with a monoclonal antibody for it within 12 weeks"
+  - "Topical anti-inflammatory treatment for atopic dermatitis within 1 week before baseline"
+  - "Phototherapy within 4 weeks before baseline"
+  - "Active skin infection that needs treatment"
+  - "Another skin disease or scarring in the affected areas that would disturb the assessment"
+  - "Known hypersensitivity to a component of the cream or of the tablets"
+  - "Alanine aminotransferase or aspartate aminotransferase above 2 times the upper limit of normal at screening"
+  - "QTcF above 450 ms in men or 470 ms in women at screening"
+  - "Pregnancy or breast-feeding"
+  - "Participation in another trial with an investigational product within 4 weeks before baseline"
+  - "Any other condition that, in the judgement of the investigator, would put the participant at risk or disturb the assessments"
+
+sample_size:
+  type: continuous
+  # Advantage over its control assumed for each treatment, in the order of factors:
+  delta: [4, 3]
+  sd: 7.5
+  unit: "EASI points"
+  alpha: 0.05
+  sides: 2
+  power: 0.90
+  dropout: 0.10
+  planned: 300
+  rationale: "The standard deviation of 7.5 points and the advantage of 4 points of Product Z cream come from the phase 2 trial 202 (96 adults with atopic dermatitis, treated for 6 weeks). Product V tablets reduced itch in the phase 1b trial 104; their advantage of 3 EASI points is an assumption. The 10% are participants without a value at week 12, for any reason including rescue medication."
+
+analysis_sets:
+  - name: Screened set
+    definition: "All participants who gave informed consent."
+    use: "Disposition"
+  - name: Full analysis set (FAS)
+    definition: "All randomised participants, analysed in the arm to which they were randomised."
+    use: "Primary and secondary efficacy analyses"
+  - name: Per-protocol set (PPS)
+    definition: "Participants of the FAS without an important protocol deviation that could affect the primary endpoint."
+    use: "Supplementary analysis of the primary endpoint"
+  - name: Safety set
+    definition: "All participants who took a study treatment at least once, analysed by the treatments received."
+    use: "Safety analyses"
+
+statistics: "The change from baseline to week 12 in the EASI is compared at the margins of the 2 x 2 table: all participants on Product Z cream with all on vehicle cream, and all on Product V tablets with all on placebo tablets, in one analysis of covariance with both treatments, centre and baseline EASI. Each comparison is tested at the two-sided level of 5%. Values that are missing, or set to missing after rescue medication, are replaced by multiple imputation that uses the EASI at weeks 4 and 8. The interaction of the treatments is estimated in the model with their interaction, which also gives the effect of each treatment at each level of the other as a sensitivity analysis."
+
+# Facts that more than one document uses. The documents read them as study$facts$...
+facts:
+  rescue: "clobetasone butyrate 0.05% cream"
+  compliance: 80              # percent; a lower compliance is an important deviation
+  relevant_change: 6.6        # EASI points in one participant
+  imputations: 100            # data sets of the multiple imputation
+  seed: 20281006              # seed of the multiple imputation
+
+milestones:
+  approval: 2027-03-01         # last decision of the two Member States
+  database_lock: 2028-10-04    # the last visit of the trial was on 12 September
+  unblinding: 2028-10-06
+
+schedule_notes:
+  - "Screening takes place 8 to 14 days before day 1. Visits after day 1 have a window of plus or minus 3 days."
+  - "The diary is kept every day from 7 days before day 1 to week 12."
+  - "Adverse events are recorded from the signature of the consent form."
+
+documents:
+  protocol:
+    version: "1.0"
+    date: 2026-12-07
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2026-10-05
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2026-12-07
+        author: "C. Demo"
+        changes: "Comments of the investigators included; first version for submission"
+    signatures:
+      - role: Sponsor representative
+        name: "Dr A. Example"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Trial statistician
+        name: "C. Demo"
+  sap:
+    version: "1.0"
+    date: 2027-03-15
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2027-02-08
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2027-03-15
+        author: "C. Demo"
+        changes: "Interaction, comparisons within the levels of the other treatment and steps of the multiple imputation added; version for signature"
+    signatures:
+      - role: Trial statistician (author)
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+  report:
+    title: Clinical Study Report
+    version: "1.0"
+    date: 2028-12-14
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2028-11-02
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2028-12-14
+        author: "C. Demo"
+        changes: "Comments of the investigators and of the sponsor included; version for signature"
+    signatures:
+      - role: Trial statistician
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+
+abbreviations:
+  EASI: Eczema Area and Severity Index
+  EASI-75: Reduction of the EASI by at least 75% from baseline
+  QTcF: QT interval corrected for heart rate by Fridericia's formula
+  WHODrug: WHO Drug Dictionary (WHODrug Global)

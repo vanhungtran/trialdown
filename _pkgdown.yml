@@ -105,6 +105,13 @@ reference:
   - tlf_selection
   - selection_result
 
+- title: Factorial trials
+  desc: Two treatments, each against its own control, in a 2 x 2 design. The factors of the model, the comparisons at the margins, the interaction and the means of the four arms.
+  contents:
+  - factorial_data
+  - factorial_effects
+  - tlf_factorial
+
 - title: Data of the report
   desc: Simulated data to try the report, and your own data sets.
   contents:

@@ -257,8 +257,11 @@ sim_parallel <- function(adsl, study) {
   sdev <- s$sd %||% NA
   control <- control_arm(study)
   doses <- setdiff(arm_labels(study), control)
-  # One advantage for each arm that is not the control
-  delta <- sim_advantages(s, length(doses))
+  # One advantage for each arm that is not the control; in a factorial trial the sum of
+  # those of the treatments that the arm receives
+  delta <- if (is_factorial(study) && !is.null(s$delta) && !anyNA(s$delta) && !is.na(s$sd %||% NA)) {
+    drop(arm_receives(study) %*% s$delta)[doses]
+  } else sim_advantages(s, length(doses))
   if (is.null(delta) || is.na(sdev)) {
     delta <- if (length(doses) > 1) 4 * seq_along(doses) / length(doses) else 4
     sdev <- 7.5
