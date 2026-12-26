@@ -22,7 +22,9 @@
 * `theme: clinical_teal` in `study.yml`, or a theme file of your own, controls page geometry, typography, table defaults and treatment colours.
 * `report_document()` gives Word output for R Markdown files without a study file.
 * Tables: numbers stand below each other, rows are indented by their level, and a table breaks between its groups. Shells have the rows, header and notes of the table with data.
+* Listings widen a column until its heading takes two lines at most.
 * Figures have the font of the document, their texts are wrapped to the width, and their height is set by the package.
+* `fig_profile()` leaves room below the plot for the numbers of participants and the names of the arms, whatever the labels of the axis. In the plan of a non-inferiority trial its shell shows the treatment better in the direction that the margin sets.
 * The clinical study report has the front pages that ICH E3 asks for.
 
 ## Editing
@@ -30,6 +32,7 @@
 * Each R Markdown file begins with a note on how to edit it, and the folder has a project file for RStudio.
 * `render_trial()` follows the options in the header of the document.
 * `read_trial_data()` also reads CSV files.
+* `control_arm()` gives the name of the control arm from `study.yml`, so that the text of a document can name it without typing it.
 
 ## Changes in the text of the templates
 
@@ -37,6 +40,7 @@
 * Cross-over: the degrees of freedom of the primary analysis are stated, and the reason for the washout is to be filled in.
 * Single arm: sensitivity analysis, confirmation of a response and disease control described exactly.
 * Pharmacokinetics: parameters at steady state, choice of the points of the terminal phase, limits for dose proportionality.
+* All designs: the schedule of assessments records adverse events from the screening visit on.
 
 # trialdown 0.1.0
 
