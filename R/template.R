@@ -16,7 +16,7 @@ template_options <- function(design = "parallel", product = "drug", pk = FALSE,
   list(design = design, product = product, pk = pk, multicentre = multicentre, report = report, endpoint = endpoint,
        comparison = comparison, noninferiority = comparison == "noninferiority", cluster = cluster,
        comparative = design %in% c("parallel", "crossover"), tumour = tumour, goal = design == "single_arm" && !tumour,
-       interim = interim)
+       interim = interim, bounds = interim %in% c("group_sequential", "adaptive"), selection = interim == "dose_selection")
 }
 
 # A group sequential or adaptive trial is a parallel trial with an interim analysis:
@@ -62,12 +62,9 @@ check_options <- function(design, product, multicentre, endpoint, comparison, cl
   if (cluster && multicentre) {
     stop2("With cluster = TRUE the clusters take the place of the centres; use multicentre = FALSE.")
   }
-  if (interim == "dose_selection") {
-    # Until the templates have its text
-    stop2("The templates have no text for design = \"dose_selection\" yet; selection_test() and sample_size() cover its statistics.")
-  }
-  if (interim == "dose_selection" && (design != "parallel" || endpoint != "continuous" || comparison != "superiority" || cluster)) {
-    stop2("The text on the selection of a dose is written for parallel groups, a test of superiority and ",
+  if (interim == "dose_selection" && (design != "parallel" || endpoint != "continuous" || comparison != "superiority" ||
+                                      cluster || product != "drug")) {
+    stop2("The text on the selection of a dose is written for a drug in parallel groups, a test of superiority and ",
           "endpoint = \"continuous\".")
   }
   if (interim != "none" && (design != "parallel" || !endpoint %in% c("continuous", "binary") ||

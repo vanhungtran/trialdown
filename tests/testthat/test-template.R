@@ -13,7 +13,7 @@ combinations <- expand.grid(design = c(designs, "single_arm"),
                             endpoint = c("continuous", "binary", "time_to_event", "tumour_response", "none"),
                             comparison = c("superiority", "noninferiority"), cluster = c(FALSE, TRUE),
                             product = c("drug", "device"), pk = c(FALSE, TRUE), multicentre = c(FALSE, TRUE),
-                            report = c("tables", "csr"), interim = c("none", "group_sequential", "adaptive"),
+                            report = c("tables", "csr"), interim = c("none", "group_sequential", "adaptive", "dose_selection"),
                             stringsAsFactors = FALSE)
 # Those that the templates have text for
 possible <- vapply(seq_len(nrow(combinations)), function(i) {
@@ -38,12 +38,13 @@ documents <- unlist(lapply(seq_len(nrow(combinations)), function(i) {
 documents <- documents[!duplicated(lapply(documents, `[[`, "lines"))]
 
 test_that("the options fit each other, or the message says what does", {
-  # 16 kinds of parallel trial without and 8 with interim analyses (2 endpoints, 2 products and 2
-  # designs), 4 of a cross-over, 2 of a dose escalation, and of one arm 2 with a tumour response
+  # 16 kinds of parallel trial without and 9 with interim analyses (2 endpoints, 2 products and 2
+  # designs, and the selection of a dose for a drug and a continuous endpoint), 4 of a cross-over, 2 of a dose escalation, and of one arm 2 with a tumour response
   # (drug) and 4 with a success rate; each with or without pk, in both reports
   n <- table(combinations$design)
-  expect_equal(as.vector(n[c("parallel", "crossover", "dose_escalation", "single_arm")]), c((16 + 8) * 8, 4 * 8, 2 * 8, 2 * 4 + 2 * 8))
-  expect_equal(sum(combinations$interim != "none"), 8 * 8)
+  expect_equal(as.vector(n[c("parallel", "crossover", "dose_escalation", "single_arm")]), c((16 + 9) * 8, 4 * 8, 2 * 8, 2 * 4 + 2 * 8))
+  expect_equal(sum(combinations$interim != "none"), 9 * 8)
+  expect_equal(sum(combinations$interim == "dose_selection"), 8)
   expect_identical(template_options("single_arm")$endpoint, "tumour_response")
   expect_identical(template_options("single_arm", "device")$endpoint, "binary")
   expect_true(template_options("single_arm", "device")$goal)

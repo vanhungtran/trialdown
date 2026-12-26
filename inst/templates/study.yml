@@ -22,6 +22,9 @@ design_text: "[Randomised, double-blind, placebo-controlled, parallel-group, gro
 # if: interim == "adaptive"
 design_text: "[Randomised, double-blind, placebo-controlled, parallel-group trial with two stages and an adaptive sample size]"
 # end
+# if: selection
+design_text: "[Randomised, double-blind, placebo-controlled, parallel-group trial in two stages that selects one of three doses at the interim analysis]"
+# end
 # if: !cluster && noninferiority
 design_text: "[Randomised, double-blind, active-controlled, parallel-group non-inferiority trial]"
 # end
@@ -149,7 +152,7 @@ contacts:                     # not printed in the analysis plan
 # One entry, because there is no control. Tables and figures use the label.
 # end
 arms:
-# if: comparative
+# if: comparative && !selection
   - id: A
     label: "[Test product]"
 # if: product == "drug"
@@ -171,6 +174,29 @@ arms:
 # if: product == "device"
     dose: "[Frequency and duration of use]"
 # end
+    control: true
+# end
+# if: selection
+  - id: A
+    label: "[Low dose]"
+    product: "[Product and strength]"
+    dose: "[Dose and regimen]"
+    route: "[Route]"
+  - id: B
+    label: "[Middle dose]"
+    product: "[Product and strength]"
+    dose: "[Dose and regimen]"
+    route: "[Route]"
+  - id: C
+    label: "[High dose]"
+    product: "[Product and strength]"
+    dose: "[Dose and regimen]"
+    route: "[Route]"
+  - id: D
+    label: "[Control]"
+    product: "[Product]"
+    dose: "[Dose and regimen]"
+    route: "[Route]"
     control: true
 # end
 # if: goal
@@ -414,8 +440,13 @@ exclusion:                    # not printed in the analysis plan
 sample_size:
 # if: endpoint == "continuous"
   type: continuous
-# if: !noninferiority
+# if: !noninferiority && !selection
   delta: "[difference to detect]"
+# end
+# if: selection
+  # delta: the advantage over the control that is assumed for each dose, in the order of
+  # arms; positive for an advantage
+  delta: ["[advantage of the low dose]", "[advantage of the middle dose]", "[advantage of the high dose]"]
 # end
 # if: noninferiority
   # margin: test product minus control; below 0 if a high value is good, above 0 if a low value is good
@@ -518,8 +549,14 @@ sample_size:
 # end
 
 # if: interim != "none"
+# if: bounds
 # Interim analyses, read by interim_design(): the bounds, the larger sample size and the
 # tables of the plan follow from these lines. See ?interim_design.
+# end
+# if: selection
+# The interim analysis that selects a dose, read by interim_design(): the sample size and
+# the tables of the plan follow from these lines. See ?selection_test.
+# end
 interim:
 # if: interim == "group_sequential"
   type: group_sequential      # group_sequential or adaptive
@@ -533,12 +570,25 @@ interim:
   # interim analysis, the end of the first stage
   information: "[share, for example 0.5]"
 # end
+# if: selection
+  type: dose_selection
+  # information: share of the participants per arm of the selected dose and the control
+  # that come from the first stage; every arm has this number in the first stage
+  information: "[share, for example 0.5]"
+  # test: the test of the doses in the first stage, dunnett or bonferroni
+  test: dunnett
+  # futility: the trial stops if the z statistic of the best dose at the interim analysis
+  # is below this value (non-binding); empty for no stop for futility
+  futility: "[z value, for example 0]"
+# end
+# if: bounds
   # spending: efficacy bounds from an alpha-spending function, obf (O'Brien-Fleming
   # type), pocock (Pocock type) or hsd (Hwang, Shih and DeCani, with gamma: -4)
   spending: obf
   # futility: the trial stops if the z statistic at an interim analysis is below this
   # value (non-binding); empty for no stop for futility
   futility: "[z value, for example 0]"
+# end
   # better: high or low, the values of the primary endpoint that are better for the
   # participant; the one-sided test looks for an effect in this direction
   better: "[high or low]"

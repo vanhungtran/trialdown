@@ -102,6 +102,8 @@ reference:
   - interim_inference
   - interim_result
   - selection_test
+  - tlf_selection
+  - selection_result
 
 - title: Data of the report
   desc: Simulated data to try the report, and your own data sets.

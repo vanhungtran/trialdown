@@ -121,3 +121,90 @@ test_that("sample_size() finds the smallest number that reaches the power", {
   bad$interim$information <- 1
   expect_error(interim_design(bad), "between 0 and 1")
 })
+
+test_that("the table of the plan gives the operating characteristics of several scenarios", {
+  ft <- tlf_selection(selection_study())$body$dataset
+  expect_identical(ft$scenario, c("No dose better than the control", "As assumed", "Half the assumed advantages",
+                                  "All doses as good as the best", "Only the best dose better"))
+  expect_identical(ft$advantage, c("0, 0, 0", "2, 3, 4", "1, 1.5, 2", "4, 4, 4", "0, 0, 4"))
+  # Without an advantage: the familywise type I error, and each dose is the best with
+  # probability 1/4, as is a stop for futility (all three z statistics below 0)
+  expect_identical(ft$success[1], "2.5%")
+  expect_identical(unlist(ft[1, c("select_1", "select_2", "select_3", "futility")], use.names = FALSE), rep("25.0%", 4))
+  expect_identical(ft$success[2], "90.3%")
+  # Expected participants: 4 x 47 in the first stage, 2 x 46 in the second if it goes on
+  expect_identical(ft$expected[1:2], c("257", "280"))
+  expect_false("futility" %in% names(tlf_selection(selection_study(futility = NULL))$body$dataset))
+  open <- selection_study()
+  open$sample_size$sd <- "[standard deviation]"
+  sh <- tlf_selection(open)$body$dataset
+  expect_true(all(sh$success == "XX%") && all(sh$expected == "XX"))
+  expect_error(tlf_selection(selection_study(), effects = c(1, 2)), "one column of effects for each of the 3 doses")
+})
+
+test_that("selection_result() gives the closed test and the estimates of the selected dose", {
+  d <- interim_design(selection_study())
+  est1 <- c("10 mg" = -1.2, "20 mg" = -3.4, "40 mg" = -2.9)
+  x <- selection_result(d, estimate1 = est1, se1 = c(1.5, 1.5, 1.5), estimate2 = -2.6, se2 = 1.55,
+                        n1 = c(50, 50, 50, 50), n2 = c(47, 47))
+  # Low values are better, so the z statistics change sign; 20 mg has the largest
+  expect_equal(x$stage1$z, c(0.8, 3.4 / 1.5, 2.9 / 1.5))
+  expect_identical(x$selected, "20 mg")
+  ref <- selection_test(d, z1 = stats::setNames(-est1 / 1.5, names(est1)), z2 = 2.6 / 1.55, n1 = c(50, 50, 50, 50))
+  expect_equal(x$p, ref$p)
+  expect_identical(x$rejected, ref$rejected)
+  # Both stages: the estimates weighted by their information
+  w <- c(1 / 1.5^2, 1 / 1.55^2)
+  expect_equal(x$estimates$estimate, c(-2.6, sum(w * c(-3.4, -2.6)) / sum(w)))
+  expect_equal(x$estimates$se[2], 1 / sqrt(sum(w)))
+  expect_equal(x$estimates$lower[1], -2.6 - stats::qnorm(0.975) * 1.55)
+  expect_equal(x$estimates$n, c(47, 97))
+  st <- tlf_selection_stages(x)$body$dataset
+  expect_identical(st$decision, c("Not selected", "Selected", "Not selected", "-"))
+  expect_identical(st$n, c("50 / 50", "50 / 50", "50 / 50", "47 / 47"))
+  expect_identical(st$estimate[4], "\u22122.60")
+  ct <- tlf_closed_test(x)$body$dataset
+  expect_identical(ct$doses, c("10 mg, 20 mg, 40 mg", "10 mg, 20 mg", "20 mg, 40 mg", "20 mg"))
+  expect_identical(ct$rejected, rep("Yes", 4))
+  se <- tlf_selected(x)$body$dataset
+  expect_identical(se$p[1], fmt_p(x$p))
+  expect_identical(se$interval[3], "\u22125.13 to \u22120.90")
+  # Another dose than the best may go on
+  y <- selection_result(d, est1, c(1.5, 1.5, 1.5), -2.6, 1.55, selected = "40 mg")
+  expect_identical(y$selected, "40 mg")
+  expect_identical(nrow(y$test), 4L)
+  # A stop for futility leaves the first stage only
+  z <- selection_result(d, estimate1 = c("10 mg" = 0.5, "20 mg" = 0.2, "40 mg" = 0.1), se1 = c(1.5, 1.5, 1.5))
+  expect_true(z$stopped)
+  expect_identical(tlf_selection_stages(z)$body$dataset$decision, c("-", "-", "Stop for futility"))
+  expect_error(tlf_closed_test(z), "stopped at the interim analysis")
+  expect_error(tlf_selected(z), "stopped at the interim analysis")
+  expect_error(selection_result(d, est1, c(1.5, 1.5, 1.5), estimate2 = -2.6), "together")
+  expect_error(selection_result(d, est1, c(1.5, 1.5, 1.5), -2.6, 1.55, n1 = c(50, 50, 50)), "n1 for the control and each dose")
+})
+
+test_that("the shells of the plan list the doses", {
+  st <- tlf_selection_stages(doses = c("A", "B", "C"))$body$dataset
+  expect_identical(st$dose, c("A", "B", "C", "[Selected dose]"))
+  ct <- tlf_closed_test(doses = c("A", "B", "C"))$body$dataset
+  expect_identical(ct$doses, c("[Selected dose], [other dose 1], [other dose 2]", "[Selected dose], [other dose 1]",
+                               "[Selected dose], [other dose 2]", "[Selected dose]"))
+  expect_identical(nrow(tlf_closed_test(doses = paste("Dose", 1:4))$body$dataset), 8L)
+  expect_identical(tlf_selected()$body$dataset$estimate, c("-", "XX.XX", "XX.XX"))
+})
+
+test_that("the timing and the simulated data follow the design", {
+  study <- selection_study()
+  expect_identical(interim_timing_text(study, "sap"), paste(
+    "The interim analysis is done when 47 participants in each of the 4 arms, 50% of the 93 planned per arm",
+    "for the selected dose and the control, have a value of the primary endpoint."))
+  set.seed(1)
+  d <- example_trial_data(study)
+  r <- d$adsl[d$adsl$RANDFL == "Y", ]
+  # All arms in stage 1, 53 randomised in each; in stage 2 the dose with the largest assumed
+  # advantage and placebo
+  expect_identical(nrow(r), 316L)
+  expect_identical(sum(r$STAGE == 1), 4L * 53L)
+  expect_setequal(unique(r$TRT01P[r$STAGE == 1]), c("10 mg", "20 mg", "40 mg", "Placebo"))
+  expect_setequal(unique(r$TRT01P[r$STAGE == 2]), c("40 mg", "Placebo"))
+})

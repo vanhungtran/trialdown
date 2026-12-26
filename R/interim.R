@@ -154,6 +154,14 @@ interim_timing_text <- function(study = current_study(), document = NULL) {
   d <- design_of(study)
   n <- sample_size(study)
   past <- identical(document %||% the$document, "report")
+  if (identical(d$type, "dose_selection")) {
+    known <- !is.null(n$stage_per_arm) && !anyNA(n$stage_per_arm)
+    return(paste0(
+      if (past) "The interim analysis was planned for the time when " else "The interim analysis is done when ",
+      if (known) n$stage_per_arm[1] else "[number]", " participants in each of the ", length(study$arms), " arms, ",
+      if (is.na(d$t[1])) "[share]" else short_pct(d$t[1]), " of the ", if (known) paste0(n$per_arm, " ") else "number ",
+      "planned per arm for the selected dose and the control, ", if (past) "had" else "have", " a value of the primary endpoint."))
+  }
   K <- length(d$t)
   one <- K == 2
   shares <- if (anyNA(d$t)) "[share]" else paste_and(short_pct(d$t[-K]))

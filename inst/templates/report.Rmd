@@ -293,10 +293,16 @@ estimand_table()
 ### Determination of sample size
 
 `r sample_size_text()`
-<!-- if: interim != "none" -->
+<!-- if: bounds -->
 
 ```{r bounds, tab.id="tbl-bounds", tab.cap="Bounds of the interim and final analyses"}
 tlf_boundaries()
+```
+<!-- end -->
+<!-- if: selection -->
+
+```{r selection, tab.id="tbl-selection", tab.cap="Operating characteristics of the design"}
+tlf_selection()
 ```
 <!-- end -->
 
@@ -758,9 +764,13 @@ several <- if (length(study$arms) > 2) "Confidence intervals are not adjusted fo
 # if: design == "parallel" && endpoint == "continuous" && !noninferiority && interim == "none"
 tlf_effect(primary$means, primary$contrasts, notes = c(model, several))
 # end
-# if: design == "parallel" && endpoint == "continuous" && interim != "none"
+# if: design == "parallel" && endpoint == "continuous" && bounds
 tlf_effect(primary$means, primary$contrasts, test = FALSE,
            notes = c(model, "All data, not adjusted for the interim analysis; the test is the combination test of the stages."))
+# end
+# if: selection
+tlf_effect(primary$means, primary$contrasts, test = FALSE,
+           notes = c(model, "All data, not adjusted for the selection of the dose; the test is the closed test of the stages."))
 # end
 # if: design == "parallel" && endpoint == "continuous" && noninferiority
 tlf_effect(primary$means, primary$contrasts, margin = margin, notes = c(model, several))
@@ -792,7 +802,7 @@ tlf_effect(contrasts = primary$contrasts, ratio = TRUE, margin = margin, notes =
 <!-- if: endpoint != "time_to_event" && !noninferiority && interim == "none" -->
 [The result in one sentence, with the difference, its confidence interval and the p-value.]
 <!-- end -->
-<!-- if: interim != "none" -->
+<!-- if: bounds -->
 Table \@ref(tab:tbl-primary) gives the result of all data, without adjustment for the interim analysis. The null hypothesis is tested by the combination test of the stages in Table \@ref(tab:tbl-stages), and Table \@ref(tab:tbl-adjusted) gives the estimate, the confidence interval and the p-value adjusted for the interim analysis.
 
 ```{r stages-model, include=FALSE}
@@ -818,6 +828,45 @@ tlf_adjusted(result)
 ```
 
 [The result in one sentence: whether the null hypothesis was rejected, and at which analysis, with the adjusted difference, its confidence interval and the p-value.]
+<!-- end -->
+<!-- if: selection -->
+Table \@ref(tab:tbl-primary) gives the results of all data, without adjustment for the selection of the dose. Table \@ref(tab:tbl-stages) gives the results of the two stages, Table \@ref(tab:tbl-closed) the closed test of the selected dose and Table \@ref(tab:tbl-selected) its estimates.
+
+```{r stages-model, include=FALSE}
+# The stage of each participant: 1 if the value of the primary endpoint was used at the
+# interim analysis, 2 if not. The primary model is fitted to each stage alone.
+eff$STAGE <- adsl$STAGE[match(eff$USUBJID, adsl$USUBJID)]
+by_stage <- lapply(split(eff, eff$STAGE), function(s) update(fit, data = droplevels(s)))
+first <- arm_means(by_stage[["1"]], "TRTP")
+second <- arm_means(by_stage[["2"]], "TRTP")
+# The selected dose is the one that went on into stage 2
+control <- control_arm()
+doses <- as.character(first$contrasts$arm)
+chosen <- as.character(second$contrasts$arm)
+design <- interim_design()
+# The tables stay shells while interim: or sample_size: in study.yml hold placeholders;
+# selection_result() takes the direction that is good for the doses from better:
+result <- if (!anyNA(c(design$t, design$lower[1]))) {
+  selection_result(design, estimate1 = setNames(first$contrasts$estimate, doses), se1 = first$contrasts$se,
+                   estimate2 = second$contrasts$estimate, se2 = second$contrasts$se, selected = chosen,
+                   n1 = first$means$n[match(c(control, doses), first$means$arm)],
+                   n2 = second$means$n[match(c(control, chosen), second$means$arm)])
+}
+```
+
+```{r stages, tab.id="tbl-stages", tab.cap="Primary endpoint: results of the stages"}
+tlf_selection_stages(result)
+```
+
+```{r closed, tab.id="tbl-closed", tab.cap="Primary endpoint: closed test of the selected dose"}
+tlf_closed_test(result)
+```
+
+```{r selected, tab.id="tbl-selected", tab.cap="Primary endpoint: estimates of the selected dose"}
+tlf_selected(result)
+```
+
+[The result in one sentence: the selected dose, whether its null hypothesis was rejected, with the adjusted p-value, and its difference from the control in stage 2 with the confidence interval.]
 <!-- end -->
 <!-- if: endpoint == "time_to_event" && !noninferiority -->
 [The result in one sentence, with the hazard ratio, its confidence interval and the p-value.]
@@ -1388,6 +1437,9 @@ fig_survival(subset(d$adtte, PARAMCD == "OS"), ylab = "Alive (%)")
 <!-- end -->
 <!-- if: interim == "adaptive" -->
 [On [date] the IDMC recommended to continue the trial with the planned second stage / to enlarge the second stage to [number] participants per arm / to stop it for efficacy / to stop it for futility.]
+<!-- end -->
+<!-- if: selection -->
+[On [date] the IDMC recommended to continue the trial with [dose] and the control / to stop it for futility.]
 <!-- end -->
 [Who knew results by arm before the database lock.]
 

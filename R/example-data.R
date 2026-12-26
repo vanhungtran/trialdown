@@ -93,6 +93,15 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
 
 pick <- function(x, n, prob = NULL) sample(x, n, replace = TRUE, prob = prob)
 
+# Advantages over the control of the k arms that are not the control, from delta of
+# sample_size() (one value for each dose of a trial that selects a dose); NULL while delta
+# or sd is open
+sim_advantages <- function(s, k) {
+  delta <- s$delta
+  if (is.null(delta) || anyNA(delta) || is.null(s$sd) || is.na(s$sd)) return(NULL)
+  if (length(delta) == k) delta else rep(delta[1], k)
+}
+
 sim_participants <- function(study, design) {
   arms <- arm_labels(study)
   planned <- tryCatch(sample_size(study), error = function(e) list(planned = NA, randomised = NA))
@@ -159,9 +168,29 @@ sim_participants <- function(study, design) {
     plan <- tryCatch(interim_design(study), error = function(e) NULL)
     shares <- if (is.null(plan) || anyNA(plan$t)) c(0.5, 1) else plan$t
     i <- which(rand)
+    selection <- interim_type(study) == "dose_selection"
+    if (selection) {
+      # All arms in stage 1, the selected dose and the control in stage 2: the number
+      # randomised per arm in stage 1, or the share per arm as a share of all participants
+      k <- length(arms)
+      r <- planned$randomised_per_arm
+      shares <- c(if (length(r) == 2 && !anyNA(r)) min(1, k * r[1] / length(i)) else
+        k * shares[1] / (k * shares[1] + 2 * (1 - shares[1])), 1)
+    }
     cuts <- ceiling(shares[-length(shares)] * length(i) - 1e-9)
     adsl$STAGE <- NA_integer_
     adsl$STAGE[i] <- 1L + findInterval(seq_along(i), cuts + 1L)
+    if (selection) {
+      # The simulated interim analysis selects the dose with the largest assumed advantage
+      control <- control_arm(study)
+      doses <- setdiff(arms, control)
+      chosen <- doses[which.max(sim_advantages(planned, length(doses)) %||% seq_along(doses))]
+      for (s in sites) {
+        j <- which(rand & adsl$SITEID == s & adsl$STAGE %in% 2L)
+        adsl$TRT01P[j] <- blocks(c(chosen, control), length(j))
+      }
+      adsl$TRT01A <- adsl$TRT01P
+    }
   }
 
   adsl$AGE <- round(pmin(65, pmax(18, rnorm(total, 38, 12))))
@@ -225,13 +254,17 @@ cluster_effect <- function(d, study) {
 sim_parallel <- function(adsl, study) {
   d <- adsl[adsl$FASFL == "Y", ]
   s <- tryCatch(sample_size(study), error = function(e) list())
-  delta <- s$delta %||% NA
   sdev <- s$sd %||% NA
-  if (is.na(delta) || is.na(sdev)) {
-    delta <- 4
+  control <- control_arm(study)
+  doses <- setdiff(arm_labels(study), control)
+  # One advantage for each arm that is not the control
+  delta <- sim_advantages(s, length(doses))
+  if (is.null(delta) || is.na(sdev)) {
+    delta <- if (length(doses) > 1) 4 * seq_along(doses) / length(doses) else 4
     sdev <- 7.5
   }
-  control <- control_arm(study)
+  delta <- c(delta, 0)[match(d$TRT01P, c(doses, control))]
+  delta[is.na(delta)] <- 0
   weeks <- c(0, 4, 8, 12)
   n <- nrow(d)
   base <- round(pmin(21, pmax(7, rnorm(n, 14, 3.5))), 1)
@@ -243,7 +276,7 @@ sim_parallel <- function(adsl, study) {
   rescue[rescue >= leave] <- Inf
   out <- do.call(rbind, lapply(weeks, function(w) {
     growth <- (1 - exp(-w / 5)) / (1 - exp(-12 / 5))
-    drop <- growth * (0.25 * base + 0.9 * delta * (d$TRT01P != control))
+    drop <- growth * (0.25 * base + 0.9 * delta)
     y <- round(pmax(0, base - drop + (w > 0) * (person * 0.55 + site + rnorm(n, 0, 0.42 * sdev) * 0.7)), 1)
     y[w >= leave] <- NA
     data.frame(USUBJID = d$USUBJID, SITEID = d$SITEID, TRTP = d$TRT01P,

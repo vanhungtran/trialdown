@@ -253,7 +253,7 @@ schedule_table("schedule.csv", orientation = "portrait")
 ::: guidance
 The sentence is written from `sample_size` in `study.yml`, so protocol and SAP agree. State the source of each assumption and the program used for the calculation (ICH E3 9.7.2, ICH E9 3.5, Gamble 2017 item 11). Replace the sentence if the calculation is of another kind.
 :::
-<!-- if: interim != "none" -->
+<!-- if: bounds -->
 
 Table \@ref(tab:tbl-bounds) and Figure \@ref(fig:fig-bounds) give the bounds of the analyses, and Table \@ref(tab:tbl-operating) the probabilities of the decisions for several true differences.
 
@@ -279,6 +279,18 @@ fig_second_stage()
 
 ::: guidance
 Bounds, numbers and probabilities are calculated from `interim` and `sample_size` in `study.yml` [@lan1983]. Name the program with which the design was checked, for example the R package rpact or gsDesign. Simulations under other assumptions, such as another standard deviation or another time of the interim analysis, show how the design behaves when the planning was wrong; `tlf_operating(effects = ...)` takes other true differences.
+:::
+<!-- end -->
+<!-- if: selection -->
+
+Table \@ref(tab:tbl-selection) gives the probabilities of the decisions for several sets of true advantages of the doses.
+
+```{r selection, tab.id="tbl-selection", tab.cap="Operating characteristics of the design"}
+tlf_selection()
+```
+
+::: guidance
+The numbers and probabilities are calculated from `arms`, `interim` and `sample_size` in `study.yml` [@bretz2006]. Name the program with which the design was checked, for example the R package rpact. The probabilities assume that the dose with the largest z statistic is selected and that the trial stops at the futility bound; `tlf_selection(effects = ...)` takes other true advantages, for example doses that differ less than assumed.
 :::
 <!-- end -->
 
@@ -499,11 +511,20 @@ No interim analysis is planned. [If one is: purpose, time, who sees the results,
 <!-- if: interim == "adaptive" -->
 `r interim_timing_text()` At the interim analysis the trial stops for efficacy if the z statistic of stage 1 is at or above the efficacy bound of Table \@ref(tab:tbl-bounds), and for futility if it is below the futility bound. Otherwise the conditional power is calculated: the probability that the final analysis rejects the null hypothesis if the true difference is the one observed at the interim analysis. The size of the second stage follows from it by the rule of section \@ref(sample-size) and Figure \@ref(fig:fig-second-stage) [@mehta2011]; it can grow but not shrink. [Recruitment goes on while the decision is made.]
 <!-- end -->
-<!-- if: interim != "none" -->
+<!-- if: selection -->
+`r interim_timing_text()` At the interim analysis the primary model is fitted to the participants of stage 1 (section \@ref(stages)), and the dose with the largest z statistic against the control is selected. If this z statistic is below the futility bound of section \@ref(sample-size), the trial stops for futility. Otherwise the participants randomised after the interim analysis receive the selected dose or the control [in the ratio 1:1], and the other doses stop. The trial does not stop for efficacy at the interim analysis. [Recruitment pauses while the decision is made / goes on to all arms until the decision.]
+<!-- end -->
+<!-- if: bounds -->
 
 The efficacy bounds come from an alpha-spending function [@lan1983] and keep the one-sided type I error over all analyses at 2.5%. The z statistics of the stages are combined with weights fixed before the start (inverse normal method), so the type I error holds whatever the size of the stages [@lehmacher1999]. If an interim analysis comes at another share of the participants than planned, the bounds and the weights stay as planned; only the power changes. The futility bound is non-binding: the efficacy bounds are calculated without it, so the trial may continue against it, for example because of the secondary endpoints, without raising the type I error.
 
 The interim analysis is done by [an independent statistician who is not otherwise involved in the trial] and reviewed by an independent data monitoring committee (IDMC), whose members, meetings and rules are described in [its charter]. Sponsor, investigators and the trial team see no results by arm; they learn only whether the trial stops or continues.
+<!-- end -->
+<!-- if: selection -->
+
+The closed test of section \@ref(stages) keeps the familywise one-sided type I error at 2.5% whichever dose is selected. The IDMC may therefore select another dose than the one with the largest z statistic, for example for reasons of safety; the probabilities of Table \@ref(tab:tbl-selection) assume the rule. The futility bound is non-binding: the closed test does not count on it, so the trial may continue against it without raising the type I error [@bretz2006].
+
+The interim analysis is done by [an independent statistician who is not otherwise involved in the trial] and reviewed by an independent data monitoring committee (IDMC), whose members, meetings and rules are described in [its charter]. Sponsor, investigators and the trial team see no results by arm; they learn only which dose continues, or that the trial stops. [Participants on a dose that stops: whether they complete the trial on it or change to the selected dose, and to which stage their values belong.]
 <!-- end -->
 <!-- if: interim == "adaptive" -->
 The new size of the second stage lets anyone who knows the rule work out the range of the observed difference. It is therefore told only to [the persons who need it to supply the trial]; the investigators learn only that recruitment continues [until a date or a number].
@@ -526,8 +547,11 @@ ICH E9 4.5 and 4.6; ICH E3 11.4.2.3; Gamble 2017 item 13; FDA guidance on adapti
 <!-- if: comparative && !noninferiority && interim == "none" -->
 [The trial has one primary endpoint and one primary comparison, tested at the two-sided 5% level, so no adjustment is needed for it. Or, with several comparisons: the procedure that keeps the overall type I error at 5%, for example a fixed order of the tests, Holm or Dunnett.] [Secondary endpoints are tested in the order of Table \@ref(tab:tbl-objectives), each at the 5% level, and only as long as all earlier tests were significant.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
 <!-- end -->
-<!-- if: interim != "none" -->
+<!-- if: bounds -->
 The trial has one primary endpoint and one primary comparison. It is tested at the one-sided level of 2.5% over the interim and final analyses together, with the bounds of section \@ref(interim). [Secondary endpoints are tested only if the primary null hypothesis is rejected, in the order of Table \@ref(tab:tbl-objectives), each with bounds of its own.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
+<!-- end -->
+<!-- if: selection -->
+The trial has one primary endpoint and `r length(study$arms) - 1` doses, each compared with the control. The closed test of section \@ref(stages) keeps the familywise type I error at the one-sided level of 2.5% over the doses, the selection and the two stages; only the selected dose can be shown to be better than the control. [Secondary endpoints are tested for the selected dose only if its primary null hypothesis is rejected, in the order of Table \@ref(tab:tbl-objectives), each by a closed test of the same kind.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
 <!-- end -->
 <!-- if: noninferiority -->
 The trial has one primary endpoint and one primary comparison. Non-inferiority is tested with a one-sided level of 2.5%, which is what the comparison of the two-sided 95% confidence interval with the margin amounts to. [If non-inferiority is shown, superiority is tested with the same confidence interval in the full analysis set. This needs no adjustment, because superiority is tested only after non-inferiority.] [Secondary endpoints are tested in the order of Table \@ref(tab:tbl-objectives), and only as long as all earlier tests were significant.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
@@ -541,9 +565,14 @@ The trial has one primary endpoint, which is tested once against the performance
 Several primary endpoints, more than one comparison with the control, and interim analyses all raise the type I error (ICH E9 2.2.5 and 5.6; ICH E3 11.4.2.5; Gamble 2017 items 16 to 18).
 :::
 <!-- end -->
-<!-- if: interim != "none" -->
+<!-- if: bounds -->
 ::: guidance
 A secondary endpoint that is tested at the full level once the primary endpoint has crossed its bound at an interim analysis can raise the type I error; a bound of its own at each analysis, for example from a Pocock-type spending function, prevents this [@hung2007]. ICH E9 2.2.5 and 4.5; ICH E3 11.4.2.5; Gamble 2017 items 16 to 18.
+:::
+<!-- end -->
+<!-- if: selection -->
+::: guidance
+A test of the selected dose with all data, as if the dose had been chosen before the start, raises the type I error, because the dose was chosen for its good result in stage 1; so does a test of each dose at the full level. The closed test avoids both [@bretz2006; @posch2005]. ICH E9 2.2.5, 4.5 and 5.6; ICH E3 11.4.2.5; Gamble 2017 items 16 to 18.
 :::
 <!-- end -->
 <!-- if: goal -->
@@ -664,8 +693,11 @@ The efficacy analyses use the full analysis set unless stated otherwise.
 <!-- if: endpoint == "continuous" && !noninferiority && interim == "none" -->
 The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$. The null hypothesis $H_0: \mu_T - \mu_C = 0$ is tested against the alternative $H_1: \mu_T - \mu_C \neq 0$.
 <!-- end -->
-<!-- if: endpoint == "continuous" && interim != "none" -->
+<!-- if: endpoint == "continuous" && bounds -->
 The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$, and $\delta$ is their difference in the direction that favours the test product: [$\delta = \mu_T - \mu_C$ if a high value is good, $\delta = \mu_C - \mu_T$ if a low value is good]. The null hypothesis $H_0: \delta \leq 0$ is tested against the alternative $H_1: \delta > 0$ at the one-sided level of 2.5%.
+<!-- end -->
+<!-- if: selection -->
+The mean changes under dose $k$, $k = 1, \dots, K$, and under the control are written $\mu_k$ and $\mu_C$, and $\delta_k$ is their difference in the direction that favours the dose: [$\delta_k = \mu_k - \mu_C$ if a high value is good, $\delta_k = \mu_C - \mu_k$ if a low value is good]. For each dose the null hypothesis $H_k: \delta_k \leq 0$ stands against the alternative $\delta_k > 0$. Only the hypothesis of the dose selected at the interim analysis is tested at the end, by the closed test of section \@ref(stages), at the familywise one-sided level of 2.5%.
 <!-- end -->
 <!-- if: endpoint == "continuous" && noninferiority -->
 The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$. `r noninferiority_text()`
@@ -751,8 +783,11 @@ The report has to give the intracluster correlation coefficient [@campbell2012, 
 <!-- if: !noninferiority && interim == "none" -->
 The change from baseline at [the primary time point] is compared between treatments by analysis of covariance (ANCOVA) with treatment, [the stratification factors] and the baseline value as covariates. The result is the difference between the model means of the test product and the control, with its 95% confidence interval (CI) and the two-sided p-value. The null hypothesis is rejected if p < 0.05. Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
 <!-- end -->
-<!-- if: interim != "none" -->
+<!-- if: bounds -->
 The change from baseline at [the primary time point] is compared between treatments by analysis of covariance (ANCOVA) with treatment, [the stratification factors] and the baseline value as covariates. The model is fitted to all participants, which gives the difference between the model means of the test product and the control with its 95% confidence interval (CI) without adjustment for the interim analysis, and to the participants of each stage separately for the test of section \@ref(stages). Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
+<!-- end -->
+<!-- if: selection -->
+The change from baseline at [the primary time point] is compared between treatments by analysis of covariance (ANCOVA) with treatment, [the stratification factors] and the baseline value as covariates. For the closed test of section \@ref(stages) the model is fitted to the participants of each stage separately: in stage 1 with all doses and the control, in stage 2 with the selected dose and the control. Fitted to all participants, it gives the difference between the model means of each dose and the control with its 95% confidence interval (CI), without adjustment for the selection. Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
 <!-- end -->
 <!-- if: noninferiority -->
 The change from baseline at [the primary time point] is compared between treatments by analysis of covariance (ANCOVA) with treatment, [the stratification factors] and the baseline value as covariates. The result is the difference between the model means of the test product and the control with its two-sided 95% confidence interval (CI), which is compared with the margin. Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
@@ -764,7 +799,7 @@ This analysis uses the values recorded at the primary time point and nothing els
 Other alternatives, to be chosen here and not after the data are seen. Repeated visits: a mixed model for repeated measures with treatment, visit, their interaction, baseline and baseline by visit, an unstructured covariance matrix and Kenward-Roger degrees of freedom (package mmrm; nlme does not calculate them). Counts: negative binomial regression with the time observed as offset (Gamble 2017 items 27a to 27d). Templates for a binary endpoint and for the time to an event come with `endpoint` in `create_trial()`.
 :::
 <!-- end -->
-<!-- if: interim != "none" -->
+<!-- if: bounds -->
 
 ### Analysis by stage {#stages}
 
@@ -776,6 +811,22 @@ The estimate from all data is biased away from zero when the trial stops early f
 
 ::: guidance
 `interim_result()` takes the estimate and the standard error of each stage and gives the combination test, the adjusted estimate, interval and p-value, and the repeated confidence interval; `tlf_stages()` and `tlf_adjusted()` show them. The adjusted inference of the package covers one interim analysis; with more, the bounds and the combination test of this section still hold, but the adjusted estimate needs another program, for example the R package rpact. Say whether the final analysis takes the z statistic of stage 1 as calculated at the interim analysis or calculates it again from the cleaned data of the same participants; the participants of a stage do not change.
+:::
+<!-- end -->
+<!-- if: selection -->
+
+### Closed test of the selected dose {#stages}
+
+Stage 1 consists of the participants whose value of the primary endpoint is used at the interim analysis, stage 2 of the participants randomised to the selected dose or the control after it. The primary model is fitted to the participants of each stage separately. In stage 1 it gives for each dose $k$ the z statistic $Z_{1k} = \hat\delta_{1k} / \mathrm{SE}(\hat\delta_{1k})$, in stage 2 the z statistic $Z_2$ of the selected dose $s$, where $\hat\delta$ is the estimated difference in the direction that favours the dose.
+
+Each intersection hypothesis $H_I = \bigcap_{k \in I} H_k$ of a set $I$ of doses that contains $s$ is tested by the inverse normal combination
+$$Z_I = \sqrt{t}\; \Phi^{-1}(1 - p_{1I}) + \sqrt{1 - t}\; Z_2 ,$$
+where $t$ is the share of the participants per arm planned for stage 1, $p_{1I}$ the one-sided p-value of the [Dunnett] test of the doses in $I$ in stage 1, and $\Phi$ the standard normal distribution function. $H_I$ is rejected if $Z_I \geq z_{1 - \alpha}$ with $\alpha = 0.025$. The null hypothesis $H_s$ of the selected dose is rejected if every $H_I$ with $s \in I$ is rejected (closed test), and its adjusted p-value is the largest p-value of these intersections. The weights of the stages are fixed before the start, so the familywise type I error holds in the strong sense, whichever dose is selected and whether or not the futility bound is followed [@bretz2006; @posch2005]. The Dunnett test uses the normal distribution with the correlations that the common control gives, $\sqrt{n_i n_j / ((n_i + n_C)(n_j + n_C))}$ for doses $i$ and $j$ with $n_C$ participants in the control arm. If the dose with the largest z statistic is selected, the intersection of all doses decides.
+
+The estimate of the selected dose from all data favours it, because the dose was selected for its result in stage 1, and its confidence interval does not have its nominal coverage. The difference is therefore also given from stage 2 alone, which the selection does not affect.
+
+::: guidance
+`selection_result()` takes the estimates and standard errors of the stages and gives the closed test and the estimates; `tlf_selection_stages()`, `tlf_closed_test()` and `tlf_selected()` show them. The tests of the package compare the closed test with the R package rpact. Say whether the final analysis takes the z statistics of stage 1 as calculated at the interim analysis or calculates them again from the cleaned data of the same participants; the participants of a stage do not change.
 :::
 <!-- end -->
 <!-- if: design == "crossover" -->
@@ -881,8 +932,11 @@ The finished example has the text and the functions for the third analysis: `cre
 <!-- if: !noninferiority -->
 The primary analysis is repeated in the per-protocol set. [Analysis of a further estimand, for example with the treatment policy strategy for all intercurrent events.]
 <!-- end -->
-<!-- if: interim != "none" -->
+<!-- if: bounds -->
 The primary model is fitted to all participants with treatment, stage and their interaction. The interaction shows whether the effect differs between the stages, for example because the participants changed after the interim analysis; it is described, not tested.
+<!-- end -->
+<!-- if: selection -->
+For the selected dose and the control the primary model is fitted to both stages with treatment, stage and their interaction. The interaction shows whether the effect differs between the stages. Because the dose was selected for its result in stage 1, a smaller effect in stage 2 is expected; the interaction is described, not tested.
 <!-- end -->
 <!-- if: noninferiority -->
 The primary analysis is repeated in the per-protocol set. [Non-inferiority is claimed only if it is shown in both sets.] [Analysis of a further estimand, for example of the effect in participants who take the treatment as planned.]
@@ -1173,9 +1227,14 @@ Table 14.2.8 | Pharmacokinetic parameters | Pharmacokinetic set
 # if: multicentre && (goal || design == "parallel" && endpoint != "continuous")
 Table 14.2.9 | Primary endpoint by centre | FAS
 # end
-# if: interim != "none"
+# if: bounds
 Table 14.2.10 | Primary endpoint: results of the stages and of the combination test | FAS
 Table 14.2.11 | Primary endpoint: result adjusted for the interim analysis | FAS
+# end
+# if: selection
+Table 14.2.10 | Primary endpoint: results of the stages | FAS
+Table 14.2.11 | Primary endpoint: closed test of the selected dose | FAS
+Table 14.2.12 | Primary endpoint: estimates of the selected dose | FAS
 # end
 Table 14.3.1.1 | Overview of adverse events | Safety set
 Table 14.3.1.2 | Adverse events by SOC and PT | Safety set
@@ -1357,8 +1416,11 @@ notes <- c(model, if (length(study$arms) > 2) "Adjustment for the number of comp
 # if: endpoint == "continuous" && !noninferiority && interim == "none"
 tlf_effect(notes = notes)
 # end
-# if: endpoint == "continuous" && interim != "none"
+# if: endpoint == "continuous" && bounds
 tlf_effect(test = FALSE, notes = c(notes, "All data, not adjusted for the interim analysis; the test is the combination test of the stages."))
+# end
+# if: selection
+tlf_effect(test = FALSE, notes = c(notes, "All data, not adjusted for the selection of the dose; the test is the closed test of the stages."))
 # end
 # if: endpoint == "continuous" && noninferiority
 tlf_effect(margin = margin, notes = notes)
@@ -1381,13 +1443,27 @@ tlf_effect(ratio = TRUE, label = NULL, margin = margin, notes = notes)
 ```
 
 <!-- end -->
-<!-- if: interim != "none" -->
+<!-- if: bounds -->
 ```{r shell-stages, tab.id="tbl-shell-stages", tab.cap="Shell: results of the stages and of the combination test"}
 tlf_stages()
 ```
 
 ```{r shell-adjusted, tab.id="tbl-shell-adjusted", tab.cap="Shell: result adjusted for the interim analysis"}
 tlf_adjusted()
+```
+
+<!-- end -->
+<!-- if: selection -->
+```{r shell-stages, tab.id="tbl-shell-stages", tab.cap="Shell: results of the stages"}
+tlf_selection_stages()
+```
+
+```{r shell-closed, tab.id="tbl-shell-closed", tab.cap="Shell: closed test of the selected dose"}
+tlf_closed_test()
+```
+
+```{r shell-selected, tab.id="tbl-shell-selected", tab.cap="Shell: estimates of the selected dose"}
+tlf_selected()
 ```
 
 <!-- end -->
