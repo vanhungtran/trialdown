@@ -26,6 +26,7 @@ The argument `design` of `create_trial()` selects the text, the tables and the f
 | two arms, and an interim analysis can stop the trial early | `"group_sequential"` | `"continuous"`, `"binary"` | the analysis of `"parallel"` in each stage; the stages are combined and compared with the bounds of an alpha-spending function |
 | the same, and the interim analysis can enlarge the second stage | `"adaptive"` | `"continuous"`, `"binary"` | as `"group_sequential"`, with weights of the stages fixed before the start |
 | several doses against one control; the interim analysis selects one dose or stops the trial | `"dose_selection"` | `"continuous"` | analysis of covariance in each stage; a closed test combines a Dunnett test of the doses in the first stage with the test of the selected dose in the second |
+| two treatments, each against its own control, in four arms (2 x 2) | `"factorial"` | `"continuous"` | analysis of covariance with both treatments; each is compared with its control in all participants, and the interaction is estimated |
 
 The first endpoint of a design is the default, except for a device in a single arm, where it is `"binary"`. Two arguments change the question of a trial with a control:
 
@@ -270,6 +271,21 @@ writeLines(strwrap(sample_size_text()))
 
 The report gives the result of each stage and of the closed test (`selection_result()`). Its models of both stages contain the stage as a covariate, because the doses that were not selected were given in the first stage only. `create_trial("demo", design = "dose_selection", example = TRUE)` creates the finished example.
 
+## A 2 x 2 factorial design
+
+```{r, eval = FALSE}
+create_trial("ABC-130", design = "factorial")
+```
+
+`design = "factorial"` gives a trial of two treatments in four arms: both controls, each treatment with the control of the other, and both treatments. The two treatments with their controls stand under `factors:` in `study.yml`, and the four arms under `arms:`. The text is written for a drug in parallel groups, a test of superiority and a continuous endpoint, without an interim analysis. Each treatment is compared with its control at the margins of the 2 x 2 table, that is, in all participants, in one analysis of covariance that holds both treatments. The model with their interaction gives the interaction, the comparison of each treatment within each level of the other and the means of the four arms (`factorial_effects()`). The text on the sample size gives the number of participants for each comparison and the power for an interaction:
+
+```{r}
+study <- read_study(example_study("factorial"))
+writeLines(strwrap(sample_size_text()))
+```
+
+If the treatments interact, the comparison at the margins estimates the effect of a treatment averaged over the two levels of the other, as allocated, and not its effect alone. The protocol follows the extension of the SPIRIT statement for factorial trials, and the report that of the CONSORT statement (Kahan and others 2023). `tlf_factorial()` and `fig_factorial()` show the comparisons at the margins and inside the table, `tlf_cells()` the means of the four arms. `create_trial("demo", design = "factorial", example = TRUE)` creates the finished example.
+
 ## Trials without a template
 
 There is no template text for
@@ -278,10 +294,14 @@ There is no template text for
 * counts and recurrent events as primary endpoint;
 * a binary endpoint or the time to an event in a cross-over trial, and the time to an event in a trial with clusters;
 * an interim analysis with the time to an event or non-inferiority, and one with more than two arms that does not select a single dose;
-* factorial and stepped-wedge designs.
+* stepped-wedge designs, and factorial designs other than a 2 x 2 design of a drug with a continuous endpoint.
 
 If one of the designs is close, create its files and rewrite the primary analysis. With `type: none` the calculation of the sample size is described in your own words under `rationale`.
 
-## Reference
+## References
+
+Kahan BC, Hall SS, Beller EM, and others (2023). Reporting of factorial randomized trials: extension of the CONSORT 2010 statement. *JAMA* 330(21), 2106-2114. <https://doi.org/10.1001/jama.2023.19793>
+
+Kahan BC, Hall SS, Beller EM, and others (2023). Consensus statement for protocols of factorial randomized trials: extension of the SPIRIT 2013 statement. *JAMA Network Open* 6(12), e2346121. <https://doi.org/10.1001/jamanetworkopen.2023.46121>
 
 Simon R (1989). Optimal two-stage designs for phase II clinical trials. *Controlled Clinical Trials* 10(1), 1-10. <https://doi.org/10.1016/0197-2456(89)90015-9>
