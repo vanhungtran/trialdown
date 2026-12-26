@@ -21,8 +21,12 @@ cohort of a single-arm trial), \code{per_comparison} (cross-over design),
 \code{evaluable}, \code{randomised} (in a single-arm trial: enrolled) and \code{planned}; the
 numbers are \code{NA} if an assumption is still a placeholder. Further elements depend on
 the type: \code{events} (in the two arms of a comparison), \code{clusters} (per arm) and
-\code{design_effect}, \code{successes} (needed to meet a performance goal), and \code{stages}, the
-two-stage design.
+\code{design_effect}, \code{successes} (needed to meet a performance goal), \code{stages}, the
+two-stage design, and with an interim analysis \code{interim} (from \code{\link[=interim_design]{interim_design()}}),
+\code{fixed_per_arm} (the number for a single analysis), \code{looks_per_arm} (the number per
+arm at each analysis), \code{expected_per_arm} (without and with the assumed effect, if the
+size is not changed) and for an adaptive design \code{largest_per_arm} and
+\code{largest_randomised}.
 \code{sample_size_text()} returns a character string.
 }
 \description{
@@ -83,11 +87,22 @@ true rate is \code{p1}.
 }
 }
 
+\section{Interim analyses}{
+
+A trial with an \verb{interim:} section (\code{\link[=interim_design]{interim_design()}}) needs more participants than one
+that is analysed once: the number for a single analysis is multiplied by the inflation
+factor of the design (Jennison and Turnbull 2000, chapter 2). The result also has the
+numbers at each analysis, the expected numbers with and without the assumed effect, and
+for an adaptive design the largest number, reached if the second stage is enlarged as
+far as \code{max_increase} allows. This is covered for two arms, a test of superiority and a
+continuous or binary endpoint.
+}
+
 \section{Other calculations}{
 
 With \code{type: none} the text states the planned number and the reason given under
-\code{rationale}. For anything else (unequal allocation, counts, several looks at the data)
-use a dedicated program, set \code{type: none}, and describe the calculation there.
+\code{rationale}. For anything else (unequal allocation, counts, interim analyses of a time
+to event) use a dedicated program, set \code{type: none}, and describe the calculation there.
 
 In a cross-over trial the sequences decide how many participants a comparison
 needs. If all of them hold every arm, each participant counts for each

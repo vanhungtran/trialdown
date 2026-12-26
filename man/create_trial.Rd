@@ -6,7 +6,8 @@
 \usage{
 create_trial(
   path,
-  design = c("parallel", "crossover", "dose_escalation", "single_arm"),
+  design = c("parallel", "crossover", "dose_escalation", "single_arm",
+    "group_sequential", "adaptive"),
   product = c("drug", "device"),
   documents = c("protocol", "sap", "report"),
   report = if (example) "csr" else "tables",
@@ -24,7 +25,11 @@ create_trial(
 overwritten.}
 
 \item{design}{\code{"parallel"}, \code{"crossover"}, \code{"dose_escalation"} (single and
-multiple ascending doses) or \code{"single_arm"} (one treatment without a control).}
+multiple ascending doses), \code{"single_arm"} (one treatment without a control),
+\code{"group_sequential"} (two arms in parallel groups with interim analyses that can stop
+the trial) or \code{"adaptive"} (two arms in parallel groups with one interim analysis
+that can also enlarge the second stage). The last two are parallel trials with an
+\verb{interim:} section in \code{study.yml}; see \code{\link[=interim_design]{interim_design()}}.}
 
 \item{product}{\code{"drug"} or \code{"device"}. A device changes the safety
 definitions, the identifiers and the title of the protocol.}
@@ -84,6 +89,9 @@ list.files("my-trial")
 # A non-inferiority trial with the time to an event as primary endpoint
 create_trial("my-other-trial", design = "parallel", endpoint = "time_to_event",
              comparison = "noninferiority", documents = "sap")
+
+# A trial with an interim analysis that can stop it or enlarge its second stage
+create_trial("my-adaptive-trial", design = "adaptive", documents = "sap")
 
 # The finished documents of an invented trial
 create_trial("example-trial", design = "crossover", example = TRUE)

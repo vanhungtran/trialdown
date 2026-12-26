@@ -5,12 +5,12 @@
 \title{Path to the study file of a finished example}
 \usage{
 example_study(
-  design = c("parallel", "crossover", "dose_escalation", "single_arm")
+  design = c("parallel", "crossover", "dose_escalation", "single_arm", "adaptive")
 )
 }
 \arguments{
-\item{design}{\code{"parallel"}, \code{"crossover"}, \code{"dose_escalation"} or
-\code{"single_arm"}.}
+\item{design}{\code{"parallel"}, \code{"crossover"}, \code{"dose_escalation"}, \code{"single_arm"} or
+\code{"adaptive"}.}
 }
 \value{
 A file path.

@@ -13,7 +13,8 @@ combinations <- expand.grid(design = c(designs, "single_arm"),
                             endpoint = c("continuous", "binary", "time_to_event", "tumour_response", "none"),
                             comparison = c("superiority", "noninferiority"), cluster = c(FALSE, TRUE),
                             product = c("drug", "device"), pk = c(FALSE, TRUE), multicentre = c(FALSE, TRUE),
-                            report = c("tables", "csr"), stringsAsFactors = FALSE)
+                            report = c("tables", "csr"), interim = c("none", "group_sequential", "adaptive"),
+                            stringsAsFactors = FALSE)
 # Those that the templates have text for
 possible <- vapply(seq_len(nrow(combinations)), function(i) {
   !inherits(try(do.call(template_options, combinations[i, ]), silent = TRUE), "try-error")
@@ -37,10 +38,12 @@ documents <- unlist(lapply(seq_len(nrow(combinations)), function(i) {
 documents <- documents[!duplicated(lapply(documents, `[[`, "lines"))]
 
 test_that("the options fit each other, or the message says what does", {
-  # 16 kinds of parallel trial, 4 of a cross-over, 2 of a dose escalation, and of one arm 2 with a
-  # tumour response (drug) and 4 with a success rate; each with or without pk, in both reports
+  # 16 kinds of parallel trial without and 8 with interim analyses (2 endpoints, 2 products and 2
+  # designs), 4 of a cross-over, 2 of a dose escalation, and of one arm 2 with a tumour response
+  # (drug) and 4 with a success rate; each with or without pk, in both reports
   n <- table(combinations$design)
-  expect_equal(as.vector(n[c("parallel", "crossover", "dose_escalation", "single_arm")]), c(16 * 8, 4 * 8, 2 * 8, 2 * 4 + 2 * 8))
+  expect_equal(as.vector(n[c("parallel", "crossover", "dose_escalation", "single_arm")]), c((16 + 8) * 8, 4 * 8, 2 * 8, 2 * 4 + 2 * 8))
+  expect_equal(sum(combinations$interim != "none"), 8 * 8)
   expect_identical(template_options("single_arm")$endpoint, "tumour_response")
   expect_identical(template_options("single_arm", "device")$endpoint, "binary")
   expect_true(template_options("single_arm", "device")$goal)
@@ -115,6 +118,7 @@ test_that("every combination gives a study file without errors", {
     expect_identical(primary_type(s), combinations$endpoint[i])
     expect_identical(is_noninferiority(s), combinations$comparison[i] == "noninferiority")
     expect_identical(is_cluster(s), combinations$cluster[i])
+    expect_identical(interim_type(s), combinations$interim[i])
   }
 })
 

@@ -85,14 +85,14 @@ current_study <- function() {
 #' The filled-in `study.yml` of a trial that does not exist. With `create_trial(example
 #' = TRUE)` you get a copy of it together with the finished documents of that trial.
 #'
-#' @param design `"parallel"`, `"crossover"`, `"dose_escalation"` or
-#'   `"single_arm"`.
+#' @param design `"parallel"`, `"crossover"`, `"dose_escalation"`, `"single_arm"` or
+#'   `"adaptive"`.
 #' @return A file path.
 #' @export
 #' @examples
 #' study <- read_study(example_study("crossover"))
 #' study$title
-example_study <- function(design = c("parallel", "crossover", "dose_escalation", "single_arm")) {
+example_study <- function(design = c("parallel", "crossover", "dose_escalation", "single_arm", "adaptive")) {
   design <- match.arg(design)
   pkg_file("examples", design, "study.yml")
 }
@@ -100,7 +100,8 @@ example_study <- function(design = c("parallel", "crossover", "dose_escalation",
 #' @export
 print.trial_study <- function(x, ...) {
   writeLines(strwrap(paste0("<trial> ", x$id %||% "[no id]", ": ", x$title %||% "[no title]"), exdent = 2))
-  cat("  design:    ", x$design %||% "?", " (", x$product_type %||% "drug", ")\n", sep = "")
+  cat("  design:    ", x$design %||% "?", if (interim_type(x) != "none") paste0(", ", sub("_", " ", interim_type(x))),
+      " (", x$product_type %||% "drug", ")\n", sep = "")
   cat(if (is_single(x)) "  cohorts:   " else "  arms:      ", paste(arm_labels(x), collapse = ", "), "\n", sep = "")
   for (doc in names(x$documents)) {
     info <- document_info(doc, x)
@@ -237,6 +238,22 @@ check_study <- function(study = current_study()) {
   }
   if (!is_blank(study$comparison) && !study$comparison %in% c("superiority", "noninferiority")) {
     add("error", "comparison", "is '", study$comparison, "'; use superiority or noninferiority")
+  }
+  if (!is.null(study$interim)) {
+    it <- tryCatch(interim_design(study), error = function(e) e)
+    if (inherits(it, "error")) {
+      add("error", "interim", conditionMessage(it))
+    } else if (!is.null(it)) {
+      if (!identical(study$design %||% "parallel", "parallel") || length(study$arms) != 2 || is_noninferiority(study) ||
+          is_cluster(study) || !primary_type(study) %in% c("continuous", "binary")) {
+        add("error", "interim", "is written for two arms in parallel groups, a test of superiority and a continuous or binary endpoint")
+      }
+      if (identical(it$type, "adaptive") && !anyNA(c(it$conditional_power, it$promising, it$max_increase))) {
+        if (it$conditional_power <= 0 || it$conditional_power >= 1) add("error", "interim", "conditional_power is a probability between 0 and 1")
+        if (it$promising < 0 || it$promising >= it$conditional_power) add("error", "interim", "promising is at least 0 and below conditional_power")
+        if (it$max_increase < 1) add("error", "interim", "max_increase is 1 or more: the second stage is not made smaller")
+      }
+    }
   }
   files <- documents_beside(study)
   fields <- fields_of(files)

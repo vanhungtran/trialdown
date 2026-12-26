@@ -9,13 +9,34 @@
 
 template_options <- function(design = "parallel", product = "drug", pk = FALSE,
                              multicentre = !cluster, report = "tables", endpoint = NULL,
-                             comparison = "superiority", cluster = FALSE) {
+                             comparison = "superiority", cluster = FALSE, interim = "none") {
   endpoint <- endpoint %||% usual_endpoint(design, product)
-  check_options(design, product, multicentre, endpoint, comparison, cluster)
+  check_options(design, product, multicentre, endpoint, comparison, cluster, interim)
   tumour <- endpoint == "tumour_response"
   list(design = design, product = product, pk = pk, multicentre = multicentre, report = report, endpoint = endpoint,
        comparison = comparison, noninferiority = comparison == "noninferiority", cluster = cluster,
-       comparative = design %in% c("parallel", "crossover"), tumour = tumour, goal = design == "single_arm" && !tumour)
+       comparative = design %in% c("parallel", "crossover"), tumour = tumour, goal = design == "single_arm" && !tumour,
+       interim = interim)
+}
+
+# A group sequential or adaptive trial is a parallel trial with an interim analysis:
+# study.yml has design: parallel and a section interim:
+interim_designs <- c("group_sequential", "adaptive")
+interim_type <- function(study) {
+  type <- tolower(study$interim$type %||% "none")
+  if (type %in% interim_designs) type else "none"
+}
+
+# The name of a design as the user gives it: a parallel trial with an interim analysis
+# is "group_sequential" or "adaptive"
+design_name <- function(study) {
+  type <- interim_type(study)
+  if (type == "none") study$design %||% "parallel" else type
+}
+
+# The folder of the finished example of a design
+example_name <- function(options) {
+  if (is.null(options$interim) || identical(options$interim, "none")) options$design else options$interim
 }
 
 usual_endpoint <- function(design, product = "drug") {
@@ -23,7 +44,7 @@ usual_endpoint <- function(design, product = "drug") {
 }
 
 # The kinds of trial for which the templates have text
-check_options <- function(design, product, multicentre, endpoint, comparison, cluster) {
+check_options <- function(design, product, multicentre, endpoint, comparison, cluster, interim = "none") {
   known <- endpoint_types[[design]] %||% "none"
   if (!endpoint %in% known) {
     stop2("The templates for design = \"", design, "\" ", if (identical(known, "none")) "have no primary endpoint of efficacy, so leave endpoint out." else
@@ -40,6 +61,11 @@ check_options <- function(design, product, multicentre, endpoint, comparison, cl
   }
   if (cluster && multicentre) {
     stop2("With cluster = TRUE the clusters take the place of the centres; use multicentre = FALSE.")
+  }
+  if (interim != "none" && (design != "parallel" || !endpoint %in% c("continuous", "binary") ||
+                            comparison != "superiority" || cluster)) {
+    stop2("The text on interim analyses is written for two arms in parallel groups, a test of superiority and ",
+          "endpoint = \"continuous\" or \"binary\".")
   }
 }
 
@@ -98,7 +124,11 @@ resolve_template <- function(lines, options = template_options()) {
 #' @param path Folder to create. It may exist, but files in it are not
 #'   overwritten.
 #' @param design `"parallel"`, `"crossover"`, `"dose_escalation"` (single and
-#'   multiple ascending doses) or `"single_arm"` (one treatment without a control).
+#'   multiple ascending doses), `"single_arm"` (one treatment without a control),
+#'   `"group_sequential"` (two arms in parallel groups with interim analyses that can stop
+#'   the trial) or `"adaptive"` (two arms in parallel groups with one interim analysis
+#'   that can also enlarge the second stage). The last two are parallel trials with an
+#'   `interim:` section in `study.yml`; see [interim_design()].
 #' @param product `"drug"` or `"device"`. A device changes the safety
 #'   definitions, the identifiers and the title of the protocol.
 #' @param documents Which documents to create.
@@ -132,12 +162,16 @@ resolve_template <- function(lines, options = template_options()) {
 #' create_trial("my-other-trial", design = "parallel", endpoint = "time_to_event",
 #'              comparison = "noninferiority", documents = "sap")
 #'
+#' # A trial with an interim analysis that can stop it or enlarge its second stage
+#' create_trial("my-adaptive-trial", design = "adaptive", documents = "sap")
+#'
 #' # The finished documents of an invented trial
 #' create_trial("example-trial", design = "crossover", example = TRUE)
 #' check_placeholders("example-trial")
 #' setwd(old)
 create_trial <- function(path,
-                         design = c("parallel", "crossover", "dose_escalation", "single_arm"),
+                         design = c("parallel", "crossover", "dose_escalation", "single_arm",
+                                    "group_sequential", "adaptive"),
                          product = c("drug", "device"),
                          documents = c("protocol", "sap", "report"),
                          report = if (example) "csr" else "tables",
@@ -149,13 +183,15 @@ create_trial <- function(path,
                          comparison = c("superiority", "noninferiority"),
                          cluster = FALSE) {
   design <- match.arg(design)
+  interim <- if (design %in% interim_designs) design else "none"
+  if (interim != "none") design <- "parallel"
   product <- match.arg(product)
   report <- match.arg(report, c("tables", "csr"))
   style <- match.arg(style)
   documents <- match.arg(documents, several.ok = TRUE)
   comparison <- match.arg(comparison)
   if (!is.null(endpoint)) endpoint <- match.arg(endpoint, unique(unlist(endpoint_types)))
-  opts <- template_options(design, product, pk, multicentre, report, endpoint, comparison, cluster)
+  opts <- template_options(design, product, pk, multicentre, report, endpoint, comparison, cluster, interim)
   if (example) check_example(opts)
 
   new <- trial_files(documents, opts, example)
@@ -189,8 +225,8 @@ purpose_of <- function(files) {
 
 # The new files of a trial with their lines: templates, or the finished example
 trial_files <- function(documents, options, example = FALSE) {
-  files <- c("study.yml", "schedule.csv", "references.bib", if (example && "report" %in% documents) example_code(options$design))
-  source <- if (example) function(f) pkg_file("examples", options$design, f) else function(f) pkg_file("templates", f)
+  files <- c("study.yml", "schedule.csv", "references.bib", if (example && "report" %in% documents) example_code(example_name(options)))
+  source <- if (example) function(f) pkg_file("examples", example_name(options), f) else function(f) pkg_file("templates", f)
   out <- lapply(setNames(files, files), function(f) resolve_template(read_lines(source(f)), options))
   for (doc in documents) out[[paste0(doc, ".Rmd")]] <- document_lines(doc, options, example)
   if (example && options$report == "tables") {
@@ -204,7 +240,7 @@ trial_files <- function(documents, options, example = FALSE) {
 example_code <- function(design) list.files(pkg_file("examples", design), "\\.R$")
 
 document_lines <- function(document, options, example = FALSE) {
-  file <- if (example) pkg_file("examples", options$design, paste0(document, ".Rmd")) else
+  file <- if (example) pkg_file("examples", example_name(options), paste0(document, ".Rmd")) else
     pkg_file("templates", master_file(document, options))
   lines <- resolve_template(read_lines(file), options)
   if (options$product == "device") lines <- device_wording(lines)
@@ -218,7 +254,12 @@ check_example <- function(options) {
   if (options$product == "device") {
     stop2("There is no device example; use example = FALSE for the template.")
   }
-  own <- template_options(design, pk = design == "dose_escalation", multicentre = design %in% c("parallel", "single_arm"))
+  if (identical(options$interim, "group_sequential")) {
+    stop2("The finished example with an interim analysis is that of design = \"adaptive\"; without the change of the ",
+          "sample size it is a group sequential trial. Use example = FALSE for the template of a group sequential trial.")
+  }
+  own <- template_options(design, pk = design == "dose_escalation", multicentre = design %in% c("parallel", "single_arm"),
+                          interim = options$interim %||% "none")
   for (k in c("pk", "endpoint", "comparison", "cluster", "multicentre")) {
     if (!identical(options[[k]], own[[k]])) {
       stop2("The finished example of this design has ", k, " = ", own[[k]], "; use example = FALSE for a template with ",
@@ -243,8 +284,8 @@ add_document <- function(document, path, options, example = FALSE) {
   if (file.exists(file)) stop2("Not overwriting '", file, "'.")
   write_lines(document_lines(document, options, example), file)
   if (example && document == "report") {
-    for (f in example_code(options$design)) {
-      if (!file.exists(file.path(path, f))) write_lines(read_lines(pkg_file("examples", options$design, f)), file.path(path, f))
+    for (f in example_code(example_name(options))) {
+      if (!file.exists(file.path(path, f))) write_lines(read_lines(pkg_file("examples", example_name(options), f)), file.path(path, f))
     }
   }
   file
@@ -340,7 +381,7 @@ use_document <- function(document, path, design = NULL, example = FALSE, report 
   }
   study <- read_study(file.path(path, "study.yml"))
   own <- study$design %||% "parallel"
-  has <- list(design = own, endpoint = primary_type(study), cluster = is_cluster(study),
+  has <- list(design = design_name(study), endpoint = primary_type(study), cluster = is_cluster(study),
               comparison = if (is_noninferiority(study)) "noninferiority" else "superiority")
   asked <- list(design = design, endpoint = endpoint, cluster = cluster, comparison = comparison)
   for (k in names(asked)) if (!is.null(asked[[k]]) && !identical(asked[[k]], has[[k]])) {
@@ -352,11 +393,11 @@ use_document <- function(document, path, design = NULL, example = FALSE, report 
     pk = pk %||% (own == "dose_escalation"),
     multicentre = multicentre %||% (own %in% c("parallel", "single_arm") && !has$cluster),
     report = report %||% "tables",
-    endpoint = has$endpoint, comparison = has$comparison, cluster = has$cluster
+    endpoint = has$endpoint, comparison = has$comparison, cluster = has$cluster, interim = interim_type(study)
   )
   if (example) {
     check_example(options)
-    if (!identical(study$id, yaml::read_yaml(example_study(own))$id)) {
+    if (!identical(study$id, yaml::read_yaml(example_study(has$design))$id)) {
       stop2("'", path, "' holds the trial ", study$id, ". A finished example has a study.yml of its own, so give a new folder.")
     }
   }

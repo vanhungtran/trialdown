@@ -45,10 +45,19 @@
 #'   one-sided binomial test. The number is the smallest one that has the `power` if the
 #'   true rate is `p1`.
 #'
+#' @section Interim analyses:
+#' A trial with an `interim:` section ([interim_design()]) needs more participants than one
+#' that is analysed once: the number for a single analysis is multiplied by the inflation
+#' factor of the design (Jennison and Turnbull 2000, chapter 2). The result also has the
+#' numbers at each analysis, the expected numbers with and without the assumed effect, and
+#' for an adaptive design the largest number, reached if the second stage is enlarged as
+#' far as `max_increase` allows. This is covered for two arms, a test of superiority and a
+#' continuous or binary endpoint.
+#'
 #' @section Other calculations:
 #' With `type: none` the text states the planned number and the reason given under
-#' `rationale`. For anything else (unequal allocation, counts, several looks at the data)
-#' use a dedicated program, set `type: none`, and describe the calculation there.
+#' `rationale`. For anything else (unequal allocation, counts, interim analyses of a time
+#' to event) use a dedicated program, set `type: none`, and describe the calculation there.
 #'
 #' In a cross-over trial the sequences decide how many participants a comparison
 #' needs. If all of them hold every arm, each participant counts for each
@@ -62,8 +71,12 @@
 #'   `evaluable`, `randomised` (in a single-arm trial: enrolled) and `planned`; the
 #'   numbers are `NA` if an assumption is still a placeholder. Further elements depend on
 #'   the type: `events` (in the two arms of a comparison), `clusters` (per arm) and
-#'   `design_effect`, `successes` (needed to meet a performance goal), and `stages`, the
-#'   two-stage design.
+#'   `design_effect`, `successes` (needed to meet a performance goal), `stages`, the
+#'   two-stage design, and with an interim analysis `interim` (from [interim_design()]),
+#'   `fixed_per_arm` (the number for a single analysis), `looks_per_arm` (the number per
+#'   arm at each analysis), `expected_per_arm` (without and with the assumed effect, if the
+#'   size is not changed) and for an adaptive design `largest_per_arm` and
+#'   `largest_randomised`.
 #'   `sample_size_text()` returns a character string.
 #' @references
 #' Schoenfeld DA (1983). Sample-size formula for the proportional-hazards regression
@@ -116,6 +129,7 @@ sample_size <- function(study = current_study()) {
 
   inferiority <- is_noninferiority(study)
   cluster <- is_cluster(study)
+  interim <- interim_design(study)
   a <- list(alpha = num("alpha", if (inferiority) 0.025 else 0.05), power = num("power"),
             sides = num("sides", if (inferiority) 1 else 2), dropout = num("dropout", 0),
             delta = num("delta", if (inferiority) 0 else NA), sd = num("sd"), p_control = num("p_control"), p_test = num("p_test"),
@@ -132,6 +146,11 @@ sample_size <- function(study = current_study()) {
   }
   if (crossover && type == "binary") stop2("a binary endpoint in a cross-over design is not covered; use type: none")
   if (crossover && cluster) stop2("clusters are covered for a parallel trial only; use type: none")
+  if (!is.null(interim) && (crossover || cluster || inferiority || k != 2 || type == "time_to_event")) {
+    stop2("an interim analysis is covered for two arms in parallel groups, a test of superiority and a continuous ",
+          "or binary endpoint; use type: none")
+  }
+  out$interim <- interim
   if (anyNA(unlist(a[needed]))) return(out)
   check_assumptions(a, type, inferiority, cluster)
 
@@ -169,6 +188,11 @@ sample_size <- function(study = current_study()) {
     n <- stats::power.prop.test(p1 = a$p_control, p2 = a$p_test, sig.level = a$alpha, power = a$power,
                                 alternative = alternative)$n
   }
+  if (!is.null(interim)) {
+    out$fixed_per_arm <- whole(n)
+    if (is.na(interim$inflation)) return(out)
+    n <- n * interim$inflation
+  }
   n <- whole(n)
   if (crossover) {
     # Whole blocks of sequences
@@ -181,6 +205,15 @@ sample_size <- function(study = current_study()) {
     out$per_arm <- n
     out$evaluable <- n * k
     out$randomised <- as.integer(ceiling(n / (1 - a$dropout) - 1e-9) * k)
+  }
+  if (!is.null(interim)) {
+    out$looks_per_arm <- whole(interim$t * n)
+    out$expected_per_arm <- c(h0 = interim$h0$expected, h1 = interim$h1$expected) * n
+    if (interim$type == "adaptive") {
+      first <- out$looks_per_arm[1]
+      out$largest_per_arm <- first + whole(interim$max_increase * (n - first))
+      out$largest_randomised <- as.integer(ceiling(out$largest_per_arm / (1 - a$dropout) - 1e-9) * k)
+    }
   }
   out
 }
@@ -329,6 +362,10 @@ sample_size_text <- function(study = current_study(), document = NULL) {
       " of participants without a value for the primary endpoint, "
     text <- paste0(text, " To allow for ", show("dropout", "10%"), who, total, if (past) " were" else " are", " to be ", entry(study)$text, ".")
   }
+  if (identical(n$interim$type, "adaptive")) {
+    text <- paste0(text, " If the second stage is enlarged as far as allowed, ", count(n$largest_randomised / n$arms), " per arm (",
+                   count(n$largest_randomised), " in total) ", if (past) "were" else "are", " to be ", entry(study)$text, ".")
+  }
   if (!is.na(n$planned) && known && n$planned > n$randomised) text <- paste(text, plan)
   paste(c(text, rationale), collapse = " ")
 }
@@ -371,6 +408,12 @@ comparison_text <- function(study, n, raw, show, count, cluster) {
     paste(count(n$evaluable), "evaluable participants")
   } else {
     paste(count(n$per_arm), "evaluable participants per arm")
+  }
+  if (!is.null(n$interim)) {
+    fixed <- if (is.null(n$fixed_per_arm) || is.na(n$fixed_per_arm)) "[number]" else n$fixed_per_arm
+    text <- paste0("Analysed once, a ", sides, " ", test, " at the ", show("alpha", "5%"), " level would need ", fixed,
+                   " evaluable participants per arm for ", show("power", "power"), " power to ", effect, spread, ".")
+    return(paste(text, interim_text(n, count)))
   }
   text <- paste0("With ", who, ", a ", sides, " ", test, " at the ", show("alpha", if (n$inferiority) "2.5%" else "5%"),
                  " level has ", show("power", "power"), " power to ", effect, spread, ".")

@@ -10,9 +10,17 @@ short_title: "[Short title]"
 phase: "[Phase]"
 # end
 # if: design == "parallel"
-design: parallel              # parallel, crossover, dose_escalation or single_arm
-# if: !cluster && !noninferiority
+# parallel, crossover, dose_escalation or single_arm; a group sequential or adaptive
+# trial is a parallel one with the section interim: below
+design: parallel
+# if: !cluster && !noninferiority && interim == "none"
 design_text: "[Randomised, double-blind, placebo-controlled, parallel-group trial]"
+# end
+# if: interim == "group_sequential"
+design_text: "[Randomised, double-blind, placebo-controlled, parallel-group, group sequential trial]"
+# end
+# if: interim == "adaptive"
+design_text: "[Randomised, double-blind, placebo-controlled, parallel-group trial with two stages and an adaptive sample size]"
 # end
 # if: !cluster && noninferiority
 design_text: "[Randomised, double-blind, active-controlled, parallel-group non-inferiority trial]"
@@ -507,6 +515,38 @@ sample_size:
   type: none
   planned: "[number of participants in the protocol]"
   rationale: "[The number per cohort is usual for a first trial in humans and is not based on a power calculation. With 6 participants on a dose, the probability of seeing an adverse event at least once is 47% if its true frequency is 10%, 82% if it is 25% and 98% if it is 50%.]"
+# end
+
+# if: interim != "none"
+# Interim analyses, read by interim_design(): the bounds, the larger sample size and the
+# tables of the plan follow from these lines. See ?interim_design.
+interim:
+# if: interim == "group_sequential"
+  type: group_sequential      # group_sequential or adaptive
+  # information: share of the participants with a value of the primary endpoint at each
+  # interim analysis; for two interim analyses a list such as [0.33, 0.67]
+  information: "[share, for example 0.5]"
+# end
+# if: interim == "adaptive"
+  type: adaptive              # group_sequential or adaptive
+  # information: share of the participants with a value of the primary endpoint at the
+  # interim analysis, the end of the first stage
+  information: "[share, for example 0.5]"
+# end
+  # spending: efficacy bounds from an alpha-spending function, obf (O'Brien-Fleming
+  # type), pocock (Pocock type) or hsd (Hwang, Shih and DeCani, with gamma: -4)
+  spending: obf
+  # futility: the trial stops if the z statistic at an interim analysis is below this
+  # value (non-binding); empty for no stop for futility
+  futility: "[z value, for example 0]"
+# if: interim == "adaptive"
+  # The second stage is enlarged if the conditional power at the observed effect is at
+  # least promising and below conditional_power, to reach conditional_power, up to
+  # max_increase times its planned size
+  conditional_power: 0.9
+  promising: "[conditional power, for example 0.3; 0 to enlarge whenever it is below conditional_power]"
+  max_increase: 2
+# end
 # end
 
 analysis_sets:
