@@ -5,7 +5,7 @@ id: "DEMO-01"
 title: "A randomised, double-blind, vehicle-controlled, parallel-group trial of Product X cream in adults with moderate atopic dermatitis"
 short_title: "Product X cream in atopic dermatitis"
 phase: "2"
-design: parallel              # parallel, crossover or dose_escalation
+design: parallel              # parallel, crossover, dose_escalation or single_arm
 design_text: "Randomised, double-blind, vehicle-controlled, parallel-group, multicentre trial"
 product_type: drug            # drug or device
 style: navy

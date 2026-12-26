@@ -5,7 +5,7 @@ id: "DEMO-02"
 title: "A randomised, double-blind, placebo-controlled, two-period cross-over trial of a single dose of Product Y inhaler in adults with mild asthma"
 short_title: "Product Y inhaler in asthma"
 phase: "2"
-design: crossover             # parallel, crossover or dose_escalation
+design: crossover             # parallel, crossover, dose_escalation or single_arm
 design_text: "Randomised, double-blind, placebo-controlled, two-period cross-over trial"
 sequences: ["Product Y then Placebo", "Placebo then Product Y"]
 washout: "7 to 14 days"

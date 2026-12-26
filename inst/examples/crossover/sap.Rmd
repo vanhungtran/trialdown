@@ -343,7 +343,7 @@ None.
 
 # Computing environment
 
-The analyses are done with R, version 4.6.1, its package nlme (mixed model) and trialdown 0.1.0 (model means, tables and figures). Multiple imputation and Rubin's rules are programmed for this trial in base R; the programs are part of the report. No other program is used. The versions in use are recorded with the results.
+The analyses are done with R, version 4.6.1, its package nlme (mixed model) and trialdown 0.2.0 (model means, tables and figures). Multiple imputation and Rubin's rules are programmed for this trial in base R; the programs are part of the report. No other program is used. The versions in use are recorded with the results.
 
 # Quality assurance of statistical programming
 
@@ -583,6 +583,10 @@ fig_flow(sets = sets, arm = "TRTSEQP")
 ```{r fig-shell-profile, fig.cap="Shell: mean change in the FEV1 over the treatment day"}
 fig_profile(visits = c("Baseline", "0.5", "1", "2", "4", "6"), xlab = "Hours after the dose",
             ylab = "Mean change from baseline in the FEV1 (L)", increase = TRUE)
+```
+
+```{r fig-shell-individual, fig.cap="Shell: change in the FEV1 of each participant"}
+fig_individual(shell_times = c(0, 0.5, 1, 2, 4, 6), xlab = "Hours after the dose", ylab = "Change in the FEV1 (L)")
 ```
 
 ```{r fig-shell-forest, fig.cap="Shell: treatment difference in the planned analyses"}
