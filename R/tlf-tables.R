@@ -602,8 +602,9 @@ finish_header <- function(ft) {
 #' @param ratio Are the comparisons ratios?
 #' @param percent Are the values proportions? They are printed in percent, and their
 #'   differences in percentage points.
-#' @param margin Non-inferiority margin in the units of `contrasts`, or `NULL` for none.
-#'   With `NA` the row holds a placeholder.
+#' @param margin Non-inferiority margin in the units of `contrasts`, two numbers for the
+#'   lower and upper limit of an equivalence range, or `NULL` for none. With `NA` the row
+#'   holds a placeholder.
 #' @param label Label of the first rows. `NULL` gives a shell of the comparisons only, for
 #'   a hazard ratio for example.
 #' @param level Confidence level, for the row labels.
@@ -632,12 +633,20 @@ tlf_effect <- function(means = NULL, contrasts = NULL, digits = if (percent) 1 e
   ci <- paste0(format(100 * level), "% confidence interval")
   what <- paste0(if (ratio) "Ratio to " else "Difference from ", control, if (percent) " (percentage points)")
   labels <- c("n", if (!is.null(label)) paste0(label, if (percent) ", %", " (standard error)"), paste0(ci, if (percent) " (%)"))
-  labels2 <- c("Estimate", ci, if (!is.null(margin)) "Non-inferiority margin", if (test) "p-value")
+  equivalence <- length(margin) == 2
+  labels2 <- c("Estimate", ci, if (!is.null(margin)) if (equivalence) "Equivalence range" else "Non-inferiority margin",
+               if (test) "p-value")
   scale <- if (percent) 100 else 1
-  limit <- if (!is.null(margin)) if (is.na(margin)) "[margin]" else fmt_num(scale * margin, digits)
+  limit <- if (!is.null(margin)) {
+    if (anyNA(margin)) {
+      if (equivalence) "[equivalence range]" else "[margin]"
+    } else {
+      paste(fmt_num(scale * margin, digits), collapse = " to ")
+    }
+  }
   if (shell) {
     v <- xx(digits)
-    if (!is.null(margin) && is.na(margin)) limit <- v
+    if (!is.null(margin) && anyNA(margin)) limit <- if (equivalence) paste(v, "to", v) else v
     if (is.null(label)) arms <- setdiff(arms, control)
     top <- if (!is.null(label)) sapply(arms, function(k) c("XX", paste0(v, " (", v, ")"), paste(v, "to", v)))
     low <- sapply(arms, function(k) if (k == control) rep("", length(labels2)) else

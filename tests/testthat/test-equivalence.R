@@ -66,3 +66,14 @@ test_that("equivalence is offered for two arms in parallel groups only", {
   expect_error(template_options("parallel", comparison = "equivalence", cluster = TRUE, multicentre = FALSE), "without clusters")
   expect_identical(check_study(equivalence_study())$message[check_study(equivalence_study())$field == "sample_size"], character())
 })
+
+test_that("tlf_effect() prints the equivalence range", {
+  read_study(example_study())
+  x <- data.frame(arm = "Product X", estimate = 1.2, lower = -6.1, upper = 8.5)
+  text <- unlist(tlf_effect(contrasts = x, margin = c(-15, 15))$body$dataset)
+  expect_true("Equivalence range" %in% text)
+  expect_match(text, "^[-\u2212]15.00 to 15.00$", all = FALSE)
+  shell <- unlist(tlf_effect(margin = c(NA, NA))$body$dataset)
+  expect_true("Equivalence range" %in% shell)
+  expect_false("Non-inferiority margin" %in% shell)
+})
