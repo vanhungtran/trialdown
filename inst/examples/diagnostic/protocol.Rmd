@@ -1,0 +1,344 @@
+---
+output:
+  trialdown::trial_docx:
+    document: protocol
+    guidance: false
+bibliography: references.bib
+link-citations: true
+---
+
+<!--
+The finished protocol of the invented study DEMO-12. The devices, the sponsor, the people
+and all numbers do not exist. Facts that the documents share stand in study.yml and are
+printed from there. render_trial() writes the Word file, and so does the Knit button of RStudio.
+-->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "protocol")
+
+# The table of the index tests, from index_tests in study.yml
+index_test_table <- function(tests = study$index_tests) {
+  cell <- function(x) if (is.null(x)) "" else gsub("|", "/", as.character(x), fixed = TRUE)
+  rows <- vapply(tests, function(t) paste(cell(t$label), cell(t$description), cell(t$positive), sep = " | "), "")
+  text_table(paste(c("Index test | Description | Positive result", rows), collapse = "\n"), widths = c(1.5, 2.6, 2.4))
+}
+```
+
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Contacts {.unnumbered}
+
+```{r contacts}
+contacts_table()
+```
+
+# Signatures {.unnumbered}
+
+The undersigned have read this plan and approve it. They will conduct the study in accordance with it, with ISO 20916 and with the applicable law.
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Synopsis {.unnumbered}
+
+```{r synopsis}
+synopsis_table()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+\newpage
+
+# Background
+
+## Target condition and need for the study
+
+Influenza causes a large part of the acute respiratory illnesses that adults bring to their general practitioner in winter. Antiviral treatment helps most when it starts within two days of the first symptoms, so the decision is made at the first visit. On clinical signs alone, influenza cannot be told reliably from other respiratory infections, and a test by RT-PCR in a laboratory gives its result only after one or two days. A rapid test in the practice could guide the treatment at the visit itself, if it is accurate enough in the persons who are seen there.
+
+## Index tests
+
+Test A is a lateral-flow test that detects the nucleoprotein antigens of influenza A and B on an anterior nasal swab; the nurse reads it by eye after 15 minutes. Test B detects the same antigens by fluorescence and is read by a small analyser, which removes the judgement of the reader. Both tests carry the CE mark for professional use (invented). Earlier studies of tests of these kinds found sensitivities between 70% and 90% against RT-PCR, mostly in hospitals and in children (invented).
+
+## Intended use and clinical role
+
+The tests are intended for adults with an acute respiratory illness at their first visit in general practice. A positive result supports antiviral treatment and advice on staying at home; a negative result does not exclude influenza when the clinical suspicion is high. The tests would replace the clinical judgement alone, before any laboratory test, so a high specificity matters for the decision to treat and the sensitivity decides how many persons with influenza are missed.
+
+## Benefits and risks
+
+The participants have no direct benefit; later patients may receive a better-founded treatment. The risks are those of the swabs: short discomfort, a little bleeding from the nose, and rarely a fainting reaction. The results of the index tests are not given to the treating physicians, because the accuracy of the tests is not yet known; the participants are treated as usual, and the result of the RT-PCR is sent to the practice on the next day. The risks are low and are acceptable for the knowledge gained.
+
+## Reasons for the design
+
+The participants are enrolled consecutively in the practices, so that they represent the persons in whom the tests would be used. RT-PCR of a nasopharyngeal swab is the most sensitive and specific method for influenza that is available, and it is done in every participant, whatever the results of the index tests, so that the sensitivity and the specificity are not biased by partial verification [@fda2007]. Each participant has both index tests, so that the two tests are compared in the same persons.
+
+# Details of the study
+
+## Objectives and endpoints
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+## Design
+
+`r study$design_text`.
+Each participant has the index tests and the reference standard, so that each index test is compared with the reference standard and the index tests are compared with each other in the same participants. The readers of each test do not know the other results.
+The study is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The study ends with the telephone call of the last participant.
+
+```{r fig-schema, fig.cap="Design of the study"}
+fig_schema()
+```
+
+## Target condition and reference standard
+
+The target condition is `r study$target_condition`. The reference standard is `r study$reference_standard`.
+
+The target condition is present if the RT-PCR detects influenza A or B with a cycle threshold below 40. RT-PCR is the method that guidelines and earlier studies of rapid tests use as the reference (invented). The assessors of the reference standard do not know the results of the index tests and see only the number of the sample. The reference swab is taken after the nasal swabs and within 2 hours of them; no antiviral treatment starts before it is taken.
+
+## Index tests
+
+```{r index-tests, tab.id="tbl-index", tab.cap="Index tests"}
+index_test_table()
+```
+
+The rule for a positive result of each index test (Table \@ref(tab:tbl-index)) is fixed before the first participant is enrolled and is not changed after results are known. Test A is read by the practice nurse who took the swab, who does not know the result of Test B or of the reference standard; Test B is read by its analyser, and its result is printed and sealed in an envelope. A result that cannot be read as positive or negative is recorded as indeterminate, with the reason. A test without a visible control line, or with an error message of the analyser, is repeated once on the remaining material of the same swab, and the result of the repeat counts.
+
+## Study population
+
+The study population consists of adults who see their general practitioner for an acute respiratory illness during the influenza season, in 4 practices in towns and in the country. Recruitment runs from November 2029 to March 2030 on working days, during the opening hours of the practices.
+
+Participants are enrolled consecutively: every person who meets the criteria during the period of recruitment is asked to take part, and every person who is screened is recorded, with the reason if the person is not enrolled.
+
+### Inclusion criteria
+
+Participants must meet all of the following criteria:
+
+`r eligibility_list("inclusion")`
+
+### Exclusion criteria
+
+Participants who meet any of the following criteria are not included:
+
+`r eligibility_list("exclusion")`
+
+### Screening failures
+
+Persons who sign the consent form but are not enrolled are screening failures. Demographic data and the reason are recorded.
+
+## Study procedures
+
+All procedures of day 1 take place at one visit: consent, the check of the criteria, the medical history and the symptoms, two anterior nasal swabs for the index tests, and the nasopharyngeal swab for the reference standard. The practice nurse calls the participant on day 8 to ask about adverse events and the final diagnosis.
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+schedule_table("schedule.csv", orientation = "portrait")
+```
+
+## Assessments
+
+### Samples and testing
+
+The two anterior nasal swabs are taken one after the other from both nostrils with the swabs of the kits; the order of Test A and Test B alternates from one participant to the next. Both tests are done in the practice at room temperature within 30 minutes of the swab. The nasopharyngeal swab is placed in viral transport medium, kept at 2 to 8 °C and taken to the central laboratory within 48 hours. The nurses are trained in the swabs and in reading Test A before the study starts. Each kit is checked with its external positive and negative controls at the start of each new lot.
+
+### Severity and alternative diagnoses
+
+The severity of the illness (mild, moderate or severe, by the judgement of the general practitioner) is recorded at enrolment, and the final diagnosis is recorded at the telephone call on day 8, so that the spectrum of the participants with and without influenza can be described.
+
+### Safety
+
+Adverse events are recorded as described in section \@ref(ae). The procedures with a risk are the nasal and the nasopharyngeal swabs.
+
+# Investigational devices
+
+## Description
+
+Test A and Test B are CE-marked in vitro diagnostic devices for professional use (invented), used within their intended purpose; the analyser of Test B has the software version that is on the market. The instructions for use and for reading are given in the appendix.
+
+## Packaging, labelling and storage
+
+The devices are packed and labelled by Example Diagnostics as the applicable regulation requires. Each kit carries a study label with the study number in addition to its usual label.
+They are stored at 2 to 30 °C in a locked cupboard with access for the study staff only. The temperature is recorded daily.
+
+## Accountability
+
+The investigator keeps records of all devices received, used, returned and destroyed, with lot numbers and expiry dates. Unused devices are returned to the sponsor at the end of the study.
+
+## Enrolment {#enrolment}
+
+There is no randomisation. Participants who meet all criteria are enrolled one after another. The general practitioner confirms the eligibility before the first swab.
+
+## Blinding
+
+The readers of each index test do not know the result of the reference standard or of the other index test, and the assessors of the reference standard do not know the results of the index tests. The two tests are done by different persons at the same visit or, where this is not possible, Test B is printed and sealed before Test A is read; the laboratory receives only coded samples.
+
+## Device deficiencies
+
+A device deficiency is an inadequacy of a device in its identity, quality, durability, reliability, safety or performance. This includes malfunctions, use errors and inadequate information from the manufacturer. The investigator records every deficiency with the form in the appendix and states whether it could have led to a serious adverse event. Such deficiencies are reported in the same time as a serious adverse event. A test that gives no valid result, for example because a control fails, is recorded as a deficiency and its result as indeterminate.
+
+# Concomitant medication
+
+Medication taken in the 14 days before enrolment and up to the telephone call on day 8 is recorded with substance, dose, reason and dates. Nasal sprays used within 2 hours before the swabs are recorded because they may change the result of an index test.
+
+# Completion and withdrawal {#withdrawal}
+
+A participant completes the study with the telephone call on day 8. A participant can withdraw at any time; results obtained up to then are used unless national law gives the participant the right to have them deleted. Participants who withdraw are not replaced. Participants without a result of the reference standard are not in the analyses of accuracy, but they are counted in the flow of participants.
+
+The sponsor may stop the study or close a practice if the devices are withdrawn from the market or if the practice does not follow the protocol. The investigators, the ethics committees and the authorities are informed at once.
+
+# Adverse events {#ae}
+
+## Definitions
+
+The definitions below follow ISO 20916.
+
+An **adverse event** (AE) is any untoward medical occurrence, unintended disease or injury, or untoward clinical sign, including an abnormal laboratory finding, in a participant, user or other person, whether or not it is related to the device.
+
+An **adverse device effect** (ADE) is an adverse event related to the use of the device, including events from insufficient instructions, malfunction or use error.
+
+A **serious adverse event** (SAE) is an adverse event that
+
+- led to death,
+- led to serious deterioration in health: a life-threatening illness or injury, a permanent impairment, a stay in hospital or its prolongation, a medical or surgical intervention to prevent a life-threatening illness or a permanent impairment, or a chronic disease, or
+- led to foetal distress, foetal death, a congenital anomaly or a birth defect.
+
+A **serious adverse device effect** (SADE) is an adverse device effect with a serious outcome.
+
+Bleeding from the nose that lasts longer than 10 minutes is an adverse event of special interest.
+
+## Severity and causality
+
+The investigator grades the severity as
+
+- **mild**: noticed, but daily activities are not affected;
+- **moderate**: daily activities are affected;
+- **severe**: daily activities are not possible.
+
+The causal relationship with the device or with a study procedure is judged as **related**, if there is a reasonable possibility that it caused the event, or **not related**.
+
+## Recording
+
+Adverse events are recorded from the first swab to the telephone call on day 8. Diagnosis, onset, end, severity, causality, seriousness, action taken and outcome are recorded. Events that continue at the last contact are followed until they are resolved or stable, for at most 30 days.
+
+## Reporting of serious adverse events
+
+The investigator reports every SAE to the sponsor representative within 24 hours of becoming aware of it, and sends further information as soon as it is available.
+
+The sponsor reports SAEs with a possible relationship to the device or to a study procedure, and device deficiencies that could have led to an SAE, to the competent authority within the time limits that the applicable regulation sets.
+
+# Data management
+
+Data are entered at the practice into an electronic case report form (eCRF) with Example Capture, version 5 (invented). Entries are checked by automatic rules and by the data manager; questions are answered by the practice in the system, and each change is recorded with time, person and reason. The results of each index test and of the reference standard are entered on separate forms, so that the person who enters one result does not see the others. The results of the RT-PCR are transferred from the laboratory system.
+
+Participants are identified by a number. The list that links numbers and names stays at the practice.
+
+Medical history and adverse events are coded with the Medical Dictionary for Regulatory Activities (MedDRA), medication with the WHO Drug Dictionary; the versions are given in the data management plan (DMP).
+
+The database is locked after all questions are answered, coding is complete, and deviations have been classified.
+
+# Quality control and monitoring
+
+The study is monitored by Example Monitoring. Monitoring is based on the risks of the study and is described in the monitoring plan. Monitors compare entries with source documents for all results of the index tests and of the reference standard, the consent forms and the serious adverse events, and for a sample of 20% of the other data. The investigator gives monitors, auditors and authorities access to the source documents.
+
+A deviation from the protocol is recorded with its reason. A deviation is allowed without prior approval only to remove an immediate hazard to a participant. Serious breaches are reported as the law requires.
+
+There is no data monitoring committee: the study has no treatment, and the risks of the swabs are low.
+
+# Statistics
+
+A statistical analysis plan (SAP) with the details of the analyses is signed before the first participant is enrolled.
+
+## Sample size
+
+`r sample_size_text()`
+
+The calculation follows Buderer [@buderer1996].
+
+## Analysis sets
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+analysis_sets_table()
+```
+
+## Primary analysis
+
+`r study$statistics`
+
+The 2 x 2 table of Test A against the reference standard gives the sensitivity, the proportion with a positive result among participants with the target condition, and the specificity, the proportion with a negative result among participants without it. Each is given with its two-sided 95% Wilson score confidence interval [@wilson1927]. Indeterminate results are counted and reported by the result of the reference standard; the primary analysis leaves them out of the 2 x 2 table, and a supplementary analysis counts them as wrong. No result is changed afterwards on the basis of another test [@fda2007].
+
+## Secondary analyses {#secondary-analyses}
+
+The two index tests are compared in the participants with a result of both tests and of the reference standard. The difference in sensitivity, and in specificity, between Test A and Test B is given with the 95% confidence interval of Tango [@tango1998] and is tested with the exact McNemar test [@mcnemar1947]. The predictive values are given with Wilson intervals and the likelihood ratios with intervals on the log scale [@simel1991]; the predictive values hold for the prevalence of this study only. The sensitivity and the specificity are also given for each practice, by sex and by age.
+
+## Safety
+
+Adverse events are summarised with the number and percentage of participants and the number of events. No tests are done.
+
+## Interim analysis {#interim-analysis}
+
+None is planned.
+
+# Ethics and regulatory aspects
+
+## Applicable rules
+
+The study is conducted in accordance with this plan, the Declaration of Helsinki, ISO 20916, Regulation (EU) 2017/746 and national law.
+
+## Approval and amendments
+
+The study starts after the approval of the competent authority and the ethics committee. Substantial changes to the protocol need their approval before they are applied, except where an immediate hazard has to be removed. All changes are listed in the version history.
+
+## Informed consent
+
+The investigator explains the study to each participant in plain language, orally and in writing, and gives time for questions and for a decision. Consent is given in writing before any study procedure. Participants can withdraw at any time without giving a reason and without disadvantage. Persons who cannot consent themselves are not enrolled. The remaining material of the swabs is destroyed after the analysis.
+
+## Data protection
+
+Personal data are processed according to Regulation (EU) 2016/679 (GDPR). Participants are told which data are collected, who receives them and what their rights are. No data are transferred outside the European Economic Area. A data breach is reported to the data protection authority within 72 hours.
+
+## Insurance and compensation
+
+The sponsor has insured the participants with Example Insurance, policy 0000-12 (invented), as national law requires. Participants receive no payment.
+
+## Registration, publication and data sharing
+
+The study is registered in ClinicalTrials.gov before the first participant is included. The results are published in the registry within 12 months of the end of the study and submitted to a journal whatever they are, following STARD 2015 [@bossuyt2015]. The investigators and the statistician are the authors. The protocol and the SAP are published with the results; data of single participants are shared on request after the publication.
+
+## Records
+
+The documentation of the study is kept for at least 10 years after the end of the study.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+# Instructions for reading the index tests {.appendix}
+
+Test A: read in daylight or under a white lamp at 15 minutes, not later than 20 minutes. A line at C and a line at A, B or both is positive for influenza A, B or both; a line at C alone is negative; no line at C is invalid and the test is repeated once. Test B: insert the cassette into the analyser at once; the analyser reads it after 12 minutes and prints positive for A, positive for B, negative or error.
+
+# Report form for device deficiencies {.appendix}
+
+Participant number, index test, lot number, date and time, kind of deficiency (no control line, error message, damaged packaging, use error, other), description, whether it could have led to a serious adverse event, action taken, and the signature of the person who recorded it.

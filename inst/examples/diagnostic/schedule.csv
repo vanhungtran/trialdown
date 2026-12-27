@@ -1,0 +1,18 @@
+Activity,Enrolment,Index tests,Reference standard,Follow-up
+Time,Day 1,Day 1,Day 1 (within 2 hours),Day 8 (telephone)
+Eligibility and consent,,,,
+Informed consent,X,,,
+Inclusion and exclusion criteria,X,,,
+"Demographic data, medical history, signs and symptoms",X,,,
+Severity of the illness,X,,,
+Prior and concomitant medication,X,,,X
+Index tests,,,,
+Two anterior nasal swabs,,X,,
+Test A read by eye at 15 minutes by the practice nurse,,X,,
+Test B read by its analyser,,X,,
+Reference standard,,,,
+Nasopharyngeal swab for RT-PCR in the central laboratory,,,X,
+Final diagnosis,,,,X
+Safety,,,,
+Device deficiencies,,X,,
+Adverse events,,X,X,X

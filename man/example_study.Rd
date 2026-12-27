@@ -6,13 +6,15 @@
 \usage{
 example_study(
   design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm",
-    "adaptive", "dose_selection", "factorial", "bioequivalence", "equivalence")
+    "adaptive", "dose_selection", "factorial", "bioequivalence", "equivalence",
+    "diagnostic")
 )
 }
 \arguments{
 \item{design}{\code{"parallel"}, \code{"crossover"}, \code{"within_person"}, \code{"dose_escalation"}, \code{"single_arm"},
-\code{"adaptive"}, \code{"dose_selection"}, \code{"factorial"}, \code{"bioequivalence"}, or
-\code{"equivalence"} for the parallel trial with \code{comparison = "equivalence"}.}
+\code{"adaptive"}, \code{"dose_selection"}, \code{"factorial"}, \code{"bioequivalence"},
+\code{"equivalence"} for the parallel trial with \code{comparison = "equivalence"}, or
+\code{"diagnostic"} for the study of the accuracy of two rapid tests.}
 }
 \value{
 A file path.

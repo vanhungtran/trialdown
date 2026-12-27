@@ -78,10 +78,7 @@ as STARD 2015 asks for in item 23, indeterminate results and missing results inc
 Without data they give the shells.
 }
 \examples{
-study <- list(design = "diagnostic", id = "DX-1", arms = list(list(id = "ALL", label = "All participants")),
-              index_tests = list(list(id = "A", label = "Test A"), list(id = "B", label = "Test B")),
-              sample_size = list(type = "accuracy", sensitivity = 0.85, specificity = 0.95,
-                                 prevalence = 0.3, width = 0.2, dropout = 0.1))
+study <- read_study(example_study("diagnostic"))
 tlf_accuracy(study = study)
 d <- example_trial_data(study)
 tlf_accuracy(d$adeff, study = study)

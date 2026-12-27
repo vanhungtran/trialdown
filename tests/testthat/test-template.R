@@ -452,3 +452,10 @@ test_that("the schedule of every combination is one table with the same number o
     expect_equal(length(unique(fields)), 1, info = label_of(i))
   }
 })
+
+test_that("the data file of each finished example names the study of its study.yml", {
+  for (dir in list.dirs(system.file("examples", package = "trialdown"), recursive = FALSE)) {
+    id <- yaml::read_yaml(file.path(dir, "study.yml"))$id
+    expect_match(readLines(file.path(dir, "simulate-data.R"), n = 1), id, fixed = TRUE, info = basename(dir))
+  }
+})

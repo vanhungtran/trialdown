@@ -1,0 +1,549 @@
+---
+output:
+  trialdown::trial_docx:
+    document: report
+    guidance: false
+bibliography: references.bib
+link-citations: true
+---
+
+<!--
+The finished report of the invented study DEMO-12. The devices, the sponsor, the people
+and all data do not exist. Facts that the documents share stand in study.yml and are
+printed from there; every number of the results is calculated from the data.
+render_trial() writes the Word file, and so does the Knit button of RStudio.
+-->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "report")
+```
+
+```{r data, include=FALSE}
+# Simulated data. The first lines of simulate-data.R say how your own data take their place.
+source("simulate-data.R", local = TRUE)
+check_trial_data(d)
+
+adsl <- d$adsl
+enrolled <- subset(adsl, ENRLFL == "Y")
+fas <- subset(adsl, FASFL == "Y")
+
+# Results of the index tests (one record for each participant and test) in the full analysis set
+res <- subset(d$adeff, USUBJID %in% fas$USUBJID)
+tests <- study$index_tests
+reference <- unique(res[c("USUBJID", "REFC")])
+
+# Participants with at least one index test: the denominator of the safety tables
+N <- arm_n(subset(adsl, SAFFL == "Y"), "TRT01A")
+
+# Adverse events from the first swab on, with the rules of the analysis plan for a missing
+# judgement. Events before it are listed only.
+teae <- subset(d$adae, TRTEMFL == "Y")
+teae$AEREL[is.na(teae$AEREL)] <- "RELATED"
+teae$AESEV[is.na(teae$AESEV)] <- "SEVERE"
+
+# Columns of adsl that flag the analysis sets
+sets <- c(
+  "Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL",
+  "Safety set" = "SAFFL"
+)
+
+# One measure of accuracy() as text: the percentage, n/N and the 95% confidence interval
+measure_text <- function(a, m) {
+  x <- a[a$measure == m, ]
+  paste0(fmt_num(100 * x$estimate, 1), "% (", x$n, "/", x$N, "; 95% CI ", fmt_num(100 * x$lower, 1), " to ",
+         fmt_num(100 * x$upper, 1), "%)")
+}
+
+# One difference of paired_accuracy() as text
+difference_text <- function(p, m) {
+  x <- p[p$measure == m, ]
+  f <- fmt_p(x$p)
+  paste0(fmt_num(100 * x$difference, 1), " percentage points (95% CI ", fmt_num(100 * x$lower, 1), " to ",
+         fmt_num(100 * x$upper, 1), "; ", if (startsWith(f, "<")) paste("p", sub("<", "< ", f)) else paste("p =", f), ")")
+}
+
+# Sensitivity and specificity of each index test in groups of participants
+accuracy_by <- function(groups) {
+  rows <- character()
+  for (g in names(groups)) for (t in tests) {
+    z <- subset(res, USUBJID %in% groups[[g]] & PARAMCD == t$id)
+    a <- accuracy(z$AVALC, z$REFC)
+    cell <- function(m) {
+      x <- a[a$measure == m, ]
+      if (x$N == 0) "0/0" else paste0(x$n, "/", x$N, " (", fmt_num(100 * x$estimate, 1), ")")
+    }
+    rows <- c(rows, paste(g, t$label, cell("Sensitivity"), cell("Specificity"), sep = " | "))
+  }
+  text_table(paste(c("Group | Index test | Sensitivity, n/N (%) | Specificity, n/N (%)", rows), collapse = "\n"),
+             widths = c(1.5, 1.8, 1.6, 1.6))
+}
+
+# Counts for the text
+first <- subset(res, PARAMCD == tests[[1]]$id)
+a1 <- accuracy(first$AVALC, first$REFC)
+second <- subset(res, PARAMCD == tests[[2]]$id)
+a2 <- accuracy(second$AVALC, second$REFC)
+both <- reshape(res[c("USUBJID", "REFC", "PARAMCD", "AVALC")], direction = "wide",
+                idvar = c("USUBJID", "REFC"), timevar = "PARAMCD")
+p12 <- paired_accuracy(both[[paste0("AVALC.", tests[[1]]$id)]], both[[paste0("AVALC.", tests[[2]]$id)]], both$REFC)
+worst1 <- accuracy(first$AVALC, first$REFC, indeterminate = "worst")
+not_in <- table(factor(adsl$SFREAS[adsl$ENRLFL == "N"]))
+odd <- function(n, word) paste(n, if (n == 1) word else paste0(word, "s"))
+indeterminate <- vapply(tests, function(t) sum(d$adeff$PARAMCD == t$id & d$adeff$AVALC %in% "Indeterminate"), 1L)
+```
+
+<!-- if: report == "csr" -->
+# Title page {.hidden}
+
+```{r cover}
+cover_page()
+```
+
+The first participant was enrolled on 4 November 2029 and the last telephone call took place on 27 March 2030. The principal investigator was Prof. B. Sample, and C. Demo was responsible for this report. The study was conducted in accordance with the protocol, ISO 20916 and the applicable law, including the archiving of essential documents.
+
+\newpage
+
+# Synopsis
+
+```{r synopsis}
+synopsis_table()
+```
+
+Of `r nrow(adsl)` persons screened, `r nrow(enrolled)` were enrolled and `r nrow(fas)` were in the full analysis set; `r sum(reference$REFC == "Positive")` of them had influenza by RT-PCR. Test A had a sensitivity of `r measure_text(a1, "Sensitivity")` and a specificity of `r measure_text(a1, "Specificity")`. In the same participants, the sensitivity of Test A minus that of Test B was `r difference_text(p12, "Sensitivity")`. No serious adverse event occurred. Test A missed about one in nine persons with influenza and gave few false positive results, so a positive result can support the decision to treat, and a negative result in a person with typical symptoms does not exclude influenza.
+
+\newpage
+
+# Table of contents
+
+<!---BLOCK_TOC--->
+
+## Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+## Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# List of abbreviations and definition of terms
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Ethics
+
+## Independent ethics committee or institutional review board
+
+The protocol, `r document_version("protocol")`, was reviewed by the ethics committee of Example University (invented), which approved it on 1 October 2029; the competent authority did not object on 8 October 2029. There were no amendments. The committee is named in appendix 16.1.3.
+
+## Ethical conduct of the study
+
+The study was conducted in accordance with the ethical principles of the Declaration of Helsinki.
+
+## Patient information and consent
+
+The general practitioner gave each person the written information and obtained written consent before the first swab, at the same visit. The consent form is given in appendix 16.1.3.
+
+# Investigators and study administrative structure
+
+```{r contacts}
+contacts_table()
+```
+
+The study was done in 4 general practices; the RT-PCR was done in the Laboratory of Virology of Example University Hospital. The investigators and their qualifications are listed in appendix 16.1.4.
+
+# Introduction
+
+Influenza causes many of the acute respiratory illnesses that adults bring to their general practitioner in winter, and antiviral treatment helps most when it starts early. A rapid test at the first visit could guide this treatment. This study measured the accuracy of two rapid antigen tests, Test A read by eye and Test B read by an analyser, against RT-PCR in adults seen in general practice, the setting in which the tests are intended to be used.
+
+# Study objectives
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+# Investigational plan
+
+## Overall study design and plan
+
+`r study$design_text`. Each participant had the index tests and the reference standard. The protocol is given in appendix 16.1.1.
+
+```{r fig-schema, fig.cap="Study design"}
+fig_schema()
+```
+
+## Discussion of the study design and choice of the reference standard
+
+The participants were enrolled consecutively in the practices, so that they represent the persons in whom the tests would be used. RT-PCR of a nasopharyngeal swab is the most sensitive method for influenza that is available, and it was done in every participant whatever the results of the index tests, so that the estimates are not biased by partial verification [@fda2007].
+
+## Selection of study population
+
+### Inclusion criteria
+
+`r eligibility_list("inclusion")`
+
+### Exclusion criteria
+
+`r eligibility_list("exclusion")`
+
+## Index tests and reference standard
+
+```{r index-tests, tab.id="tbl-index", tab.cap="Index tests"}
+cell <- function(x) if (is.null(x)) "" else gsub("|", "/", as.character(x), fixed = TRUE)
+text_table(paste(c("Index test | Description | Positive result",
+                   vapply(tests, function(t) paste(cell(t$label), cell(t$description), cell(t$positive), sep = " | "), "")),
+                 collapse = "\n"), widths = c(1.5, 2.6, 2.4))
+```
+
+The target condition was `r study$target_condition`. The reference standard was `r study$reference_standard`. Two lots of each test were used (appendix 16.1.6). The nurses were trained in the swabs and in reading Test A before the study; Test B was printed and sealed before Test A was read, and the laboratory received coded samples only.
+
+## Accuracy and safety variables
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+schedule_table("schedule.csv", orientation = "portrait")
+```
+
+## Data quality assurance
+
+The monitors visited each practice three times and compared all results of the index tests and of the reference standard with the source documents. Each new lot was checked with the external controls of its kit.
+
+## Statistical methods and determination of sample size
+
+### Statistical and analytical plans
+
+The analyses followed the statistical analysis plan (SAP), `r document_version("sap")`, which is given in appendix 16.1.9.
+
+### Determination of sample size
+
+`r sample_size_text()`
+
+## Changes in the conduct of the study or planned analyses {#changes}
+
+There were no changes in the conduct of the study or in the planned analyses.
+
+# Study participants
+
+<!-- end -->
+<!-- if: report == "tables" -->
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Signatures {.unnumbered}
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+# Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Introduction
+
+This report gives the results of study `r study$id`. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`; there were no differences (section \@ref(changes)). The database was locked on 15 April 2030.
+
+```{r fig-schema, fig.cap="Study design"}
+fig_schema()
+```
+
+# Participants
+
+<!-- end -->
+## Disposition
+
+`r nrow(adsl)` persons were screened and `r nrow(enrolled)` were enrolled; `r paste(paste(as.vector(not_in), tolower(names(not_in))), collapse = ", ")` were the reasons for the others. `r sum(adsl$SAFFL == "Y")` participants had at least one index test, and `r nrow(fas)` of them had a result of the reference standard and are in the full analysis set (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)).
+
+```{r fig-flow, fig.cap="Participant flow"}
+fig_flow(adsl, sets = sets, results = d$adeff)
+```
+
+```{r disposition, tab.id="tbl-disposition", tab.cap="Disposition"}
+tlf_disposition(adsl)
+```
+
+## Protocol deviations
+
+```{r deviations, tab.id="tbl-deviations", tab.cap="Protocol deviations"}
+tlf_terms(d$addv, arm_n(enrolled, "TRT01P"), class = "DVCAT", term = "DVTERM",
+          arm = "TRTP", any = "Any deviation", events = TRUE)
+```
+
+`r odd(nrow(fas) - sum(fas$PPROTFL == "Y"), "participant")` of the full analysis set had an important deviation and are not in the per-protocol set.
+
+<!-- if: report == "csr" -->
+# Accuracy evaluation
+
+<!-- end -->
+## Data sets analysed
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+tlf_sets(adsl, sets)
+```
+
+## Demographic and baseline characteristics
+
+`r sum(reference$REFC == "Positive")` of the `r nrow(reference)` participants of the full analysis set had influenza by RT-PCR (`r fmt_num(100 * mean(reference$REFC == "Positive"), 1)`%).
+
+```{r baseline, tab.id="tbl-baseline", tab.cap="Demographic and baseline characteristics, severity of the illness and final diagnoses"}
+tlf_baseline(fas, vars = c("Age (years)" = "AGE", "Sex" = "SEX", "Race" = "RACE",
+                           "Severity of the illness with influenza" = "SEVCAT",
+                           "Final diagnosis without influenza" = "ALTDX"),
+             levels = list(SEX = c("Female", "Male"), RACE = c("White", "Black", "Asian", "Other"),
+                           SEVCAT = c("Mild", "Moderate", "Severe"),
+                           ALTDX = c("Other infection", "Non-infectious cause", "No diagnosis")))
+```
+
+The participants were adults of working age and older, most with a mild or moderate illness, as in the general practices for which the tests are intended; persons with a severe illness who went straight to hospital are not represented.
+
+```{r history, tab.id="tbl-history", tab.cap="Medical history"}
+tlf_terms(d$admh, N, class = "MHBODSYS", term = "MHDECOD", any = "Any medical history")
+```
+
+<!-- if: report == "csr" -->
+## Accuracy results
+
+### Primary analysis {#primary}
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Accuracy
+
+## Primary analysis {#primary}
+
+<!-- end -->
+Against the reference standard, the sensitivity of `r tests[[1]]$label` was `r measure_text(a1, "Sensitivity")` and its specificity `r measure_text(a1, "Specificity")` (Table \@ref(tab:tbl-accuracy)). Table \@ref(tab:tbl-cross) shows the results of each index test against the reference standard.
+
+```{r cross, tab.id="tbl-cross", tab.cap="Results of the index tests against the reference standard"}
+tlf_cross(res)
+```
+
+```{r accuracy, tab.id="tbl-accuracy", tab.cap="Accuracy of the index tests"}
+tlf_accuracy(res)
+```
+
+Test A detected most infections with influenza and gave few false positive results; the lower limit of the interval of the sensitivity shows that it may miss up to about one in four infections.
+
+<!-- if: report == "csr" -->
+### Sensitivity and supplementary analyses
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Sensitivity and supplementary analyses
+
+<!-- end -->
+```{r accuracy-worst, tab.id="tbl-accuracy-worst", tab.cap="Accuracy with indeterminate results counted as wrong"}
+tlf_accuracy(res, indeterminate = "worst")
+```
+
+```{r accuracy-pps, tab.id="tbl-accuracy-pps", tab.cap="Accuracy in the per-protocol set"}
+tlf_accuracy(subset(res, USUBJID %in% adsl$USUBJID[adsl$PPROTFL == "Y"]))
+```
+
+With the indeterminate results counted as wrong, the sensitivity of Test A was `r measure_text(worst1, "Sensitivity")` and its specificity `r measure_text(worst1, "Specificity")`. The conclusions do not change, neither with the indeterminate results counted as wrong nor in the per-protocol set.
+
+<!-- if: report == "csr" -->
+### Comparison of the index tests
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Comparison of the index tests
+
+<!-- end -->
+In the same participants, the sensitivity of `r tests[[1]]$label` minus that of `r tests[[2]]$label` was `r difference_text(p12, "Sensitivity")`, and the difference of the specificities was `r difference_text(p12, "Specificity")` (Table \@ref(tab:tbl-paired)).
+
+```{r paired, tab.id="tbl-paired", tab.cap="Comparison of the two index tests"}
+tlf_paired(res)
+```
+
+The intervals include no difference and differences of a size that would matter, so the study cannot tell which test is more accurate.
+
+<!-- if: report == "csr" -->
+### Accuracy in subgroups
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Accuracy in subgroups
+
+<!-- end -->
+```{r subgroups, tab.id="tbl-subgroups", tab.cap="Sensitivity and specificity in subgroups"}
+accuracy_by(list("Women" = fas$USUBJID[fas$SEX == "Female"], "Men" = fas$USUBJID[fas$SEX == "Male"],
+                 "Below 40 years" = fas$USUBJID[fas$AGE < 40], "40 years and older" = fas$USUBJID[fas$AGE >= 40]))
+```
+
+```{r centres, tab.id="tbl-centres", tab.cap="Sensitivity and specificity by centre"}
+centres <- sort(unique(fas$SITEID))
+accuracy_by(setNames(lapply(centres, function(s) fas$USUBJID[fas$SITEID == s]), paste("Centre", centres)))
+```
+
+The subgroups and the practices are small, so their estimates are imprecise; they are exploratory, as the analysis plan says.
+
+<!-- if: report == "csr" -->
+### Statistical and analytical issues
+
+Indeterminate results were few and did not change the conclusions (Table \@ref(tab:tbl-accuracy-worst)). Participants without a result of the reference standard are listed in Table \@ref(tab:tbl-listing-noref).
+
+### Accuracy conclusions
+
+Test A had a high specificity and a sensitivity that misses some infections. Test B, read by an analyser, was neither clearly more nor clearly less accurate.
+<!-- end -->
+
+<!-- if: report == "csr" -->
+# Safety evaluation
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Safety
+
+<!-- end -->
+## Adverse events
+
+The tables count events that began at or after the first swab. `r sum(N)` participants had at least one swab; `r length(unique(teae$USUBJID))` had an adverse event, mostly pain during the swab, and none had a serious adverse event.
+
+```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events"}
+tlf_ae_overview(teae, N)
+```
+
+```{r ae-terms, tab.id="tbl-ae-terms", tab.cap="Adverse events by system organ class and preferred term"}
+tlf_ae_terms(teae, N)
+```
+
+<!-- if: report == "csr" -->
+## Deaths, other serious adverse events, and other significant adverse events
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Deaths and other serious adverse events
+
+<!-- end -->
+```{r sae, tab.id="tbl-sae", tab.cap="Serious adverse events and deaths"}
+tlf_listing(subset(d$adae, AESER == "Y" | AEOUT == "FATAL"), orientation = "portrait", c(
+  "Participant" = "USUBJID", "Preferred term" = "AEDECOD",
+  "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Severity" = "AESEV", "Related" = "AEREL",
+  "Outcome" = "AEOUT"
+), empty = "No serious adverse event.")
+```
+
+No participant died and no serious adverse event occurred.
+
+## Device deficiencies
+
+`r odd(indeterminate[1], "result")` of Test A and `r odd(indeterminate[2], "result")` of Test B were indeterminate after the repeat and were recorded as device deficiencies; none could have led to a serious adverse event, and no other deficiency was recorded.
+
+<!-- if: report == "csr" -->
+## Safety conclusions
+
+The swabs were well tolerated; the events were mild and short, as expected for these procedures.
+
+# Discussion and overall conclusions
+
+In adults with an acute respiratory illness in general practice, Test A had a high specificity and a sensitivity of about nine in ten against RT-PCR. A positive result can therefore support the decision to treat, but a negative result does not exclude influenza in a person with typical symptoms during an epidemic. The study could not show a difference between Test A and Test B. Its limits are the small number of participants with influenza, which makes the interval of the sensitivity wide, a single season with its own mix of viruses, and the absence of persons with a severe illness. The predictive values hold only for the prevalence of this season.
+
+# Tables, figures and graphs referred to but not included in the text
+
+All tables and figures are included in the text.
+
+# Reference list
+
+::: {#refs}
+:::
+
+# Appendices
+
+```{r appendix-list, tab.id="tbl-appendices", tab.cap="Appendices"}
+text_table(widths = c(1, 5.5), "
+Number | Content
+16.1.1 | Protocol and protocol amendments
+16.1.2 | Sample case report form
+16.1.3 | List of ethics committees; written information for patients and consent form
+16.1.4 | Investigators and other important participants
+16.1.5 | Signatures
+16.1.6 | Lot numbers of the index tests
+16.1.7 | Randomisation scheme and codes (not applicable: one group)
+16.1.8 | Audit certificates
+16.1.9 | Documentation of statistical methods, with the statistical analysis plan
+16.1.10 | Laboratory standardisation and quality assurance
+16.1.11 | Publications based on the study
+16.1.12 | Important publications referenced in the report
+16.2 | Patient data listings
+16.3 | Case report forms
+")
+```
+<!-- end -->
+<!-- if: report == "tables" -->
+# Changes to the planned analyses {#changes}
+
+None: the analyses followed the analysis plan.
+
+# Software
+
+```{r software, results="asis"}
+# The packages used in this session, for the record
+info <- sessionInfo()
+used <- vapply(info$otherPkgs, function(p) paste(p$Package, p$Version), "")
+cat(info$R.version$version.string, " with the packages ", paste(sort(used), collapse = ", "), ".\n", sep = "")
+```
+<!-- end -->
+
+<!---BLOCK_LANDSCAPE_START--->
+
+<!-- if: report == "csr" -->
+# Patient data listings {.appendix}
+<!-- end -->
+<!-- if: report == "tables" -->
+# Listings {.appendix}
+<!-- end -->
+
+```{r listing-disc, tab.id="tbl-listing-disc", tab.cap="Discontinued participants"}
+tlf_listing(subset(enrolled, EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c(
+  "Participant" = "USUBJID", "Centre" = "SITEID",
+  sets, "Reason" = "DCSREAS"
+), empty = "No participant discontinued the study.")
+```
+
+```{r listing-noref, tab.id="tbl-listing-noref", tab.cap="Participants with an index test and without a result of the reference standard"}
+tlf_listing(subset(adsl, SAFFL == "Y" & FASFL != "Y"), sort_by = "USUBJID", c(
+  "Participant" = "USUBJID", "Centre" = "SITEID", "Age (years)" = "AGE", "Sex" = "SEX"
+), empty = "Every tested participant had a result of the reference standard.")
+```
+
+```{r listing-ae, tab.id="tbl-listing-ae", tab.cap="Adverse events"}
+tlf_listing(d$adae, sort_by = c("USUBJID", "ASTDY"), c(
+  "Participant" = "USUBJID", "System organ class" = "AEBODSYS",
+  "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
+  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER",
+  "Outcome" = "AEOUT"
+))
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->

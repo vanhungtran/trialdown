@@ -1,0 +1,216 @@
+# An invented study. The devices, the sponsor, the people and all numbers do not
+# exist; the file shows what a complete study.yml looks like.
+
+id: "DEMO-12"
+title: "A prospective multicentre study of the diagnostic accuracy of two rapid antigen tests for influenza from a nasal swab, against RT-PCR of a nasopharyngeal swab, in adults with an acute respiratory illness in general practice"
+short_title: "Two rapid influenza tests in general practice"
+design: diagnostic            # one group; each index test is compared with the reference standard
+design_text: "Prospective, multicentre study of diagnostic accuracy with consecutive enrolment and a paired comparison of two index tests"
+primary_endpoint: accuracy    # sensitivity and specificity against the reference standard
+target_condition: "influenza A or B, as RT-PCR of a nasopharyngeal swab shows it"   # printed in sentences
+reference_standard: "RT-PCR for influenza A and B of a nasopharyngeal swab taken within 2 hours of the nasal swabs, done in the central laboratory by staff who do not know the results of the index tests"
+# One or two index tests; the first is the one of the primary objective. positive: the
+# rule for a positive result, fixed before the first participant is enrolled
+index_tests:
+  - id: TESTA
+    label: "Test A"
+    description: "Lateral-flow test A (invented) for the antigens of influenza A and B on an anterior nasal swab, read by eye by the practice nurse"
+    positive: "A visible line for influenza A or B, with a visible control line, read at 15 minutes"
+  - id: TESTB
+    label: "Test B"
+    description: "Fluorescence test B (invented) for the antigens of influenza A and B on a second anterior nasal swab, read by its analyser"
+    positive: "The analyser reports influenza A or B; an error message of the analyser is an indeterminate result"
+product_type: device          # drug or device
+style: navy                   # colours: navy, teal or grey
+indication: "Testing for influenza at the first visit of adults with an acute respiratory illness in general practice, to decide on antiviral treatment"   # printed as the intended use
+centres: "4 general practices in 1 country"
+planned_period: "November 2029 to March 2030"
+duration: "up to 10 days (enrolment, index tests and reference swab on day 1, telephone call on day 8 plus or minus 2 days)"   # printed in a sentence
+confidentiality: "This document is confidential and belongs to Example Diagnostics. The study is an invented example: the sponsor, the devices, the people and the data do not exist."
+
+registry:
+  EUDAMED: "0000-000012 (invented)"
+  ClinicalTrials.gov: "NCT00000012 (invented)"
+
+sponsor:
+  name: "Example Diagnostics"
+  address: "1 Example Street, 1000 Exampletown"
+
+contacts:                     # not printed in the analysis plan
+  - role: Sponsor representative
+    name: "Dr A. Example"
+    organisation: "Example Diagnostics"
+    phone: "+00 000 000 01"
+    email: "a.example@example.org"
+  - role: Principal investigator
+    name: "Prof. B. Sample"
+    organisation: "Example University, Department of General Practice"
+    phone: "+00 000 000 02"
+    email: "b.sample@example.org"
+  - role: Central laboratory
+    name: "Dr F. Assay"
+    organisation: "Example University Hospital, Laboratory of Virology"
+    phone: "+00 000 000 03"
+    email: "f.assay@example.org"
+  - role: Trial statistician
+    name: "C. Demo"
+    organisation: "Example Statistics"
+    email: "c.demo@example.org"
+  - role: Data management
+    name: "D. Test"
+    organisation: "Example Data"
+    email: "d.test@example.org"
+  - role: Monitoring
+    name: "E. Trial"
+    organisation: "Example Monitoring"
+    email: "e.trial@example.org"
+
+# One group: every participant has all index tests and the reference standard.
+# Tables and figures use its label.
+arms:
+  - id: ALL
+    label: "All participants"
+
+# Lengths printed in the design figure
+schema:
+  screening: "day 1"
+  follow_up: "7 days"
+
+# type: primary, secondary, exploratory or safety. An objective of accuracy has no
+# estimand, which ICH E9(R1) defines for the effect of a treatment.
+objectives:
+  - type: primary
+    objective: "To estimate the sensitivity and the specificity of Test A for influenza A or B"
+    endpoint: "Result of Test A (positive, negative or indeterminate) and of RT-PCR (influenza A or B present or absent)"
+  - type: secondary
+    objective: "To compare the sensitivity and the specificity of Test A with those of Test B in the same participants"
+    endpoint: "Results of Test A, Test B and RT-PCR"
+  - type: secondary
+    objective: "To estimate the predictive values and the likelihood ratios of Test A and of Test B"
+    endpoint: "Results of Test A, Test B and RT-PCR"
+  - type: safety
+    objective: "To describe the adverse events of the swabs"
+    endpoint: "Adverse events from the first swab to the telephone call on day 8"
+
+inclusion:
+  - "Fever or feeling feverish, with cough or sore throat, that began within the last 4 days"
+  - "Age 18 years or older"
+  - "Written informed consent given before any study procedure"
+exclusion:                    # not printed in the analysis plan
+  - "Antiviral treatment for influenza within the last 14 days"
+  - "Condition that prevents a nasal or a nasopharyngeal swab, such as an operation on the nose within the last 4 weeks"
+  - "Earlier enrolment in this study"
+
+# type: accuracy or none. The widths are those of the whole 95% confidence interval.
+# See ?sample_size.
+sample_size:
+  type: accuracy
+  sensitivity: 0.85
+  specificity: 0.95
+  prevalence: 0.30
+  width: 0.20
+  width_specificity: 0.10
+  alpha: 0.05                 # two-sided, for the confidence intervals
+  dropout: 0.05
+  planned: 173                # number in the protocol; check_study() compares it
+  rationale: "The expected sensitivity and specificity are those of earlier studies of antigen tests of this kind (invented), and the prevalence is that of influenza among the persons tested in these practices in the season before (invented)."
+
+analysis_sets:
+  - name: Screened set
+    definition: "All participants who gave informed consent."
+    use: "Disposition"
+  - name: Full analysis set (FAS)
+    definition: "All enrolled participants with a result of the reference standard and at least one index test done. Indeterminate results of an index test stay in the set."
+    use: "Accuracy of the index tests"
+  - name: Per-protocol set (PPS)
+    definition: "Participants of the FAS without an important protocol deviation: a reference swab taken more than 2 hours after the nasal swabs, an index test read outside the reading time, or an exclusion criterion met."
+    use: "Supplementary analysis of the accuracy"
+  - name: Safety set
+    definition: "All enrolled participants who had at least one index test."
+    use: "Safety analyses"
+
+# not printed in the analysis plan
+statistics: "The sensitivity and the specificity of each index test are estimated against the reference standard with Wilson score 95% confidence intervals; indeterminate results are reported and, in a supplementary analysis, counted as wrong. The two index tests are compared in the same participants by the exact McNemar test and the 95% confidence interval of Tango."
+
+milestones:
+  approval: 2029-10-08        # decision of the competent authority
+  database_lock: 2030-04-15
+
+# Notes under the schedule of assessments (schedule.csv)
+schedule_notes:
+  - "All procedures of day 1 take place at the same visit; the reference swab is taken within 2 hours of the nasal swabs."
+  - "The telephone call on day 8 has a window of plus or minus 2 days."
+  - "Adverse events are recorded from the first swab."
+
+# Version, date (YYYY-MM-DD) and status go into the header, the footer and the
+# cover page. The last line of the history has the same version and date. The
+# analysis plan prints its own entry, and the version and date of the protocol.
+documents:
+  protocol:
+    title: Clinical Performance Study Plan
+    version: "1.0"
+    date: 2029-08-27
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2029-07-02
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2029-08-27
+        author: "C. Demo"
+        changes: "Comments of the practices and of the laboratory included; first version for submission"
+    signatures:
+      - role: Sponsor representative
+        name: "Dr A. Example"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Trial statistician
+        name: "C. Demo"
+  sap:
+    version: "1.0"
+    date: 2029-10-22
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2029-09-24
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2029-10-22
+        author: "C. Demo"
+        changes: "Table of the accuracy by practice added; version for signature"
+    signatures:
+      - role: Trial statistician (author)
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+  report:
+    title: Clinical Performance Study Report
+    version: "1.0"
+    date: 2030-06-03
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2030-05-11
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2030-06-03
+        author: "C. Demo"
+        changes: "Comments of the principal investigator and of the sponsor included; version for signature"
+    signatures:
+      - role: Trial statistician
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+
+# Terms to explain in the list of abbreviations, on top of
+# abbreviation_dictionary(). These entries win when a term is in both.
+abbreviations:
+  CE: Mark of conformity with the rules of the European Union
+  RT-PCR: Reverse transcription polymerase chain reaction

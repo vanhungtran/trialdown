@@ -299,7 +299,8 @@ trial_files <- function(documents, options, example = FALSE) {
   out <- lapply(setNames(files, files), function(f) resolve_template(read_lines(source(f)), options))
   for (doc in documents) out[[paste0(doc, ".Rmd")]] <- document_lines(doc, options, example)
   if (example && options$report == "tables") {
-    out[["study.yml"]] <- sub("title: Clinical Study Report", "title: Statistical Report", out[["study.yml"]], fixed = TRUE)
+    # The title of a full report, such as Clinical Study Report or Clinical Performance Study Report
+    out[["study.yml"]] <- sub("^(\\s+)title: Clinical [A-Za-z ]*Report\\s*$", "\\1title: Statistical Report", out[["study.yml"]])
   }
   out
 }
