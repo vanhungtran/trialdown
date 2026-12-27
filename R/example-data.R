@@ -86,8 +86,15 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
     adex = sim_exposure(treated, design)
   ), if (be) sim_be(treated, study) else sim_pk(treated, study))
   pk_ids <- out$adpc$USUBJID
-  # In a study of bioequivalence the pharmacokinetic set needs Cmax and AUC0-t of both products
+  # In a study of bioequivalence the pharmacokinetic set needs Cmax and AUC0-t of both products.
+  # Its healthy volunteers have no chronic disease that the protocol excludes and take only the
+  # medicines that it allows, and their blood is taken again on the day before the second dose
   if (be) {
+    out$admh <- out$admh[!out$admh$MHDECOD %in% c("Hypertension", "Asthma"), ]
+    women <- adsl$USUBJID[adsl$SEX == "Female"]
+    out$adcm <- out$adcm[out$adcm$CMDECOD == "Paracetamol" | (grepl("estradiol", out$adcm$CMDECOD) & out$adcm$USUBJID %in% women), ]
+    rownames(out$admh) <- rownames(out$adcm) <- NULL
+    levels(out$adlb$AVISIT)[levels(out$adlb$AVISIT) == "Day 3"] <- "Period 2, day \u22121"
     pp <- out$adpp[out$adpp$PARAMCD %in% c("CMAX", "AUCLST") & !is.na(out$adpp$AVAL) & out$adpp$AVAL > 0, ]
     k <- tapply(paste(pp$TRTA, pp$PARAMCD), pp$USUBJID, function(x) length(unique(x)))
     pk_ids <- names(k)[k %in% 4]

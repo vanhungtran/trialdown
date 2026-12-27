@@ -52,7 +52,7 @@ who <- match(d$adtrt$USUBJID, adsl$USUBJID)
 d$adtrt$TRTSDT <- adsl$TR01SDT[who] + 7 * (d$adtrt$APERIOD - 1)
 d$adtrt$TRTSDT[d$adtrt$TRTA == ""] <- NA
 
-# ---- 3. Adverse events, laboratory values and vital signs agree with the dates ----
+# ---- 3. Adverse events and laboratory values agree with the dates ----
 # Nothing begins after the last visit. An event that continues at that visit is followed until it
 # ends, for at most 30 days; one of the participant lost to follow-up stays open
 last_day <- function(id) as.numeric(adsl$EOSDT - adsl$TR01SDT)[match(id, adsl$USUBJID)] + 1
@@ -61,17 +61,13 @@ open <- d$adae$AENDY > last_day(d$adae$USUBJID) + ifelse(d$adae$USUBJID %in% ads
 d$adae$AENDY[open] <- NA
 d$adae$AEOUT <- ifelse(open, "NOT RECOVERED/NOT RESOLVED", "RECOVERED/RESOLVED")
 
-# Blood is taken before the first dose, on the day before the second dose and at the follow-up
-# visit; the participant lost to follow-up gave only the first sample
-levels(d$adlb$AVISIT)[levels(d$adlb$AVISIT) == "Day 3"] <- "Period 2, day \u22121"
+# The participant lost to follow-up gave only the blood sample before the first dose
 d$adlb <- subset(d$adlb, !(USUBJID %in% adsl$USUBJID[lost] & AVISIT != "Baseline"))
 
-# ---- 4. Medical history and medication of healthy adults ----
-# Hypertension or asthma would have excluded a participant. The protocol allows hormonal
-# contraception and paracetamol for pain; here paracetamol is taken after some of the headaches
-d$admh <- subset(d$admh, !MHDECOD %in% c("Hypertension", "Asthma"))
-women <- adsl$USUBJID[adsl$SEX == "Female"]
-pill <- subset(d$adcm, grepl("estradiol", CMDECOD) & USUBJID %in% women)
+# ---- 4. Medication ----
+# The protocol allows hormonal contraception and paracetamol for pain; here paracetamol is taken
+# after some of the headaches
+pill <- subset(d$adcm, grepl("estradiol", CMDECOD))
 pain <- sort(unique(d$adae$USUBJID[d$adae$AEDECOD == "Headache"]))
 pain <- pain[runif(length(pain)) < 0.6]
 para <- d$adcm[rep(match("Paracetamol", d$adcm$CMDECOD), length(pain)), ]
