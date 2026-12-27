@@ -264,9 +264,13 @@ check_study <- function(study = current_study()) {
       add("error", "design", "within_person is written for two sites of each participant and a test of superiority or ",
           "non-inferiority, without clusters or an interim analysis")
     }
+    # read_study() gives numbers as text
     r <- study$sample_size$correlation
-    if (!is_blank(r) && !is_placeholder(r) && !(is.numeric(r) && length(r) == 1 && r > -1 && r < 1)) {
-      add("error", "sample_size: correlation", "is the correlation between the two sites of a participant, between -1 and 1")
+    if (!is_blank(r) && !is_placeholder(r)) {
+      v <- suppressWarnings(as.numeric(r))
+      if (length(v) != 1 || is.na(v) || v <= -1 || v >= 1) {
+        add("error", "sample_size: correlation", "is the correlation between the two sites of a participant, between -1 and 1")
+      }
     }
   }
   if (!is.null(study$interim)) {

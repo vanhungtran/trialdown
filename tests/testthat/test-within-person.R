@@ -25,6 +25,12 @@ test_that("a within-person trial has two treatments and a continuous endpoint", 
   expect_match(check_study(three)$message, "two treatments", all = FALSE)
   wrong <- within_study(correlation = 1.2)
   expect_match(check_study(wrong)$message, "between -1 and 1", all = FALSE)
+  # As read_study() gives it: text
+  expect_identical(check_study(within_study(correlation = "0.6"))$message, character())
+  expect_match(check_study(within_study(correlation = "1"))$message, "between -1 and 1", all = FALSE)
+  file <- withr::local_tempfile(fileext = ".yml")
+  yaml::write_yaml(unclass(within_study()), file)
+  expect_identical(check_study(read_study(file))$message, character())
 })
 
 test_that("its sample size is that of a paired t-test with the correlation between the two sites", {
