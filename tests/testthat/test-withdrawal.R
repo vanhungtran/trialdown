@@ -188,3 +188,34 @@ test_that("the disposition and the flow count the run-in", {
   expect_true(any(grepl("Open run-in", w, fixed = TRUE)))
   expect_true(any(grepl("12 weeks", w, fixed = TRUE)))
 })
+
+test_that("render_trial restores the document state", {
+  skip_on_cran()
+  skip_if_not(rmarkdown::pandoc_available("2.19"), "pandoc 2.19 or later")
+  old_document <- the$document
+  old_simulated <- the$simulated
+  withr::defer({ the$document <- old_document; the$simulated <- old_simulated })
+  dir <- withr::local_tempdir()
+  suppressMessages(create_trial(dir, design = "withdrawal", example = TRUE, documents = "report"))
+  suppressMessages(render_trial(dir, "report"))
+  expect_match(sample_size_text(rw_study()), "are to start the run-in", fixed = TRUE)
+})
+
+test_that("render_trial restores state when rendering is mocked", {
+  skip_if_not(rmarkdown::pandoc_available("2.19"), "pandoc 2.19 or later")
+  old_document <- the$document
+  old_simulated <- the$simulated
+  withr::defer({ the$document <- old_document; the$simulated <- old_simulated })
+  dir <- withr::local_tempdir()
+  suppressMessages(create_trial(dir, design = "withdrawal", example = TRUE, documents = "report"))
+  testthat::local_mocked_bindings(
+    render_rmd = function(input, output_options, ...) {
+      trial_setup(output_options$study, output_options$document)
+      "mock.docx"
+    },
+    .package = "trialdown"
+  )
+  suppressMessages(render_trial(dir, "report"))
+  expect_identical(the$document, old_document)
+  expect_identical(the$simulated, old_simulated)
+})

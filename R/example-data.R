@@ -139,6 +139,7 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
   out$adsl$PKFL <- ifelse(adsl$USUBJID %in% pk_ids, "Y", "N")
   # Who is not randomised as a person is enrolled
   names(out$adsl)[names(out$adsl) == "RANDFL"] <- entry(study)$flag
+  if (is_external_control(study)) out <- sim_external(out, study)
   the$simulated <- TRUE
   out
 }

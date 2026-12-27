@@ -263,6 +263,12 @@ fit_height <- function(options) {
 #' }
 render_trial <- function(path = ".", documents = NULL, guidance = NULL,
                          output_dir = file.path(path, "output"), quiet = TRUE) {
+  old_document <- the$document
+  old_simulated <- the$simulated
+  on.exit({
+    the$document <- old_document
+    the$simulated <- old_simulated
+  }, add = TRUE)
   all <- c("protocol", "sap", "report")
   there <- all[file.exists(file.path(path, paste0(all, ".Rmd")))]
   if (!length(there)) stop2("No protocol.Rmd, sap.Rmd or report.Rmd in '", path, "'.")
@@ -285,7 +291,7 @@ render_trial <- function(path = ".", documents = NULL, guidance = NULL,
     input <- file.path(path, paste0(doc, ".Rmd"))
     warned <- character()
     file <- withCallingHandlers(
-      rmarkdown::render(
+      render_rmd(
         input,
         output_format = "trialdown::trial_docx",
         output_options = c(list(document = doc, study = study_file), if (!is.null(guidance)) list(guidance = guidance)),
@@ -326,6 +332,9 @@ render_trial <- function(path = ".", documents = NULL, guidance = NULL,
   }, "")
   invisible(unname(out))
 }
+
+# Internal seam for tests that check the document state without writing a Word file.
+render_rmd <- function(...) rmarkdown::render(...)
 
 # Word locks the file that it shows. Opened for changes, a file stays as it is.
 check_closed <- function(file) {

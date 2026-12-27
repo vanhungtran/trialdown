@@ -237,8 +237,8 @@ event_data <- function(data, time, censor, arm, reason = NULL, study) {
   d
 }
 
-km_fit <- function(time, event, level = 0.95) {
-  survival::survfit(survival::Surv(time, event) ~ 1, conf.type = "log-log", conf.int = level)
+km_fit <- function(time, event, level = 0.95, weights = NULL) {
+  survival::survfit(survival::Surv(time, event) ~ 1, conf.type = "log-log", conf.int = level, weights = weights)
 }
 
 # Estimate and limits at the times wanted; nothing after the end of follow-up,
@@ -389,7 +389,7 @@ tlf_survival <- function(data = NULL, time = "AVAL", censor = "CNSR", arm = "TRT
 #' fig_survival(d$adtte[d$adtte$PARAMCD == "PFS", ], ylab = "Alive without progression (%)")
 fig_survival <- function(data = NULL, time = "AVAL", censor = "CNSR", arm = "TRT01A", by = NULL,
                          xlab = "Months after the first dose", ylab = "Without an event (%)",
-                         least = 1, medians = NULL, study = current_study()) {
+                         least = 1, medians = NULL, weights = NULL, study = current_study()) {
   shell <- is.null(data)
   few <- character()
   if (shell) {
@@ -402,6 +402,10 @@ fig_survival <- function(data = NULL, time = "AVAL", censor = "CNSR", arm = "TRT
     d$arm <- factor(d$arm, labels)
   } else {
     d <- event_data(data, time, censor, arm, NULL, study)
+    if (!is.null(weights)) {
+      need(data, weights)
+      d$weights <- data[[weights]]
+    }
     few <- names(which(table(d$arm) < least))
     d <- d[!d$arm %in% few, ]
     if (!nrow(d)) stop2("No arm has ", least, " or more participants.")
@@ -413,7 +417,11 @@ fig_survival <- function(data = NULL, time = "AVAL", censor = "CNSR", arm = "TRT
   by <- by %||% time_step(longest)
   ticks <- seq(0, ceiling(longest / by - 1e-9) * by, by)
   end <- max(ticks)
-  fits <- lapply(arms, function(a) km_fit(d$time[d$arm == a], d$event[d$arm == a]))
+  fits <- lapply(arms, function(a) {
+    rows <- d$arm == a
+    if (is.null(weights)) km_fit(d$time[rows], d$event[rows]) else
+      km_fit(d$time[rows], d$event[rows], weights = d$weights[rows])
+  })
   arm_of <- function(x) factor(x, arms)
   curve <- do.call(rbind, lapply(seq_len(k), function(i) {
     data.frame(time = c(0, fits[[i]]$time), surv = c(1, fits[[i]]$surv), arm = arm_of(arms[i]))

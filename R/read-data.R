@@ -185,6 +185,9 @@ needed_columns <- function(study = current_study()) {
     adpp = if (pk) c("USUBJID", "TRTA", if (be) "PARAMCD", "PARAM", "AVAL", if (design == "dose_escalation") "DOSE",
                      if (be) c("TRTSEQP", "APERIOD"))
   )
+  if (is_external_control(study)) {
+    out$adsl <- unique(c(out$adsl, "SOURCE", "EXCLREAS", external_covariates(study)$id))
+  }
   out[lengths(out) > 0]
 }
 

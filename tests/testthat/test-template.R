@@ -465,3 +465,51 @@ test_that("the data file of each finished example names the study of its study.y
     expect_match(readLines(file.path(dir, "simulate-data.R"), n = 1), id, fixed = TRUE, info = basename(dir))
   }
 })
+
+test_that("template directives match resolve_template", {
+  start <- "^\\s*(<!--|#)\\s*if:\\s*(.+?)\\s*(-->)?\\s*$"
+  end <- "^\\s*(<!--|#)\\s*end\\s*(-->)?\\s*$"
+  files <- list.files(pkg_file("templates"), recursive = TRUE, full.names = TRUE)
+  for (f in files) {
+    x <- readLines(f, warn = FALSE, encoding = "UTF-8")
+    marks <- grep("^\\s*(<!--|#)", x, value = TRUE)
+    marks <- marks[grepl("^\\s*(<!--|#)\\s*(if:|end\\b)", marks)]
+    expect_true(all(grepl(start, marks, perl = TRUE) | grepl(end, marks, perl = TRUE)), info = f)
+  }
+})
+
+test_that("resolved R Markdown chunks are closed and parse", {
+  check <- function(lines, where) {
+    starts <- grep("^```\\{r", lines)
+    fences <- grep("^```", lines)
+    closing <- function(i) {
+      after <- lines[seq.int(i + 1, length(lines))]
+      candidates <- which(grepl("^```\\s*$", after))
+      if (length(candidates) == 0) return(Inf)
+      i + candidates[1]
+    }
+    expect_true(length(fences) %% 2 == 0, info = where)
+    expect_true(all(vapply(starts, function(i) {
+      j <- closing(i)
+      j <= length(lines) && grepl("^```\\s*$", lines[j])
+    }, logical(1))), info = where)
+    for (i in starts) {
+      j <- closing(i)
+      if (j <= length(lines) && j > i + 1) {
+        expect_silent(parse(text = lines[seq.int(i + 1, j - 1)]))
+      }
+    }
+  }
+  for (doc in documents) check(doc$lines, doc$where)
+  cases <- list(
+    parallel = list(design = "parallel"), crossover = list(design = "crossover"),
+    within_person = list(design = "within_person"), dose_escalation = list(design = "dose_escalation"),
+    single_arm = list(design = "single_arm"), diagnostic = list(design = "diagnostic"),
+    withdrawal = list(design = "withdrawal"), external_control = list(design = "external_control"),
+    bioequivalence = list(design = "bioequivalence"), factorial = list(design = "factorial"))
+  for (name in names(cases)) {
+    dir <- withr::local_tempdir()
+    suppressMessages(do.call(create_trial, c(list(path = dir, documents = masters), cases[[name]])))
+    for (doc in masters) check(read_lines(file.path(dir, paste0(doc, ".Rmd"))), paste(name, doc))
+  }
+})

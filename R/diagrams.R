@@ -190,6 +190,7 @@ treatment_head <- function(study) {
 #' fig_schema(read_study(example_study("dose_escalation")))
 #' fig_schema(read_study(example_study("single_arm")))
 fig_schema <- function(study = current_study()) {
+  if (is_external_control(study)) return(schema_external(study))
   switch(study$design %||% "parallel",
     crossover = schema_crossover(study),
     within_person = schema_within(study),
@@ -200,7 +201,50 @@ fig_schema <- function(study = current_study()) {
   )
 }
 
-# Enrolment, the index tests side by side, the reference standard and follow-up
+# Trial and prespecified external-control cohorts.
+schema_external <- function(study) {
+  labels <- external_labels(study)
+  x <- study$external_control
+  n <- tryCatch(sample_size(study), error = function(e) NULL)
+  trial_n <- if (!is.null(n) && !is.na(n$randomised)) n$randomised else "[number]"
+  external_n <- if (!is.null(n) && !is.na(n$external_n)) n$external_n else "[number]"
+  dose <- study$arms[[1]]$dose %||% "[dose and regimen]"
+  treatment <- x$treatment %||% "[external-control treatment]"
+  period <- x$period %||% x$source_period %||% "[period]"
+  width <- diagram_width()
+  left <- c(0.12, 1.42)
+  middle <- c(1.92, 4.00)
+  right <- c(4.62, width - 0.12)
+  trial_head <- fit(labels["Trial"], diff(middle), TRUE)
+  trial_label <- fit(paste(dose, paste0("n = ", trial_n), sep = "\n"), diff(middle))
+  external_head <- fit(labels["External"], diff(middle), TRUE)
+  external_label <- fit(paste(treatment, paste0("n = ", external_n), sep = "\n"), diff(middle))
+  source_head <- fit("Trial screening", diff(left), TRUE)
+  source_label <- fit(study$schema$screening %||% "[screening period]", diff(left))
+  data_head <- fit("Data source", diff(left), TRUE)
+  data_label <- fit(paste(x$source %||% "[data source]", period, sep = "\n"), diff(left))
+  follow_head <- fit(paste(study$schema$follow_up %||% "Follow-up", "weighted comparison", sep = "\n"),
+                      diff(right), TRUE)
+  follow_label <- fit("Trial cohort versus external control", diff(right))
+  h <- max(box_height(trial_head, trial_label), box_height(external_head, external_label),
+            box_height(source_head, source_label), box_height(data_head, data_label))
+  y <- row_centres(2, h, 0.28)
+  follow_h <- box_height(follow_head, follow_label, diff(y) + h + 0.24)
+  boxes <- rbind(
+    box(left[1], left[2], y[1], h, source_label, source_head),
+    box(left[1], left[2], y[2], h, data_label, data_head),
+    arm_box(middle[1], middle[2], y[1], h, trial_label, trial_head, arm_colours(study)[[1]]),
+    box(middle[1], middle[2], y[2], h, external_label, external_head,
+        tint(arm_hues[2]), tint(arm_hues[2], 0.35)),
+    box(right[1], right[2], mean(y), follow_h, follow_label, follow_head,
+        tint(arm_hues[1]), tint(arm_hues[1], 0.35))
+  )
+  arrows <- rbind(line(left[2], y[1], middle[1], y[1]),
+                  line(left[2], y[2], middle[1], y[2]),
+                  join_lines(c(middle[2], (middle[2] + right[1]) / 2, right[1]), y))
+  diagram(boxes, arrows,
+          notes = "The external control is selected before outcomes are reviewed. Baseline covariates are harmonised at the same time zero and used for weighting.")
+}# Enrolment, the index tests side by side, the reference standard and follow-up
 schema_diagnostic <- function(study) {
   tests <- index_tests(study)
   labels <- if (nrow(tests)) tests$label else "[Index test]"
@@ -436,6 +480,7 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
                      cluster = if (is_cluster(study)) "CLUSTID", results = NULL,
                      run_in = if (is_withdrawal(study)) c("ENRLFL", "RUNREAS"), study = current_study()) {
   shell <- is.null(adsl)
+  if (is_external_control(study)) return(flow_external(adsl, study, shell))
   # A diagnostic accuracy study: one column for each index test, from its results
   dx <- is_diagnostic(study)
   if (dx) {
@@ -567,4 +612,89 @@ flow_tests <- function(results, tests, shell, count, below, enrolled) {
 
 arm_colours_of <- function(groups, study) {
   vapply(groups, function(g) if (g %in% arm_labels(study)) arm_colours(study)[[g]] else NA_character_, "", USE.NAMES = FALSE)
+}
+
+flow_external <- function(adsl, study, shell = is.null(adsl)) {
+  if (!shell) need(adsl, c("USUBJID", "SOURCE"))
+  present <- function(x) !shell && x %in% names(adsl)
+  count_source <- function(source) if (shell) "XX" else sum(as.character(adsl$SOURCE) == source, na.rm = TRUE)
+  count_flag <- function(source, flag) {
+    if (shell || !present(flag)) return("XX")
+    sum(as.character(adsl$SOURCE) == source & as.character(adsl[[flag]]) == "Y", na.rm = TRUE)
+  }
+  reasons <- function(source, column) {
+    if (shell || !present(column)) return("Reason 1 (n = XX)\nReason 2 (n = XX)")
+    rows <- as.character(adsl$SOURCE) == source
+    values <- as.character(adsl[[column]][rows])
+    values <- values[!is.na(values) & nzchar(values)]
+    counts <- sort(table(values), decreasing = TRUE)
+    if (!length(counts)) return("No reason recorded")
+    paste(paste0(names(counts), " (n = ", as.integer(counts), ")"), collapse = "\n")
+  }
+  discontinued <- if (shell || !present("DCSREAS")) "XX" else {
+    rows <- as.character(adsl$SOURCE) == "Trial" &
+      (!present("ENRLFL") | as.character(adsl$ENRLFL) == "Y")
+    sum(rows & !is.na(adsl$DCSREAS) & nzchar(as.character(adsl$DCSREAS)))
+  }
+  trial <- c(paste0("Assessed for eligibility (n = ", count_source("Trial"), ")"),
+             paste0("Enrolled (n = ", count_flag("Trial", "ENRLFL"), ")"),
+             paste0("Received treatment (n = ", count_flag("Trial", "SAFFL"), ")"),
+             paste0("Discontinued (n = ", discontinued, ")"),
+             paste0("Full analysis set (n = ", count_flag("Trial", "FASFL"), ")"),
+             paste0("Safety set (n = ", count_flag("Trial", "SAFFL"), ")"))
+  trial_not <- if (shell) "XX" else count_source("Trial") - count_flag("Trial", "ENRLFL")
+  trial_exclusion <- paste0("n = ", trial_not, "\n", reasons("Trial", "SFREAS"))
+  external <- c(paste0("Records in the source period (n = ", count_source("External"), ")"),
+                paste0("Met the criteria (n = ", count_flag("External", "FASFL"), ")"),
+                paste0("Full analysis set (n = ", count_flag("External", "FASFL"), ")"))
+  external_not <- if (shell) "XX" else count_source("External") - count_flag("External", "FASFL")
+  external_exclusion <- paste0("n = ", external_not, "\n", reasons("External", "EXCLREAS"))
+  width <- diagram_width()
+  gap <- 0.12
+  side_width <- 1.15
+  main_width <- (width - 0.4 - 2 * side_width - 3 * gap) / 2
+  trial_main <- c(0.2, 0.2 + main_width)
+  trial_side <- c(trial_main[2] + gap, trial_main[2] + gap + side_width)
+  external_main <- c(trial_side[2] + gap, trial_side[2] + gap + main_width)
+  external_side <- c(external_main[2] + gap, external_main[2] + gap + side_width)
+  stack <- function(labels, xmin, xmax, top = 4.4) {
+    hs <- vapply(labels, function(z) box_height(NA_character_, fit(z, xmax - xmin)), 0.42)
+    y <- numeric(length(labels))
+    current <- top
+    for (i in seq_along(labels)) {
+      y[i] <- current - hs[i] / 2
+      current <- y[i] - hs[i] / 2 - 0.15
+    }
+    list(boxes = do.call(rbind, lapply(seq_along(labels), function(i) {
+      box(xmin, xmax, y[i], hs[i], fit(labels[i], xmax - xmin))
+    })), y = y, h = hs)
+  }
+  trial_stack <- stack(trial, trial_main[1], trial_main[2])
+  external_stack <- stack(external, external_main[1], external_main[2])
+  trial_exclusion_h <- box_height(fit("Not enrolled", side_width, TRUE), fit(trial_exclusion, side_width))
+  external_exclusion_h <- box_height(fit("Excluded", side_width, TRUE), fit(external_exclusion, side_width))
+  exclusion_trial <- box(trial_side[1], trial_side[2], trial_stack$y[1], trial_exclusion_h,
+                         fit(trial_exclusion, side_width), fit("Not enrolled", side_width, TRUE))
+  exclusion_external <- box(external_side[1], external_side[2], external_stack$y[1], external_exclusion_h,
+                            fit(external_exclusion, side_width), fit("Excluded", side_width, TRUE))
+  boxes <- rbind(trial_stack$boxes, exclusion_trial, external_stack$boxes, exclusion_external)
+  arrows <- rbind(
+    do.call(rbind, lapply(seq_len(length(trial) - 1), function(i) {
+      line(mean(trial_main), trial_stack$y[i] - trial_stack$h[i] / 2,
+           mean(trial_main), trial_stack$y[i + 1] + trial_stack$h[i + 1] / 2)
+    })),
+    do.call(rbind, lapply(seq_len(length(external) - 1), function(i) {
+      line(mean(external_main), external_stack$y[i] - external_stack$h[i] / 2,
+           mean(external_main), external_stack$y[i + 1] + external_stack$h[i + 1] / 2)
+    })),
+    line(trial_main[2], trial_stack$y[1], trial_side[1], trial_stack$y[1], FALSE),
+    line(external_main[2], external_stack$y[1], external_side[1], external_stack$y[1], FALSE)
+  )
+  heads <- rbind(head_text(mean(trial_main), external_labels(study)["Trial"], max(trial_stack$y),
+                           max(trial_stack$h)),
+                 head_text(mean(external_main), external_labels(study)["External"], max(external_stack$y),
+                           max(external_stack$h)))
+  diagram(boxes, arrows, text = heads,
+          notes = "The trial and external-control cohorts are selected before outcomes are reviewed. Baseline covariates are harmonised at time zero and used for weighting.",
+          shell = shell, numbers = "printed")
 }

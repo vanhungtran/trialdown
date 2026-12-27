@@ -1,0 +1,117 @@
+---
+output:
+  trialdown::trial_docx:
+    document: protocol
+bibliography: references.bib
+link-citations: true
+---
+
+<!-- Protocol of the invented trial DEMO-14. -->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "protocol")
+```
+
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Contacts {.unnumbered}
+
+```{r contacts}
+contacts_table()
+```
+
+# Signatures {.unnumbered}
+
+The undersigned have read this protocol and approve it. They will conduct the trial in accordance with it and with the applicable law.
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Synopsis {.unnumbered}
+
+```{r synopsis}
+synopsis_table()
+```
+
+# Background
+
+Product Q is being studied in adults with relapsed diffuse large B-cell lymphoma after at least two systemic treatments. The clinical need and earlier evidence are described in the investigator brochure.
+
+The external control is the Example Oncology lymphoma registry, version 4.2. It was selected before this trial's outcomes were reviewed. The eligibility criteria are harmonised between the two cohorts.
+
+# Objectives and endpoints
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Primary estimand"}
+estimand_table()
+```
+
+# Design
+
+This is a prospective single-arm trial compared with a prespecified external control cohort. The common time zero is the date of first treatment after the registry eligibility assessment. The external cohort is not randomised in this study.
+
+```{r fig-schema, fig.cap="Design of the trial and external control"}
+fig_schema()
+```
+
+# Study population
+
+Participants meet the same eligibility criteria in both cohorts.
+
+## Inclusion criteria
+
+`r eligibility_list("inclusion")`
+
+## Exclusion criteria
+
+`r eligibility_list("exclusion")`
+
+# Study procedures
+
+Participants take two Product Q 100 mg tablets once daily for 24 weeks. Disease assessments occur at weeks 4, 8, 12, 16 and 24. An independent review committee assesses response at week 12.
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+schedule_table("schedule.csv", orientation = "portrait")
+```
+
+# Sample size
+
+`r sample_size_text()`
+
+
+# Analysis sets
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+analysis_sets_table()
+```
+
+The trial and registry analysis sets require the harmonised eligibility criteria, the common time zero, and the three prespecified baseline covariates.
+
+# Safety
+
+Adverse events are recorded from informed consent until the end of follow-up. Safety analyses use the trial cohort.
+
+# Data handling
+
+Baseline covariates and response assessments are checked against source records. The source version and the data-extraction date are recorded with the analysis data.
+
+# References
+
+<!---BLOCK_BIBLIOGRAPHY--->

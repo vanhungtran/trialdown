@@ -2262,7 +2262,7 @@ tlf_listing(times, sort_by = c("TRT01A", "USUBJID"), orientation = "landscape", 
 # if: design != "single_arm" && !cluster
 tlf_listing(subset(randomised, EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c(
 # end
-# if: goal || cluster
+# if: goal || cluster || external_control
 tlf_listing(subset(enrolled, EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c(
 # end
 # if: !cluster

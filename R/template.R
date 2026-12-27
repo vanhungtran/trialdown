@@ -10,7 +10,8 @@
 template_options <- function(design = "parallel", product = "drug", pk = FALSE,
                              multicentre = !cluster, report = "tables", endpoint = NULL,
                              comparison = "superiority", cluster = FALSE, interim = "none", factorial = FALSE,
-                             bioequivalence = FALSE, withdrawal = FALSE) {
+                             bioequivalence = FALSE, withdrawal = FALSE, external_control = FALSE) {
+  if (design == "external_control") { design <- "single_arm"; external_control <- TRUE }
   # The endpoints of a bioequivalence study are pharmacokinetic parameters
   if (bioequivalence) {
     if (!is.null(endpoint) && !identical(endpoint, "none")) {
@@ -20,16 +21,16 @@ template_options <- function(design = "parallel", product = "drug", pk = FALSE,
     pk <- TRUE
   }
   # The primary endpoint of a randomised withdrawal is usually the time to relapse
-  endpoint <- endpoint %||% if (withdrawal) "time_to_event" else usual_endpoint(design, product)
-  check_options(design, product, multicentre, endpoint, comparison, cluster, interim, factorial, bioequivalence, withdrawal)
+  endpoint <- endpoint %||% if (external_control) "binary" else if (withdrawal) "time_to_event" else usual_endpoint(design, product)
+  check_options(design, product, multicentre, endpoint, comparison, cluster, interim, factorial, bioequivalence, withdrawal, external_control)
   if (design == "diagnostic" && pk) stop2("A study of diagnostic accuracy has no pharmacokinetic sections; use pk = FALSE.")
   tumour <- endpoint == "tumour_response"
   list(design = design, product = product, pk = pk, multicentre = multicentre, report = report, endpoint = endpoint,
        comparison = comparison, noninferiority = comparison == "noninferiority", equivalence = comparison == "equivalence",
        cluster = cluster,
-       comparative = design %in% c("parallel", "crossover", "within_person") && !bioequivalence, tumour = tumour, goal = design == "single_arm" && !tumour,
+       comparative = design %in% c("parallel", "crossover", "within_person") && !bioequivalence, tumour = tumour, goal = design == "single_arm" && !tumour && !external_control,
        interim = interim, bounds = interim %in% c("group_sequential", "adaptive"), selection = interim == "dose_selection",
-       factorial = factorial, bioequivalence = bioequivalence, diagnostic = design == "diagnostic", withdrawal = withdrawal)
+       factorial = factorial, bioequivalence = bioequivalence, diagnostic = design == "diagnostic", withdrawal = withdrawal, external_control = external_control)
 }
 
 # A group sequential, adaptive or dose-selection trial is a parallel trial with an interim analysis:
@@ -46,6 +47,7 @@ interim_type <- function(study) {
 # The name of a design as the user gives it: a parallel trial with an interim analysis
 # is "group_sequential", "adaptive" or "dose_selection"
 design_name <- function(study) {
+  if (is_external_control(study)) return("external_control")
   if (is_bioequivalence(study)) return("bioequivalence")
   if (is_factorial(study)) return("factorial")
   if (is_withdrawal(study)) return("withdrawal")
@@ -55,6 +57,7 @@ design_name <- function(study) {
 
 # The folder of the finished example of a design
 example_name <- function(options) {
+  if (isTRUE(options$external_control)) return("external_control")
   if (isTRUE(options$bioequivalence)) return("bioequivalence")
   if (isTRUE(options$factorial)) return("factorial")
   if (isTRUE(options$withdrawal)) return("withdrawal")
@@ -68,7 +71,14 @@ usual_endpoint <- function(design, product = "drug") {
 
 # The kinds of trial for which the templates have text
 check_options <- function(design, product, multicentre, endpoint, comparison, cluster, interim = "none", factorial = FALSE,
-                          bioequivalence = FALSE, withdrawal = FALSE) {
+                          bioequivalence = FALSE, withdrawal = FALSE, external_control = FALSE) {
+  if (external_control && design != "single_arm") stop2("An external-control study starts from design = \"single_arm\".")
+  if (external_control && !(endpoint %in% c("continuous", "binary", "time_to_event"))) {
+    stop2("External-control text is written for continuous, binary or time_to_event endpoints.")
+  }
+  if (external_control && (product != "drug" || comparison != "superiority" || cluster || interim != "none" || factorial || bioequivalence || withdrawal)) {
+    stop2("The text on an external-control study is written for a drug, one treatment cohort and no randomisation, clusters or interim analysis.")
+  }
   if (bioequivalence && (design != "crossover" || comparison != "superiority" || cluster || interim != "none" ||
                          factorial || product != "drug")) {
     stop2("The text on bioequivalence is written for a single dose of a drug in a 2 x 2 cross-over, without an interim analysis.")
@@ -89,7 +99,7 @@ check_options <- function(design, product, multicentre, endpoint, comparison, cl
           "superiority and endpoint = \"time_to_event\" or \"binary\", without clusters or an interim analysis.")
   }
   known <- if (bioequivalence) "none" else endpoint_types[[design]] %||% "none"
-  if (!endpoint %in% known) {
+  if (!external_control && !endpoint %in% known) {
     stop2("The templates for design = \"", design, "\" ", if (identical(known, "none")) "have no primary endpoint of efficacy, so leave endpoint out." else
       paste0("have text for endpoint = ", paste0("\"", known, "\"", collapse = " or "), ", not for \"", endpoint, "\"."))
   }
@@ -243,24 +253,26 @@ resolve_template <- function(lines, options = template_options()) {
 #' check_placeholders("example-trial")
 #' setwd(old)
 create_trial <- function(path,
-                         design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm",
+                         design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm", "external_control",
                                     "group_sequential", "adaptive", "dose_selection", "factorial", "bioequivalence",
                                     "diagnostic", "withdrawal"),
                          product = c("drug", "device"),
                          documents = c("protocol", "sap", "report"),
                          report = if (example) "csr" else "tables",
                          pk = design == "dose_escalation",
-                         multicentre = design %in% c("parallel", "single_arm", "diagnostic") && !cluster,
+                         multicentre = design %in% c("parallel", "single_arm", "external_control", "diagnostic") && !cluster,
                          style = c("navy", "teal", "grey"),
                          example = FALSE,
                          endpoint = NULL,
                          comparison = c("superiority", "noninferiority", "equivalence"),
                          cluster = FALSE) {
   design <- match.arg(design)
+  external_control <- design == "external_control"
   interim <- if (design %in% interim_designs) design else "none"
   factorial <- design == "factorial"
   withdrawal <- design == "withdrawal"
   if (interim != "none" || factorial || withdrawal) design <- "parallel"
+  if (external_control) design <- "single_arm"
   bioequivalence <- design == "bioequivalence"
   if (bioequivalence) {
     design <- "crossover"
@@ -274,7 +286,7 @@ create_trial <- function(path,
   comparison <- match.arg(comparison)
   if (!is.null(endpoint)) endpoint <- match.arg(endpoint, unique(unlist(endpoint_types)))
   opts <- template_options(design, product, pk, multicentre, report, endpoint, comparison, cluster, interim, factorial,
-                           bioequivalence, withdrawal)
+                           bioequivalence, withdrawal, external_control)
   if (example) check_example(opts)
 
   new <- trial_files(documents, opts, example)
@@ -350,6 +362,7 @@ check_example <- function(options) {
                           multicentre = design %in% c("parallel", "single_arm", "diagnostic"), interim = options$interim %||% "none",
                           factorial = isTRUE(options$factorial), bioequivalence = isTRUE(options$bioequivalence),
                           withdrawal = isTRUE(options$withdrawal),
+                          external_control = isTRUE(options$external_control),
                           comparison = if (isTRUE(options$equivalence)) "equivalence" else "superiority")
   for (k in c("pk", "endpoint", "comparison", "cluster", "multicentre")) {
     if (!identical(options[[k]], own[[k]])) {
@@ -486,7 +499,7 @@ use_document <- function(document, path, design = NULL, example = FALSE, report 
     report = report %||% "tables",
     endpoint = if (is_bioequivalence(study)) NULL else has$endpoint, comparison = has$comparison, cluster = has$cluster,
     interim = interim_type(study), factorial = is_factorial(study), bioequivalence = is_bioequivalence(study),
-    withdrawal = is_withdrawal(study)
+    withdrawal = is_withdrawal(study), external_control = is_external_control(study)
   )
   if (example) {
     check_example(options)

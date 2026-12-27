@@ -154,6 +154,7 @@ sample_size <- function(study = current_study()) {
     if (type != "accuracy" || !is_diagnostic(study)) stop2("type accuracy belongs to design: diagnostic, which has type accuracy or none")
     return(accuracy_size(num, empty))
   }
+  if (is_external_control(study)) return(external_sample_size(study, s, num, empty, type))
   if (type == "bioequivalence") return(be_sample_size(study, s, num, empty, type, is_noninferiority(study), is_cluster(study)))
   one_arm <- c("two_stage", "performance_goal")
   two_arms <- c("continuous", "binary", "time_to_event")
@@ -444,6 +445,7 @@ sample_size_text <- function(study = current_study(), document = NULL) {
     more <- !is.na(n$planned) && !is.na(n$randomised) && n$planned > n$randomised
     return(paste(c(accuracy_text(study, n, show, past), if (more) plan, rationale), collapse = " "))
   }
+  if (isTRUE(n$external)) return(paste(c(external_sample_size_text(study, n, show, past), if (!is.na(n$planned) && n$planned > n$randomised) plan, rationale), collapse = " "))
   if (isTRUE(n$factorial)) {
     more <- !is.na(n$planned) && !is.na(n$randomised) && n$planned > n$randomised
     return(paste(c(factorial_text(study, n, show, past), if (more) plan, rationale), collapse = " "))

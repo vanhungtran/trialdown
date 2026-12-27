@@ -1,0 +1,85 @@
+---
+output:
+  trialdown::trial_docx:
+    document: report
+bibliography: references.bib
+link-citations: true
+---
+
+<!-- Report of the invented trial DEMO-14. -->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "report")
+```
+
+```{r data, include=FALSE}
+source("simulate-data.R")
+check_trial_data(d)
+adsl <- d$adsl
+effect_data <- d$adeff
+```
+
+# Synopsis {.unnumbered}
+
+```{r synopsis}
+synopsis_table()
+```
+
+# Study design
+
+The trial cohort received Product Q 200 mg. The external control was the Example Oncology lymphoma registry, version 4.2. The common time zero was the date of first treatment after the registry eligibility assessment.
+
+```{r fig-schema, fig.cap="Design of the trial and external control"}
+fig_schema()
+```
+
+```{r fig-flow, fig.cap="Participant flow"}
+fig_flow(adsl)
+```
+
+# Participants
+
+```{r disposition, tab.id="tbl-disposition", tab.cap="Participant disposition"}
+tlf_external_sources(adsl)
+```
+
+Disposition counts and analysis-set counts are shown in the tables below.
+
+# Baseline balance
+
+```{r balance, tab.id="tbl-balance", tab.cap="Baseline covariate balance"}
+tlf_external_balance(adsl)
+```
+
+```{r balance-figure, fig.cap="Baseline balance before and after weighting"}
+fig_external_balance(adsl)
+```
+
+```{r overlap-figure, fig.cap="Propensity-score overlap"}
+fig_external_overlap(adsl)
+```
+
+# Primary outcome
+
+The primary endpoint was response at week 12. The weighted response rate in the trial cohort and the external control, the risk difference, the risk ratio, the 95% confidence intervals and the E-value are shown below.
+
+```{r effect, tab.id="tbl-effect", tab.cap="Primary outcome comparison"}
+tlf_external_effect(effect_data, adsl = adsl)
+```
+
+# Sensitivity analyses
+
+Sensitivity analyses use the alternative weighting, overlap restriction, outcome-adjusted model, missing-data analysis, and E-value specified in the statistical analysis plan. The report states which analyses were prespecified and which were exploratory.
+
+# Safety
+
+Safety events, serious adverse events, and discontinuations are summarised for the trial cohort.
+
+# Discussion
+
+The interpretation states the balance achieved, the overlap, the data-source limits, and the sensitivity results.
+
+# References
+
+<!---BLOCK_BIBLIOGRAPHY--->

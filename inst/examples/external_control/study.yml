@@ -1,0 +1,158 @@
+# An invented trial. The sponsor, people and data do not exist.
+id: "DEMO-14"
+title: "A single-arm phase 2 trial of Product Q in adults with relapsed diffuse large B-cell lymphoma compared with a registry external control"
+short_title: "Product Q in relapsed diffuse large B-cell lymphoma"
+phase: "2"
+design: single_arm
+design_text: "Prospective single-arm trial compared with a prespecified registry external control cohort"
+primary_endpoint: binary
+product_type: drug
+style: navy
+indication: "Relapsed diffuse large B-cell lymphoma after at least two systemic treatments"
+centres: "12 centres in 3 countries"
+planned_period: "January 2027 to December 2029"
+duration: "up to 40 weeks (screening up to 4 weeks, treatment 24 weeks, follow-up 12 weeks)"
+confidentiality: "This document is confidential and belongs to Example Oncology. The trial is invented: the sponsor, products, people and data do not exist."
+registry:
+  EU CT number: "2099-000014-00-00 (invented)"
+  ClinicalTrials.gov: "NCT00000014 (invented)"
+sponsor:
+  name: "Example Oncology"
+  address: "14 Example Street, 1000 Exampletown"
+contacts:
+  - role: Sponsor representative
+    name: "Dr A. Example"
+    organisation: "Example Oncology"
+    address: "14 Example Street, 1000 Exampletown"
+    phone: "+00 000 000 14"
+    email: "a.example@example.org"
+  - role: Principal investigator
+    name: "Prof. B. Sample"
+    organisation: "Example University Hospital"
+    email: "b.sample@example.org"
+  - role: Trial statistician
+    name: "C. Demo"
+    organisation: "Example Statistics"
+    email: "c.demo@example.org"
+  - role: Data management
+    name: "D. Test"
+    organisation: "Example Data"
+    email: "d.test@example.org"
+  - role: Monitoring
+    name: "E. Trial"
+    organisation: "Example Monitoring"
+    email: "e.trial@example.org"
+external_control:
+  source: "The Example Oncology lymphoma registry"
+  label: "Registry external control"
+  period: "January 2021 to December 2025"
+  treatment: "standard care recorded in the registry"
+  time_zero: "the date of first treatment after the registry eligibility assessment"
+  eligibility: "adults with relapsed diffuse large B-cell lymphoma after at least two systemic treatments, measurable disease, and no previous Product Q"
+  covariates:
+    - id: AGE
+      label: "Age (years)"
+      type: numeric
+    - id: SEX
+      label: "Sex"
+      type: category
+      levels: [Female, Male]
+    - id: BMIBL
+      label: "Body-mass index"
+      type: numeric
+  weighting: att
+  trim: 0.05
+  balance_threshold: 0.10
+
+arms:
+  - id: A
+    label: "Product Q 200 mg"
+    product: "Product Q 200 mg tablets"
+    dose: "Two tablets once daily for 24 weeks"
+    route: "Oral"
+schema:
+  screening: "up to 4 weeks"
+  treatment: "24 weeks"
+  follow_up: "12 weeks"
+objectives:
+  - type: primary
+    objective: "To estimate the response rate with Product Q and compare it with the prespecified registry external control"
+    endpoint: "Complete or partial response at week 12, assessed by an independent review committee using Lugano 2014"
+    estimand:
+      population: "Adults with relapsed diffuse large B-cell lymphoma who meet the harmonised eligibility criteria"
+      treatment: "Product Q 200 mg compared with the registry external control"
+      variable: "Response at week 12"
+      intercurrent_events:
+        - event: "Discontinuation before week 12 without documented progression"
+          strategy: treatment policy
+          detail: "The participant remains in the denominator and is counted as not having a response unless a response was documented before discontinuation."
+      summary: "Risk difference and risk ratio after stabilized inverse-probability weighting"
+  - type: secondary
+    objective: "To describe the duration of response and progression-free survival"
+    endpoint: "Time from first response to progression or death, and time from time zero to progression or death"
+  - type: safety
+    objective: "To describe the safety of Product Q"
+    endpoint: "Adverse events, serious adverse events, laboratory values and vital signs during treatment and follow-up"
+inclusion:
+  - "Age 18 years or older"
+  - "Diffuse large B-cell lymphoma confirmed by pathology"
+  - "Relapsed disease after at least two systemic treatments"
+  - "Measurable disease by Lugano 2014"
+  - "ECOG performance status 0 or 1"
+  - "Adequate organ function"
+  - "Written informed consent before any trial procedure"
+exclusion:
+  - "Previous treatment with Product Q"
+  - "Primary central nervous system lymphoma"
+  - "Active infection requiring systemic treatment"
+  - "Another active malignancy requiring treatment"
+  - "Pregnancy or breast-feeding"
+sample_size:
+  type: binary
+  external_n: 120
+  p_test: 0.58
+  p_external: 0.35
+  alpha: 0.05
+  sides: 2
+  power: 0.90
+  dropout: 0.10
+  planned: 87
+  # Number of the external cohort divided by its effective number after weighting, estimated from earlier data of the source; 1 means that the weights lose nothing.
+  design_effect: 1
+  rationale: "The registry contains 120 eligible participants. A response rate of 58% in the trial cohort and 35% in the registry cohort is assumed. The calculation gives 78 evaluable trial participants; 87 are enrolled to allow for 10% without a week-12 response value."
+analysis_sets:
+  - name: Screened set
+    definition: "All participants who signed informed consent."
+    use: "Disposition"
+  - name: Trial analysis set
+    definition: "All enrolled participants in the trial cohort who meet the harmonised eligibility criteria and have the prespecified baseline covariates."
+    use: "Primary and secondary efficacy analyses"
+  - name: External control analysis set
+    definition: "All registry participants who meet the harmonised eligibility criteria, have the same time zero, and have the prespecified baseline covariates."
+    use: "Primary weighted comparison"
+  - name: Safety set
+    definition: "All trial-cohort participants who received at least one dose of Product Q."
+    use: "Safety analyses"
+statistics: "The response rate is estimated in the trial cohort and in the registry external control after stabilized inverse-probability weighting from age, sex and body-mass index at the common time zero. The primary effect measures are the risk difference and risk ratio with 95% confidence intervals. Covariate balance uses absolute standardised differences with a threshold of 0.10. The outcome model, missing-data rule, overlap restriction, alternative weighting and E-value sensitivity analysis are given in the statistical analysis plan."
+milestones:
+  database_lock: 2030-03-15
+schedule_notes:
+  - "Screening takes place within 28 days before the first dose. Visits after week 1 have a window of plus or minus 3 days."
+  - "Response at week 12 is assessed by the independent review committee without knowledge of the cohort weights."
+  - "Adverse events are recorded from informed consent until the end of follow-up."
+documents:
+  protocol:
+    version: "1.0"
+    date: "2027-01-05"
+    status: "Final"
+    title: "Clinical Trial Protocol"
+  sap:
+    version: "1.0"
+    date: "2027-01-05"
+    status: "Final"
+    title: "Statistical Analysis Plan"
+  report:
+    version: "1.0"
+    date: "2030-03-20"
+    status: "Final"
+    title: "Clinical Study Report"

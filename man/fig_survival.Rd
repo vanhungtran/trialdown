@@ -14,6 +14,7 @@ fig_survival(
   ylab = "Without an event (\%)",
   least = 1,
   medians = NULL,
+  weights = NULL,
   study = current_study()
 )
 }

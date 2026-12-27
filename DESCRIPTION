@@ -13,8 +13,8 @@ Description: Creates and renders the documents of a clinical trial as 'R
     empty shell for the analysis plan and the filled table for the report.
     There are templates for parallel, cross-over and dose escalation designs,
     for non-inferiority and cluster-randomised trials, for binary and
-    time-to-event endpoints, and for single-arm trials with a performance goal
-    or with the two-stage design of Simon (1989)
+    time-to-event endpoints, and for single-arm trials with a performance goal, a
+    two-stage design of Simon (1989), or a prespecified external control cohort
     <doi:10.1016/0197-2456(89)90015-9>. For each design there is a finished
     example of an invented trial with simulated data.
     Section guidance refers to the ICH guidelines E3, E9, E9(R1), E10 and M11, to

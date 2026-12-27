@@ -59,6 +59,14 @@ as_arm <- function(x, study = current_study()) {
   if (length(sequences) && !all(is.na(x)) && all(x %in% c(sequences, NA))) {
     return(factor(x, sequences))
   }
+  if (is_external_control(study)) {
+    ext <- external_labels(study)["External"]
+    ext_id <- as.character(study$external_control$label %||% "")
+    if (any(x %in% c(unname(ext), ext_id), na.rm = TRUE)) {
+      labels <- c(labels, unname(ext))
+      ids <- c(ids, ext_id)
+    }
+  }
   hit <- match(x, ids)
   x <- ifelse(!x %in% labels & !is.na(hit), labels[hit], x)
   unknown <- setdiff(unique(x[!is.na(x)]), labels)

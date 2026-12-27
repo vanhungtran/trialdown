@@ -30,6 +30,7 @@ look <- list(ink = "#1F2937", soft = "#374151", rule = "#6B7280", grid = "#E5E7E
 #' arm_colours()
 arm_colours <- function(study = current_study()) {
   arms <- arm_labels(study)
+  if (is_external_control(study)) arms <- c(arms, unname(external_labels(study)["External"]))
   if (identical(study$design, "dose_escalation")) {
     control <- arms == control_arm(study)
     out <- character(length(arms))
@@ -52,12 +53,14 @@ arm_colours <- function(study = current_study()) {
 #' @export
 arm_symbols <- function(study = current_study()) {
   arms <- arm_labels(study)
+  if (is_external_control(study)) arms <- c(arms, unname(external_labels(study)["External"]))
   setNames(rep(arm_shapes, length.out = length(arms)), arms)
 }
 
 # Line types of the arms, the same in every figure with lines
 arm_dashes <- function(study) {
   arms <- arm_labels(study)
+  if (is_external_control(study)) arms <- c(arms, unname(external_labels(study)["External"]))
   setNames(rep(arm_lines, length.out = length(arms)), arms)
 }
 

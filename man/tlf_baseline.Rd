@@ -7,7 +7,7 @@
 tlf_baseline(
   data = NULL,
   vars = c(`Age (years)` = "AGE", Sex = "SEX", Race = "RACE", `Height (cm)` = "HEIGHTBL",
-    `Weight (kg)` = "WEIGHTBL", `Body mass index (kg/m²)` = "BMIBL"),
+    `Weight (kg)` = "WEIGHTBL", `Body mass index (kg/m\\u00b2)` = "BMIBL"),
   levels = list(SEX = c("Female", "Male"), RACE = c("White", "Black", "Asian", "Other")),
   arm = "TRT01P",
   total = length(column_labels(arm, study)) > 1,

@@ -1,0 +1,117 @@
+---
+output:
+  trialdown::trial_docx:
+    document: sap
+bibliography: references.bib
+link-citations: true
+---
+
+<!-- Statistical analysis plan of the invented trial DEMO-14. -->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "sap")
+sets <- c("Trial analysis set" = "FASFL", "Safety set" = "SAFFL")
+```
+
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Signatures {.unnumbered}
+
+The undersigned have read this statistical analysis plan and approve it.
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Scope and timing
+
+This plan was final on 5 January 2027, before enrolment and before review of outcomes in the registry source.
+
+# Objectives and endpoints
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Primary estimand"}
+estimand_table()
+```
+
+# Study design and data sources
+
+The trial cohort receives Product Q 200 mg and is compared with 120 eligible participants from the Example Oncology lymphoma registry, version 4.2. The common time zero is the date of first treatment after the registry eligibility assessment.
+
+```{r fig-schema, fig.cap="Design of the trial and external control"}
+fig_schema()
+```
+
+The source and all other candidate sources are recorded with their eligibility, data window and feasibility results before outcomes are reviewed.
+
+# Sample size {#sample-size}
+
+`r sample_size_text()`
+
+# Analysis populations
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+analysis_sets_table()
+```
+
+# Baseline covariates and weighting {#weighting}
+
+The propensity model uses age, sex and body-mass index at the common time zero. The model is fixed before outcomes are reviewed. Trial participants have weight 1; registry participants receive stabilized inverse-probability weights. The prespecified balance threshold is an absolute standardised difference below 0.10.
+
+```{r balance-shell, tab.id="tbl-balance", tab.cap="Baseline balance before and after weighting"}
+tlf_external_balance()
+```
+
+```{r balance-figure, fig.cap="Baseline balance before and after weighting"}
+fig_external_balance()
+```
+
+```{r overlap-figure, fig.cap="Propensity-score overlap"}
+fig_external_overlap()
+```
+
+# Primary outcome analysis
+
+The primary endpoint is response at week 12. The primary effects are the risk difference and risk ratio after weighting, with 95% confidence intervals. The analysis uses the trial and registry analysis sets. Participants without a response value at week 12 are counted as not having a response.
+
+```{r effect-shell, tab.id="tbl-effect", tab.cap="Primary outcome comparison"}
+tlf_external_effect()
+```
+
+# Sensitivity analyses
+
+The sensitivity analyses use unstabilised weights, a prespecified overlap restriction, an outcome model adjusted for age, sex and body-mass index, and a tipping-point analysis for missing response. The E-value is reported for the risk ratio and its confidence limit when applicable. The results are interpreted with the data-source and residual-confounding limits of the external-control design.
+
+# Safety and other analyses
+
+Safety events are summarised in the trial cohort by system organ class and preferred term. Progression-free survival and duration of response are summarised with Kaplan-Meier estimates.
+
+# References
+
+<!---BLOCK_BIBLIOGRAPHY--->

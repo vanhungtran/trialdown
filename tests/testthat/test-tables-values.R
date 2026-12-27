@@ -201,6 +201,9 @@ test_that("shell and table of one call have the same rows", {
 })
 
 test_that("simulated data are marked under every table, real data are not", {
+  old_document <- the$document
+  old_simulated <- the$simulated
+  withr::defer({ the$document <- old_document; the$simulated <- old_simulated })
   x <- example_of("parallel")
   note <- function(t) any(grepl("Simulated data", unlist(t$footer$dataset)))
   expect_true(note(tlf_baseline(x$adsl)))

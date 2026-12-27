@@ -7,7 +7,7 @@
 example_study(
   design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm",
     "adaptive", "dose_selection", "factorial", "bioequivalence", "equivalence",
-    "diagnostic", "withdrawal")
+    "diagnostic", "external_control", "withdrawal")
 )
 }
 \arguments{

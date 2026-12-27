@@ -96,7 +96,7 @@ current_study <- function() {
 #' study <- read_study(example_study("crossover"))
 #' study$title
 example_study <- function(design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm", "adaptive",
-                                     "dose_selection", "factorial", "bioequivalence", "equivalence", "diagnostic",
+                                     "dose_selection", "factorial", "bioequivalence", "equivalence", "diagnostic", "external_control",
                                      "withdrawal")) {
   design <- match.arg(design)
   pkg_file("examples", design, "study.yml")
@@ -179,6 +179,10 @@ endpoint_types <- list(parallel = c("continuous", "binary", "time_to_event"), cr
                        single_arm = c("tumour_response", "binary"), diagnostic = "accuracy")
 primary_type <- function(study) {
   if (is_bioequivalence(study)) return("none")
+  if (is_external_control(study)) {
+    x <- tolower(study$primary_endpoint %||% study$sample_size$type %||% "")
+    return(if (x %in% external_endpoints) x else "binary")
+  }
   known <- endpoint_types[[study$design %||% "parallel"]]
   type <- tolower(study$primary_endpoint %||% "")
   if (type %in% known) return(type)
@@ -257,7 +261,7 @@ check_study <- function(study = current_study()) {
     add("error", "product_type", "is '", study$product_type, "'; use drug or device")
   }
   if (is_blank(study$sponsor$name)) add("error", "sponsor: name", "is empty")
-  kinds <- endpoint_types[[study$design %||% "parallel"]]
+  kinds <- if (is_external_control(study)) external_endpoints else endpoint_types[[study$design %||% "parallel"]]
   if (!is_blank(study$primary_endpoint) && !is.null(kinds) && !study$primary_endpoint %in% kinds) {
     add("error", "primary_endpoint", "is '", study$primary_endpoint, "'; for this design use ", paste(kinds, collapse = " or "))
   }
@@ -323,6 +327,7 @@ check_study <- function(study = current_study()) {
     }
   }
   if (is_withdrawal(study)) for (p in withdrawal_problems(study)) add("error", "run_in", p)
+  if (is_external_control(study)) for (p in external_problems(study)) add("error", "external_control", p)
   if (is_equivalence(study) && (!identical(study$design %||% "parallel", "parallel") || length(study$arms) != 2 ||
                                 is_cluster(study) || !primary_type(study) %in% c("continuous", "binary"))) {
     add("error", "comparison", "equivalence is written for two arms in parallel groups with a continuous or binary ",

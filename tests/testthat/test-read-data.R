@@ -138,6 +138,9 @@ test_that("the check names codes that are not counted, and recode answers it", {
 })
 
 test_that("the report runs with the listed columns only", {
+  old_document <- the$document
+  old_simulated <- the$simulated
+  withr::defer({ the$document <- old_document; the$simulated <- old_simulated })
   skip_if_not_installed("nlme")
   # The arguments of create_trial() that give the template of each finished example, and
   # the endpoints that have no finished example

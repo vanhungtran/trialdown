@@ -108,6 +108,7 @@ design_text: "[Randomised, double-blind, placebo-controlled trial of single and 
 # end
 # if: design == "single_arm"
 design: single_arm            # parallel, crossover, within_person, dose_escalation or single_arm
+# end
 # if: tumour
 design_text: "[Open-label, single-arm trial with one treatment in ... cohorts, each with two stages]"
 primary_endpoint: tumour_response   # tumour_response or binary
@@ -115,6 +116,17 @@ primary_endpoint: tumour_response   # tumour_response or binary
 # if: goal
 design_text: "[Open-label, single-arm trial with a performance goal]"
 primary_endpoint: binary      # tumour_response or binary
+# end
+# if: external_control
+design_text: "[Prospective single-arm trial compared with a prespecified external control cohort]"
+# if: endpoint == "continuous"
+primary_endpoint: continuous
+# end
+# if: endpoint == "binary"
+primary_endpoint: binary
+# end
+# if: endpoint == "time_to_event"
+primary_endpoint: time_to_event
 # end
 # end
 # if: diagnostic
@@ -169,6 +181,28 @@ duration: "[up to ... weeks (screening ..., open run-in ..., randomised period u
 duration: "[up to ... days (enrolment and index tests on day 1, reference standard within ... days, follow-up ...)]"   # printed in a sentence
 # end
 
+# if: external_control
+external_control:
+  source: "[Registry, cohort or earlier trial; who holds the data; how and when they were collected]"
+  label: "[External control]"
+  period: "[Period in which the people of the external control started their treatment]"
+  treatment: "[Treatment of the external control, for example standard care as ...]"
+  time_zero: "[The day that starts follow-up in both cohorts, for example the first day of a new treatment after ...]"
+  eligibility: "[How each criterion of the trial is applied to the records of the data source]"
+  covariates:
+    - id: AGE
+      label: "Age (years)"
+      type: numeric
+    - id: SEX
+      label: "Sex"
+      type: category
+    - id: "[ID]"
+      label: "[Prognostic factor]"
+      type: "[numeric, yes_no or category]"
+  weighting: att
+  trim: 0.05
+  balance_threshold: 0.1
+# end
 registry:
 # if: product == "drug"
   EU CT number: "[0000-000000-00-00]"
@@ -350,6 +384,15 @@ arms:
 # if: product == "device"
     product: "[Device and model]"
     dose: "[Frequency and duration of use]"
+# end
+# end
+# if: external_control
+  - id: A
+    label: "[Test product]"
+# if: product == "drug"
+    product: "[Product and strength]"
+    dose: "[Dose and regimen]"
+    route: "[Route]"
 # end
 # end
 # if: tumour
@@ -771,7 +814,8 @@ exclusion:                    # not printed in the analysis plan
 # by a search; one that is already chosen is typed as stages: "2/18 6/29", the
 # responses with which stage 1 and the whole trial miss the criterion, each with
 # the number of participants. See ?sample_size.
-# end# if: diagnostic
+# end
+# if: diagnostic
 # type: accuracy or none. The widths are those of the whole 95% confidence interval.
 # See ?sample_size.
 # end
@@ -841,6 +885,45 @@ sample_size:
   hazard_ratio: 1             # true hazard ratio that is assumed
 # end
   event_control: "[proportion of the control group with an event during follow-up, for example 0.40]"
+# end
+# if: external_control && endpoint == "continuous"
+  type: continuous
+  external_n: "[number in the external control]"
+  # Number of the external cohort divided by its effective number after weighting, estimated from earlier data of the source; 1 means that the weights lose nothing.
+  design_effect: "[design effect, at least 1]"
+  delta: "[mean difference to detect]"
+  sd: "[standard deviation]"
+  alpha: 0.05
+  power: "[power, for example 0.90]"
+  dropout: "[proportion without a value, for example 0.10]"
+  planned:
+  rationale: "[Data source and calculation for the trial cohort size.]"
+# end
+# if: external_control && endpoint == "binary"
+  type: binary
+  external_n: "[number in the external control]"
+  # Number of the external cohort divided by its effective number after weighting, estimated from earlier data of the source; 1 means that the weights lose nothing.
+  design_effect: "[design effect, at least 1]"
+  p_test: "[response proportion in the trial cohort]"
+  p_external: "[response proportion in the external control]"
+  alpha: 0.05
+  power: "[power, for example 0.90]"
+  dropout: "[proportion without a value, for example 0.10]"
+  planned:
+  rationale: "[Data source and calculation for the trial cohort size.]"
+# end
+# if: external_control && endpoint == "time_to_event"
+  type: time_to_event
+  external_n: "[number in the external control]"
+  # Number of the external cohort divided by its effective number after weighting, estimated from earlier data of the source; 1 means that the weights lose nothing.
+  design_effect: "[design effect, at least 1]"
+  hazard_ratio: "[hazard ratio to detect]"
+  event_external: "[event proportion in the external control]"
+  alpha: 0.05
+  power: "[power, for example 0.90]"
+  dropout: "[proportion without a value, for example 0.10]"
+  planned:
+  rationale: "[Data source and calculation for the trial cohort size.]"
 # end
 # if: cluster
   cluster_size: "[number of participants per cluster]"
@@ -1009,6 +1092,17 @@ analysis_sets:
     definition: "All randomised participants, by the randomised sequence."
     use: "Disposition, demographic data"
 # end
+# if: external_control
+  - name: Trial analysis set
+    definition: "All enrolled participants in the trial cohort who have baseline covariates and meet the prespecified eligibility criteria."
+    use: "Primary weighted comparison with the external control"
+  - name: External control analysis set
+    definition: "All external-control participants who meet the harmonised eligibility criteria and have the prespecified baseline covariates."
+    use: "Primary weighted comparison with the trial cohort"
+  - name: Safety set
+    definition: "All enrolled participants in the trial cohort who received at least one dose."
+    use: "Safety analyses"
+# end
 # if: comparative || goal
   - name: Full analysis set (FAS)
 # if: design == "parallel" && !cluster
@@ -1036,7 +1130,7 @@ analysis_sets:
     definition: "[Participants of the FAS with a measurable lesion at baseline and at least one adequate tumour assessment after the first dose, or with progression or death before it.]"
     use: "Supplementary analysis of the primary endpoint"
 # end
-# if: !tumour && !diagnostic
+# if: !tumour && !diagnostic && !external_control
   - name: Safety set
 # if: product == "drug" && !goal && !bioequivalence && !withdrawal
     definition: "All participants who received at least one dose, analysed by the treatment received."
@@ -1096,6 +1190,9 @@ statistics: "[Primary analysis in one or two sentences: model, effect measure, c
 # end
 # if: factorial
 statistics: "[Each treatment is compared with its control at the margins of the 2 x 2 table, in one model with both treatments and the covariates; level of each comparison; how missing values are handled; the interaction is estimated in the model with the interaction of the treatments]"
+# end
+# if: external_control
+statistics: "The primary endpoint is compared between the trial cohort and the prespecified external control after weighting by baseline covariates selected before outcome review. Covariate balance is assessed with absolute standardised differences and the prespecified threshold. The outcome model, missing-data rules, overlap checks, alternative weighting and trimming, and the E-value sensitivity analysis are specified in the statistical analysis plan."
 # end
 # if: goal
 statistics: "The success rate is compared with the performance goal by an exact one-sided binomial test at the 2.5% level and is given with its exact 95% confidence interval. All enrolled participants are in the denominator, and those without a value for the primary endpoint count as failures. [Secondary endpoints in one sentence.]"
