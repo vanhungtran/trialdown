@@ -90,7 +90,8 @@ cover_page <- function(document = NULL, study = current_study()) {
     "Registration" = registry_lines(study),
     "Short title" = study$short_title,
     "Phase" = if (!device) study$phase,
-    "Indication" = study$indication,
+    "Indication" = if (!is_diagnostic(study)) study$indication,
+    "Intended use" = if (is_diagnostic(study)) study$indication,
     "Design" = study$design_text,
     "Sponsor" = c(study$sponsor$name, study$sponsor$address),
     "Protocol" = if (document != "protocol") {
@@ -275,12 +276,18 @@ synopsis_table <- function(study = current_study()) {
   single <- is_single(study)
   treatments <- if (single) unique(vapply(study$arms, given, "")) else vapply(study$arms, function(a) line(a, given(a)), "")
   clusters <- if (is_cluster(study)) study$centres
+  # A diagnostic study has index tests and a reference standard in place of treatments
+  dx <- is_diagnostic(study)
+  tests <- if (dx) vapply(study$index_tests, function(t) {
+    paste0(t$label %||% "[index test]", if (!is_blank(t$description)) paste0(": ", small(t$description)))
+  }, "")
   rows <- list(
     "Title" = study$title,
     "Study number" = study$id,
     "Sponsor" = study$sponsor$name,
     "Phase" = if (!identical(study$product_type, "device")) study$phase,
-    "Indication" = study$indication,
+    "Indication" = if (!dx) study$indication,
+    "Intended use" = if (dx) study$indication,
     "Centres" = if (is.null(clusters)) study$centres,
     "Clusters" = clusters,
     "Planned period" = study$planned_period,
@@ -294,8 +301,11 @@ synopsis_table <- function(study = current_study()) {
     "Cohorts" = if (single && (is_tumour(study) || length(study$arms) > 1)) {
       bullets(vapply(study$arms, function(a) line(a, a$population %||% ""), ""))
     },
-    "Treatment" = if (single && length(treatments) == 1) treatments,
-    "Treatments" = if (!single || length(treatments) > 1) bullets(treatments),
+    "Treatment" = if (!dx && single && length(treatments) == 1) treatments,
+    "Treatments" = if (!dx && (!single || length(treatments) > 1)) bullets(treatments),
+    "Target condition" = if (dx) capitalise(study$target_condition),
+    "Index tests" = if (dx && length(tests)) bullets(tests),
+    "Reference standard" = if (dx) study$reference_standard,
     "Duration per participant" = capitalise(study$duration),
     "Number of participants" = n,
     "Statistical methods" = study$statistics

@@ -1,0 +1,410 @@
+---
+output:
+  trialdown::trial_docx:
+    document: protocol
+    guidance: true
+bibliography: references.bib
+link-citations: true
+---
+
+<!--
+The protocol of one study of diagnostic accuracy. Facts that the documents share stand in
+study.yml and are printed from there. Text in square brackets is still to be written. A
+block that begins with "::: guidance" is a note to you: delete it, or leave all of them out
+of the Word file with guidance: false above. Sections, tables and figures can be changed,
+moved, added or deleted; a table can be any flextable and a figure any ggplot of your own
+code. render_trial() writes the Word file, and so does the Knit button of RStudio.
+-->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "protocol")
+
+# The table of the index tests, from index_tests in study.yml
+index_test_table <- function(tests = study$index_tests) {
+  cell <- function(x) if (is.null(x)) "" else gsub("|", "/", as.character(x), fixed = TRUE)
+  rows <- vapply(tests, function(t) paste(cell(t$label), cell(t$description), cell(t$positive), sep = " | "), "")
+  text_table(paste(c("Index test | Description | Positive result", rows), collapse = "\n"), widths = c(1.5, 2.6, 2.4))
+}
+```
+
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Contacts {.unnumbered}
+
+```{r contacts}
+contacts_table()
+```
+
+# Signatures {.unnumbered}
+
+The undersigned have read this plan and approve it. They will conduct the study in accordance with it, with [ISO 20916 for an in vitro diagnostic device, or ISO 14155] and with the applicable law.
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Synopsis {.unnumbered}
+
+```{r synopsis}
+synopsis_table()
+```
+
+::: guidance
+The synopsis is filled from `study.yml` and changes with it (ICH M11 1.1; SPIRIT 2025 item 1b).
+:::
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+\newpage
+
+# Background
+
+## Target condition and need for the study
+
+[The target condition: frequency in the setting of the study, course, and the harm of a missed or of a false diagnosis. How it is diagnosed at present, and what is missing. Two or three paragraphs with references.]
+
+## Index tests
+
+[Principle of each index test, its stage of development, and earlier data on its accuracy, with references.]
+
+## Intended use and clinical role
+
+[Intended use: who is tested, where, by whom, and for which decision.] [Role of the index tests in the present pathway: replacement of the present test, triage before it, or an add-on after it.]
+
+::: guidance
+STARD 2015 item 3 asks for the intended use and the clinical role of the index test [@bossuyt2015]. The role decides which errors matter most: a triage test needs a high sensitivity, an add-on test a high specificity.
+:::
+
+## Benefits and risks
+
+[Benefit for later patients.] [Risks of the samples for the index tests and of the reference standard.] [Whether the results of the index tests are given to the treating physicians, and the risk of a wrong result if they are.] [Why the risks are acceptable.]
+
+## Reasons for the design
+
+[Why the participants are enrolled consecutively from the intended-use population.] [Why the reference standard is the best available method for the target condition, and why it is done in every participant whatever the results of the index tests.] [Why each participant has both index tests, so that the tests are compared in the same participants.]
+
+::: guidance
+If the reference standard is done only in some participants, for example only after a positive index test, the usual estimates of sensitivity and specificity are biased, and this template does not cover the correction. The FDA guidance on diagnostic tests names the cases in which a reference standard is impractical (section 4.1) [@fda2007].
+:::
+
+# Details of the study
+
+## Objectives and endpoints
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+::: guidance
+An estimand in the sense of ICH E9(R1) is the effect of a treatment, so this plan has no table of estimands. State each objective with the index test, the target condition and the measure of accuracy (STARD 2015 item 4). With one index test, delete the comparison of the two tests here, in Section \@ref(secondary-analyses) and in the analysis plan.
+:::
+
+## Design
+
+`r study$design_text`.
+Each participant has the index tests and the reference standard, so that each index test is compared with the reference standard and the index tests are compared with each other in the same participants. The readers of each test do not know the other results.
+The study is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The study ends with the last visit of the last participant [or: other definition].
+
+```{r fig-schema, fig.cap="Design of the study"}
+fig_schema()
+```
+
+::: guidance
+ICH M11 1.2, 4.1 and 4.4; STARD 2015 item 5 (prospective or retrospective).
+:::
+
+## Target condition and reference standard
+
+The target condition is `r study$target_condition`. The reference standard is `r study$reference_standard`.
+
+[Criteria of the reference standard for the target condition to be present.] [Why the reference standard is the best available method (STARD 2015 item 11).] The assessors of the reference standard do not know the results of the index tests. [Clinical information that the assessors see.] [Time between the index tests and the reference standard, and any treatment that may start in between (STARD 2015 item 22).]
+
+## Index tests
+
+```{r index-tests, tab.id="tbl-index", tab.cap="Index tests"}
+index_test_table()
+```
+
+The rule for a positive result of each index test (Table \@ref(tab:tbl-index)) is fixed before the first participant is enrolled and is not changed after results are known. Each index test is read by a person who does not know the result of the reference standard or of the other index test [and who has the clinical information that is available in practice]. A result that cannot be read as positive or negative is recorded as indeterminate, with the reason. [Whether and how a test is repeated, for example once on a new sample if the control line is missing; the result of the repeat counts.]
+
+::: guidance
+STARD 2015 items 10a, 12a, 12b, 13a and 15. A cut-off chosen after the results are known makes the accuracy look better than it is; if one is explored, it is reported as exploratory.
+:::
+
+## Study population
+
+[The intended-use population: the persons in whom the index tests would be used in practice. Setting, places and period of recruitment (STARD 2015 items 6 to 8).]
+
+Participants are enrolled consecutively: every person who meets the criteria during the period of recruitment is asked to take part, and every person who is screened is recorded, with the reason if the person is not enrolled (STARD 2015 item 9).
+
+### Inclusion criteria
+
+Participants must meet all of the following criteria:
+
+`r eligibility_list("inclusion")`
+
+### Exclusion criteria
+
+Participants who meet any of the following criteria are not included:
+
+`r eligibility_list("exclusion")`
+
+::: guidance
+The criteria are kept in `study.yml`, so that the synopsis and this section agree. Each needs a clear yes or no, and a time window where it applies (ICH M11 5.2 and 5.3). Criteria that exclude difficult cases make the index tests look better than they will be in practice.
+:::
+
+### Screening failures
+
+Persons who sign the consent form but are not enrolled are screening failures. Demographic data and the reason are recorded.
+
+## Study procedures
+
+[Describe each visit briefly, in the order of Table \@ref(tab:tbl-schedule).]
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+# More than about 8 columns need a landscape page: see the help of schedule_table()
+schedule_table("schedule.csv", orientation = "portrait")
+```
+
+::: guidance
+The table reads `schedule.csv`, which opens in any spreadsheet program. Notes go into `schedule_notes` in `study.yml` (ICH M11 1.3; SPIRIT 2025 item 18).
+:::
+
+## Assessments
+
+### Samples and testing
+
+[Kind of sample for each index test and for the reference standard, how it is taken, handled, stored and transported, and the time limits.] [Training of the readers.] [Quality control: internal and external controls, and what is done when a control fails.]
+
+### Severity and alternative diagnoses
+
+The severity of the target condition [scale or categories] is recorded in participants who have it, and the final diagnosis in participants who do not, so that the spectrum of the participants can be described (STARD 2015 items 21a and 21b).
+
+### Safety
+
+Adverse events are recorded as described in section \@ref(ae). [Procedures with a risk: the sample for the index tests, the reference standard.]
+
+::: guidance
+FDA guidance section 5 asks for the conditions of use and the handling of the samples [@fda2007].
+:::
+
+# Investigational devices
+
+## Description
+
+[Manufacturer, model, version, intended purpose, classification and conformity status of each index test. Differences from the marketed version.] [Instructions for use and for reading, in the appendix.]
+
+## Packaging, labelling and storage
+
+The devices are packed and labelled by [organisation] as the applicable regulation requires. The label carries the words that it requires [for example "exclusively for clinical investigation"].
+They are stored at [temperature] in a locked place with access for authorised staff only. The temperature is recorded [daily].
+
+## Accountability
+
+The investigator keeps records of all devices received, used, returned and destroyed, with lot numbers and expiry dates. [Unused devices are returned or destroyed after written release by the sponsor.]
+
+## Enrolment {#enrolment}
+
+There is no randomisation. Participants who meet all criteria are enrolled one after another. [Who confirms the eligibility before the first study procedure.]
+
+## Blinding
+
+The readers of each index test do not know the result of the reference standard or of the other index test, and the assessors of the reference standard do not know the results of the index tests. [How this is ensured, for example separate staff, coded samples and separate forms.]
+
+::: guidance
+STARD 2015 items 13a and 13b. Say who sees which results while the study is running.
+:::
+
+## Device deficiencies
+
+A device deficiency is an inadequacy of a device in its identity, quality, durability, reliability, safety or performance. This includes malfunctions, use errors and inadequate information from the manufacturer. The investigator records every deficiency with [the form in the appendix] and states whether it could have led to a serious adverse event. Such deficiencies are reported in the same time as a serious adverse event. A test that gives no valid result, for example because a control fails, is recorded as a deficiency and its result as indeterminate.
+
+::: guidance
+The definition is that of Article 2 of Regulation (EU) 2017/745; compare it with the regulation that applies to your device.
+:::
+
+# Concomitant medication
+
+Medication taken in the [14 days] before enrolment and up to the end of follow-up is recorded with substance, dose, reason and dates. [Medication that can change the result of an index test or of the reference standard, and how it is handled.]
+
+# Completion and withdrawal {#withdrawal}
+
+A participant completes the study with the reference standard [and the follow-up visit]. A participant can withdraw at any time; results obtained up to then are used [unless national law gives the participant the right to have them deleted]. Participants who withdraw are [not replaced]. Participants without a result of the reference standard are not in the analyses of accuracy, but they are counted in the flow of participants.
+
+The sponsor may stop the study or close a centre for [reasons]. The investigators, the ethics committees and the authorities are informed at once.
+
+# Adverse events {#ae}
+
+## Definitions
+
+The definitions follow Article 2 of Regulation (EU) 2017/745 and ISO 14155 [or, for an in vitro diagnostic device, Regulation (EU) 2017/746 and ISO 20916].
+
+An **adverse event** (AE) is any untoward medical occurrence, unintended disease or injury, or untoward clinical sign, including an abnormal laboratory finding, in a participant, user or other person, whether or not it is related to the device.
+
+An **adverse device effect** (ADE) is an adverse event related to the use of the device, including events from insufficient instructions, malfunction or use error.
+
+A **serious adverse event** (SAE) is an adverse event that
+
+- led to death,
+- led to serious deterioration in health: a life-threatening illness or injury, a permanent impairment, a stay in hospital or its prolongation, a medical or surgical intervention to prevent a life-threatening illness or a permanent impairment, or a chronic disease, or
+- led to foetal distress, foetal death, a congenital anomaly or a birth defect.
+
+A **serious adverse device effect** (SADE) is an adverse device effect with a serious outcome.
+
+[Adverse events of special interest, for example bleeding after the sample is taken, with their definitions, or: none.]
+
+## Severity and causality
+
+The investigator grades the severity as
+
+- **mild**: noticed, but daily activities are not affected;
+- **moderate**: daily activities are affected;
+- **severe**: daily activities are not possible.
+
+The causal relationship with the device or with a study procedure is judged as **related**, if there is a reasonable possibility that it caused the event, or **not related**.
+
+## Recording
+
+Adverse events are recorded from [the first study procedure] to [the follow-up visit]. Diagnosis, onset, end, severity, causality, seriousness, action taken and outcome are recorded. Events that continue at the last visit are followed until they are resolved or stable [for at most 30 days].
+
+## Reporting of serious adverse events
+
+The investigator reports every SAE to [contact of the sponsor] within 24 hours of becoming aware of it, and sends further information as soon as it is available.
+
+The sponsor reports SAEs with a possible relationship to the device or to a study procedure, and device deficiencies that could have led to an SAE, to the competent authorities within [time limits] as the applicable regulation requires [Article 80 of Regulation (EU) 2017/745, or the corresponding article of Regulation (EU) 2017/746].
+
+::: guidance
+Check the national rules of each country and compare the definitions with your copies of the regulation and the standard. ICH M11 9.1 to 9.4; STARD 2015 item 25 asks for the adverse events of the index tests and the reference standard.
+:::
+
+# Data management
+
+Data are entered at the centre into an electronic case report form (eCRF) with [system and version]. Entries are checked by automatic rules and by the data manager; questions are answered by the centre in the system, and each change is recorded with time, person and reason. The results of each index test and of the reference standard are entered on separate forms, so that the person who enters one result does not see the others. [Data that come from other sources: laboratory, images.]
+
+Participants are identified by a number. The list that links numbers and names stays at the centre.
+
+Medical history and adverse events are coded with the Medical Dictionary for Regulatory Activities (MedDRA), medication with the WHO Drug Dictionary; the versions are given in the data management plan (DMP).
+
+The database is locked after all questions are answered, coding is complete, and deviations have been classified.
+
+# Quality control and monitoring
+
+The study is monitored by [organisation]. Monitoring is based on the risks of the study and is described in the monitoring plan. Monitors compare entries with source documents [for all results of the index tests and of the reference standard, the consent forms and the serious adverse events, and for a sample of the other data]. The investigator gives monitors, auditors and authorities access to the source documents.
+
+A deviation from the protocol is recorded with its reason. A deviation is allowed without prior approval only to remove an immediate hazard to a participant. Serious breaches are reported as the law requires.
+
+[The reason why there is no data monitoring committee, for example a study without a treatment and with a low risk.]
+
+# Statistics
+
+A statistical analysis plan (SAP) with the details of the analyses is signed before [the first participant is enrolled].
+
+## Sample size
+
+`r sample_size_text()`
+
+::: guidance
+The sentence is written from `sample_size` in `study.yml` and is the same in the SAP. The number is set by the width of the confidence intervals of the sensitivity and the specificity and by the prevalence [@buderer1996]; STARD 2015 item 18.
+:::
+
+## Analysis sets
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+analysis_sets_table()
+```
+
+## Primary analysis
+
+`r study$statistics`
+
+The 2 x 2 table of index test 1 against the reference standard gives the sensitivity, the proportion with a positive result among participants with the target condition, and the specificity, the proportion with a negative result among participants without it. Each is given with its two-sided 95% Wilson score confidence interval [@wilson1927]. Indeterminate results are counted and reported by the result of the reference standard; the primary analysis leaves them out of the 2 x 2 table, and a supplementary analysis counts them as wrong. No result is changed afterwards on the basis of another test [@fda2007].
+
+## Secondary analyses {#secondary-analyses}
+
+The two index tests are compared in the participants with a result of both tests and of the reference standard. The difference in sensitivity, and in specificity, between index test 1 and index test 2 is given with the 95% confidence interval of Tango [@tango1998] and is tested with the exact McNemar test [@mcnemar1947]. The predictive values are given with Wilson intervals and the likelihood ratios with intervals on the log scale [@simel1991]; the predictive values hold for the prevalence of this study only. [The results by centre and by subgroup, for example by the severity of the target condition.]
+
+## Safety
+
+Adverse events are summarised with the number and percentage of participants and the number of events. No tests are done.
+
+## Interim analysis {#interim-analysis}
+
+[None is planned.]
+
+::: guidance
+STARD 2015 items 14 to 18; FDA guidance sections 5 to 7 [@fda2007]. The FDA guidance asks not to drop indeterminate results and not to resolve disagreements between a test and the reference standard by a further test (discrepant resolution).
+:::
+
+# Ethics and regulatory aspects
+
+## Applicable rules
+
+The study is conducted in accordance with this plan, the Declaration of Helsinki, [ISO 20916 and Regulation (EU) 2017/746 for an in vitro diagnostic device, or ISO 14155 and Regulation (EU) 2017/745] and national law [other regions].
+
+## Approval and amendments
+
+The study starts after the approval of the competent authorities and the ethics committees. Substantial changes to the protocol need their approval before they are applied, except where an immediate hazard has to be removed. All changes are listed in the version history.
+
+## Informed consent
+
+The investigator explains the study to each participant in plain language, orally and in writing, and gives time for questions and for a decision. Consent is given in writing before any study procedure. Participants can withdraw at any time without giving a reason and without disadvantage. [Participants who cannot consent themselves.] [Separate consent for stored samples and their later use.]
+
+## Data protection
+
+Personal data are processed according to Regulation (EU) 2016/679 (GDPR). Participants are told which data are collected, who receives them and what their rights are. [Transfer outside the European Economic Area.] [Procedure after a data breach.]
+
+## Insurance and compensation
+
+[Insurer, policy number and scope.] [Compensation for time and travel.]
+
+## Registration, publication and data sharing
+
+The study is registered in [registry] before the first participant is included. The results are published in the registry within [12 months] of the end of the study and submitted to a journal whatever they are, following STARD 2015 [@bossuyt2015]. [Authorship.] [Where the protocol, the SAP and the data can be accessed.]
+
+## Records
+
+The documentation of the study is kept for at least [10 years] after the end of the study [or the period that the applicable regulation requires].
+
+::: guidance
+ICH M11 11.1, 11.3, 11.5, 11.8 and 11.12; STARD 2015 items 28 to 30.
+:::
+
+# References {.unnumbered}
+
+::: guidance
+Write `[@key]` in the text to cite an entry of `references.bib`. The list is made from the citations. If nothing is cited, a version without guidance leaves this heading out.
+:::
+
+::: {#refs}
+:::
+
+# Instructions for reading the index tests {.appendix}
+
+[For each index test: how the result is read, with pictures of a positive, a negative and an invalid result.]
+
+# Report form for device deficiencies {.appendix}
+
+[Form.]

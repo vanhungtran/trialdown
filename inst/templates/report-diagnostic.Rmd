@@ -1,0 +1,596 @@
+---
+output:
+  trialdown::trial_docx:
+    document: report
+    guidance: true
+bibliography: references.bib
+link-citations: true
+---
+
+<!--
+The report of one study of diagnostic accuracy. Facts that the documents share stand in
+study.yml and are printed from there. Text in square brackets is still to be written. A
+block that begins with "::: guidance" is a note to you: delete it, or leave all of them out
+of the Word file with guidance: false above. Sections, tables and figures can be changed,
+moved, added or deleted; a table can be any flextable and a figure any ggplot of your own
+code. render_trial() writes the Word file, and so does the Knit button of RStudio.
+-->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "report")
+```
+
+```{r data, include=FALSE}
+# Simulated data, so that the report can be rendered before the real data exist.
+# Put the files of your analysis data sets into the folder data, next to this file,
+# for example adsl.sas7bdat, adsl.xpt, adsl.csv or adsl.rds, and replace the line below by
+#   d <- read_trial_data("data")
+# vignette("report") lists the data sets, columns and codes. The note "Simulated
+# data" stays under every table as long as example_trial_data() is used.
+d <- example_trial_data(study)
+check_trial_data(d)
+
+adsl <- d$adsl
+enrolled <- subset(adsl, ENRLFL == "Y")
+fas <- subset(adsl, FASFL == "Y")
+
+# Results of the index tests (one record for each participant and test) in the full analysis set
+res <- subset(d$adeff, USUBJID %in% fas$USUBJID)
+tests <- study$index_tests
+reference <- unique(res[c("USUBJID", "REFC")])
+
+# Participants with at least one index test: the denominator of the safety tables
+N <- arm_n(subset(adsl, SAFFL == "Y"), "TRT01A")
+
+# Adverse events from the first study procedure on, with the rules of the analysis plan
+# for a missing judgement. Events before it are listed only.
+teae <- subset(d$adae, TRTEMFL == "Y")
+teae$AEREL[is.na(teae$AEREL)] <- "RELATED"
+teae$AESEV[is.na(teae$AESEV)] <- "SEVERE"
+
+# Columns of adsl that flag the analysis sets
+sets <- c(
+  "Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL",
+  "Safety set" = "SAFFL"
+)
+
+# One measure of accuracy() as text: the percentage, n/N and the 95% confidence interval
+measure_text <- function(a, m) {
+  x <- a[a$measure == m, ]
+  paste0(fmt_num(100 * x$estimate, 1), "% (", x$n, "/", x$N, "; 95% CI ", fmt_num(100 * x$lower, 1), " to ",
+         fmt_num(100 * x$upper, 1), "%)")
+}
+
+# One difference of paired_accuracy() as text
+difference_text <- function(p, m) {
+  x <- p[p$measure == m, ]
+  f <- fmt_p(x$p)
+  paste0(fmt_num(100 * x$difference, 1), " percentage points (95% CI ", fmt_num(100 * x$lower, 1), " to ",
+         fmt_num(100 * x$upper, 1), "; ", if (startsWith(f, "<")) paste("p", sub("<", "< ", f)) else paste("p =", f), ")")
+}
+
+# Sensitivity and specificity of each index test in groups of participants
+accuracy_by <- function(groups) {
+  rows <- character()
+  for (g in names(groups)) for (t in tests) {
+    z <- subset(res, USUBJID %in% groups[[g]] & PARAMCD == t$id)
+    a <- accuracy(z$AVALC, z$REFC)
+    cell <- function(m) {
+      x <- a[a$measure == m, ]
+      if (x$N == 0) "0/0" else paste0(x$n, "/", x$N, " (", fmt_num(100 * x$estimate, 1), ")")
+    }
+    rows <- c(rows, paste(g, t$label, cell("Sensitivity"), cell("Specificity"), sep = " | "))
+  }
+  text_table(paste(c("Group | Index test | Sensitivity, n/N (%) | Specificity, n/N (%)", rows), collapse = "\n"),
+             widths = c(1.5, 1.8, 1.6, 1.6))
+}
+```
+
+<!-- if: report == "csr" -->
+# Title page {.hidden}
+
+```{r cover}
+cover_page()
+```
+
+[Start and end of the study: first participant in, last participant out.] [Name of the coordinating investigator.] [Person responsible for the report.] The study was conducted in accordance with this plan, including the archiving of essential documents.
+
+\newpage
+
+# Synopsis
+
+```{r synopsis}
+synopsis_table()
+```
+
+[Results: disposition, accuracy of each index test, the comparison of the tests and safety, each with numbers.] [Conclusion.]
+
+::: guidance
+Not more than about three pages, with numbers (ICH E3 2). STARD 2015 item 2 lists what the abstract of a publication needs [@bossuyt2015].
+:::
+
+\newpage
+
+# Table of contents
+
+<!---BLOCK_TOC--->
+
+## Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+## Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# List of abbreviations and definition of terms
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Ethics
+
+## Independent ethics committee or institutional review board
+
+The protocol, `r document_version("protocol")`, and its amendments were reviewed by [committee]. The committees are listed in appendix 16.1.3.
+
+## Ethical conduct of the study
+
+The study was conducted in accordance with the ethical principles of the Declaration of Helsinki.
+
+## Patient information and consent
+
+[When and how consent was obtained.] The consent form is given in appendix 16.1.3.
+
+# Investigators and study administrative structure
+
+```{r contacts}
+contacts_table()
+```
+
+[Committees, laboratories and other organisations involved.] The investigators and their qualifications are listed in appendix 16.1.4.
+
+# Introduction
+
+[The target condition, the intended use and the clinical role of the index tests, and why the study was done. One page.]
+
+# Study objectives
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+# Investigational plan
+
+## Overall study design and plan
+
+`r study$design_text`. Each participant had the index tests and the reference standard. The protocol is given in appendix 16.1.1.
+
+```{r fig-schema, fig.cap="Study design"}
+fig_schema()
+```
+
+## Discussion of the study design and choice of the reference standard
+
+[Why the participants were enrolled consecutively, why the reference standard is the best available method, and why it was done in every participant.]
+
+## Selection of study population
+
+### Inclusion criteria
+
+`r eligibility_list("inclusion")`
+
+### Exclusion criteria
+
+`r eligibility_list("exclusion")`
+
+## Index tests and reference standard
+
+```{r index-tests, tab.id="tbl-index", tab.cap="Index tests"}
+cell <- function(x) if (is.null(x)) "" else gsub("|", "/", as.character(x), fixed = TRUE)
+text_table(paste(c("Index test | Description | Positive result",
+                   vapply(tests, function(t) paste(cell(t$label), cell(t$description), cell(t$positive), sep = " | "), "")),
+                 collapse = "\n"), widths = c(1.5, 2.6, 2.4))
+```
+
+The target condition was `r study$target_condition`. The reference standard was `r study$reference_standard`. [Lot numbers and expiry dates of the index tests.] [Training of the readers, and how the readers of each test were kept from knowing the other results.] [Time between the index tests and the reference standard.]
+
+::: guidance
+STARD 2015 items 10a, 10b, 11, 12a, 13a, 13b and 22.
+:::
+
+## Accuracy and safety variables
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+# More than about 8 columns need a landscape page: see the help of schedule_table()
+schedule_table("schedule.csv", orientation = "portrait")
+```
+
+## Data quality assurance
+
+[Monitoring, training, quality control of the tests, audits.]
+
+## Statistical methods and determination of sample size
+
+### Statistical and analytical plans
+
+The analyses followed the statistical analysis plan (SAP), `r document_version("sap")`, which is given in appendix 16.1.9.
+
+### Determination of sample size
+
+`r sample_size_text()`
+
+## Changes in the conduct of the study or planned analyses {#changes}
+
+[Each change with its date and reason, and whether results of the index tests or of the reference standard were known at that time, or: none.]
+
+# Study participants
+
+<!-- end -->
+<!-- if: report == "tables" -->
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Signatures {.unnumbered}
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+# Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Introduction
+
+This report gives the results of study `r study$id`. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`; differences are given in section \@ref(changes). The database was locked on [date].
+
+```{r fig-schema, fig.cap="Study design"}
+fig_schema()
+```
+
+# Participants
+
+<!-- end -->
+## Disposition
+
+`r nrow(adsl)` persons were screened and `r nrow(enrolled)` were enrolled. `r sum(adsl$SAFFL == "Y")` had at least one index test, and `r nrow(fas)` of them had a result of the reference standard and are in the full analysis set (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being enrolled and for missing results.]
+
+```{r fig-flow, fig.cap="Participant flow"}
+fig_flow(adsl, sets = sets, results = d$adeff)
+```
+
+```{r disposition, tab.id="tbl-disposition", tab.cap="Disposition"}
+tlf_disposition(adsl)
+```
+
+::: guidance
+STARD 2015 item 19.
+:::
+
+## Protocol deviations
+
+```{r deviations, tab.id="tbl-deviations", tab.cap="Protocol deviations"}
+tlf_terms(d$addv, arm_n(enrolled, "TRT01P"), class = "DVCAT", term = "DVTERM",
+          arm = "TRTP", any = "Any deviation", events = TRUE)
+```
+
+[Deviations that led to exclusion from the per-protocol set.]
+
+<!-- if: report == "csr" -->
+# Accuracy evaluation
+
+<!-- end -->
+## Data sets analysed
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+tlf_sets(adsl, sets)
+```
+
+## Demographic and baseline characteristics
+
+`r sum(reference$REFC == "Positive")` of the `r nrow(reference)` participants of the full analysis set had the target condition by the reference standard (`r fmt_num(100 * mean(reference$REFC == "Positive"), 1)`%).
+
+```{r baseline, tab.id="tbl-baseline", tab.cap="Demographic and baseline characteristics, severity of the target condition and final diagnoses"}
+tlf_baseline(fas, vars = c("Age (years)" = "AGE", "Sex" = "SEX", "Race" = "RACE",
+                           "Severity of the target condition" = "SEVCAT",
+                           "Final diagnosis without the target condition" = "ALTDX"),
+             levels = list(SEX = c("Female", "Male"), RACE = c("White", "Black", "Asian", "Other"),
+                           SEVCAT = c("Mild", "Moderate", "Severe")))
+```
+
+[How the participants compare with the persons in whom the index tests would be used in practice.]
+
+::: guidance
+STARD 2015 items 20, 21a and 21b: the spectrum of the participants decides how far the results carry over to practice.
+:::
+
+```{r history, tab.id="tbl-history", tab.cap="Medical history"}
+tlf_terms(d$admh, N, class = "MHBODSYS", term = "MHDECOD", any = "Any medical history")
+```
+
+<!-- if: report == "csr" -->
+## Accuracy results
+
+### Primary analysis {#primary}
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Accuracy
+
+## Primary analysis {#primary}
+
+<!-- end -->
+```{r primary-data, include=FALSE}
+first <- subset(res, PARAMCD == tests[[1]]$id)
+a1 <- accuracy(first$AVALC, first$REFC)
+```
+
+Against the reference standard, the sensitivity of `r tests[[1]]$label` was `r measure_text(a1, "Sensitivity")` and its specificity `r measure_text(a1, "Specificity")` (Table \@ref(tab:tbl-accuracy)). Table \@ref(tab:tbl-cross) shows the results of each index test against the reference standard.
+
+```{r cross, tab.id="tbl-cross", tab.cap="Results of the index tests against the reference standard"}
+tlf_cross(res)
+```
+
+```{r accuracy, tab.id="tbl-accuracy", tab.cap="Accuracy of the index tests"}
+tlf_accuracy(res)
+```
+
+[The result in one sentence, and what it means for the intended use.]
+
+<!-- if: report == "csr" -->
+### Sensitivity and supplementary analyses
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Sensitivity and supplementary analyses
+
+<!-- end -->
+```{r accuracy-worst, tab.id="tbl-accuracy-worst", tab.cap="Accuracy with indeterminate results counted as wrong"}
+tlf_accuracy(res, indeterminate = "worst")
+```
+
+```{r accuracy-pps, tab.id="tbl-accuracy-pps", tab.cap="Accuracy in the per-protocol set"}
+tlf_accuracy(subset(res, USUBJID %in% adsl$USUBJID[adsl$PPROTFL == "Y"]))
+```
+
+[Whether the conclusion depends on the indeterminate results or on the participants with an important deviation.]
+
+<!-- if: report == "csr" -->
+### Comparison of the index tests
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Comparison of the index tests
+
+<!-- end -->
+```{r paired-data, include=FALSE}
+both <- reshape(res[c("USUBJID", "REFC", "PARAMCD", "AVALC")], direction = "wide",
+                idvar = c("USUBJID", "REFC"), timevar = "PARAMCD")
+p12 <- paired_accuracy(both[[paste0("AVALC.", tests[[1]]$id)]], both[[paste0("AVALC.", tests[[2]]$id)]], both$REFC)
+```
+
+In the same participants, the sensitivity of `r tests[[1]]$label` minus that of `r tests[[2]]$label` was `r difference_text(p12, "Sensitivity")`, and the difference of the specificities was `r difference_text(p12, "Specificity")` (Table \@ref(tab:tbl-paired)).
+
+```{r paired, tab.id="tbl-paired", tab.cap="Comparison of the two index tests"}
+tlf_paired(res)
+```
+
+::: guidance
+With one index test, delete this section and the comparison in the analysis plan.
+:::
+
+<!-- if: report == "csr" -->
+### Accuracy in subgroups
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Accuracy in subgroups
+
+<!-- end -->
+```{r subgroups, tab.id="tbl-subgroups", tab.cap="Sensitivity and specificity in subgroups"}
+accuracy_by(list("Women" = fas$USUBJID[fas$SEX == "Female"], "Men" = fas$USUBJID[fas$SEX == "Male"],
+                 "Below 40 years" = fas$USUBJID[fas$AGE < 40], "40 years and older" = fas$USUBJID[fas$AGE >= 40]))
+```
+
+<!-- if: multicentre -->
+```{r centres, tab.id="tbl-centres", tab.cap="Sensitivity and specificity by centre"}
+centres <- sort(unique(fas$SITEID))
+accuracy_by(setNames(lapply(centres, function(s) fas$USUBJID[fas$SITEID == s]), paste("Centre", centres)))
+```
+
+<!-- end -->
+::: guidance
+The subgroups by sex and age are examples; use those of the analysis plan, for example the severity of the target condition for the sensitivity.
+:::
+
+<!-- if: report == "csr" -->
+### Statistical and analytical issues
+
+[Indeterminate and missing results, centres, subgroups: one heading per item, 11.4.2.1 to 11.4.2.8, where there is something to say.]
+
+### Accuracy conclusions
+
+[Conclusions on each index test and on their comparison, without a repetition of all numbers.]
+
+::: guidance
+ICH E3 11.4. Give the number of participants analysed for each result. State which analyses were not planned.
+:::
+<!-- end -->
+
+<!-- if: report == "csr" -->
+# Safety evaluation
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Safety
+
+<!-- end -->
+## Adverse events
+
+The tables count events that began at or after the first study procedure. [Summary in a few sentences: how many participants had an event, a serious event and an event related to the device or a study procedure.]
+
+```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events"}
+tlf_ae_overview(teae, N)
+```
+
+```{r ae-terms, tab.id="tbl-ae-terms", tab.cap="Adverse events by system organ class and preferred term"}
+tlf_ae_terms(teae, N)
+```
+
+<!-- if: report == "csr" -->
+## Deaths, other serious adverse events, and other significant adverse events
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Deaths and other serious adverse events
+
+<!-- end -->
+```{r sae, tab.id="tbl-sae", tab.cap="Serious adverse events and deaths"}
+tlf_listing(subset(d$adae, AESER == "Y" | AEOUT == "FATAL"), orientation = "portrait", c(
+  "Participant" = "USUBJID", "Preferred term" = "AEDECOD",
+  "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Severity" = "AESEV", "Related" = "AEREL",
+  "Outcome" = "AEOUT"
+), empty = "No serious adverse event.")
+```
+
+[Narrative of each death and serious adverse event.]
+
+## Device deficiencies
+
+[Device deficiencies by index test and kind, or: none was recorded.]
+
+::: guidance
+STARD 2015 item 25.
+:::
+
+<!-- if: report == "csr" -->
+## Safety conclusions
+
+[Overall judgement of the safety of the study procedures.]
+
+# Discussion and overall conclusions
+
+[Results in relation to the objectives and the intended use, limits of the study, such as the spectrum of the participants, the reference standard and missing results, and what they mean for practice (STARD 2015 items 26 and 27).] [Conclusions.]
+
+::: guidance
+ICH E3 13; STARD 2015 items 26 and 27.
+:::
+
+# Tables, figures and graphs referred to but not included in the text
+
+[14.1 Demographic data; 14.2 Accuracy data; 14.3 Safety data.]
+
+# Reference list
+
+::: guidance
+ICH E3 15. Write `[@key]` in the text to cite an entry of `references.bib`; the list is made from the citations.
+:::
+
+::: {#refs}
+:::
+
+# Appendices
+
+```{r appendix-list, tab.id="tbl-appendices", tab.cap="Appendices"}
+text_table(widths = c(1, 5.5), "
+Number | Content
+16.1.1 | Protocol and protocol amendments
+16.1.2 | Sample case report form
+16.1.3 | List of ethics committees; written information for patients and consent form
+16.1.4 | Investigators and other important participants
+16.1.5 | Signatures
+16.1.6 | Lot numbers of the index tests
+16.1.7 | Randomisation scheme and codes (not applicable: one group)
+16.1.8 | Audit certificates
+16.1.9 | Documentation of statistical methods, with the statistical analysis plan
+16.1.10 | Laboratory standardisation and quality assurance
+16.1.11 | Publications based on the study
+16.1.12 | Important publications referenced in the report
+16.2 | Patient data listings
+16.3 | Case report forms
+")
+```
+
+::: guidance
+ICH E3 16. Signatures belong to appendix 16.1.5; `signature_page()` prints them.
+:::
+<!-- end -->
+<!-- if: report == "tables" -->
+# Changes to the planned analyses {#changes}
+
+[Each difference from the analysis plan, with the reason and whether results were known when it was decided, or: none.]
+
+# Software
+
+```{r software, results="asis"}
+# The packages used in this session, for the record
+info <- sessionInfo()
+used <- vapply(info$otherPkgs, function(p) paste(p$Package, p$Version), "")
+cat(info$R.version$version.string, " with the packages ", paste(sort(used), collapse = ", "), ".\n", sep = "")
+```
+<!-- end -->
+
+<!---BLOCK_LANDSCAPE_START--->
+
+<!-- if: report == "csr" -->
+# Patient data listings {.appendix}
+<!-- end -->
+<!-- if: report == "tables" -->
+# Listings {.appendix}
+<!-- end -->
+
+```{r listing-disc, tab.id="tbl-listing-disc", tab.cap="Discontinued participants"}
+tlf_listing(subset(enrolled, EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c(
+  "Participant" = "USUBJID", "Centre" = "SITEID",
+  sets, "Reason" = "DCSREAS"
+), empty = "No participant discontinued the study.")
+```
+
+```{r listing-noref, tab.id="tbl-listing-noref", tab.cap="Participants with an index test and without a result of the reference standard"}
+tlf_listing(subset(adsl, SAFFL == "Y" & FASFL != "Y"), sort_by = "USUBJID", c(
+  "Participant" = "USUBJID", "Centre" = "SITEID", "Age (years)" = "AGE", "Sex" = "SEX"
+), empty = "Every tested participant had a result of the reference standard.")
+```
+
+```{r listing-ae, tab.id="tbl-listing-ae", tab.cap="Adverse events"}
+tlf_listing(d$adae, sort_by = c("USUBJID", "ASTDY"), c(
+  "Participant" = "USUBJID", "System organ class" = "AEBODSYS",
+  "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
+  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER",
+  "Outcome" = "AEOUT"
+))
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->

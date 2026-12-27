@@ -143,6 +143,10 @@ tlf_disposition <- function(adsl = NULL, arm = "TRT01P", randomised = entry(stud
   shell <- is.null(adsl)
   words <- entry(study)
   note <- paste0("Number of participants (% of participants ", words$text, ").")
+  # In a diagnostic study the participants are tested, and the study is not a trial
+  dx <- is_diagnostic(study)
+  given_word <- if (dx) "Tested" else "Treated"
+  done <- if (dx) c("Completed the study", "Discontinued the study") else c("Completed the trial", "Discontinued the trial")
   arms <- column_labels(arm, study)
   # One arm needs no column for all participants
   one <- length(arms) == 1
@@ -156,10 +160,10 @@ tlf_disposition <- function(adsl = NULL, arm = "TRT01P", randomised = entry(stud
     x <- rbind(
       row("Screened", 0, "XX", TRUE), row(words$no, 1, "XX", TRUE),
       row("<Reason 1>", 2, "XX", TRUE), row("<Reason 2>", 2, "XX", TRUE),
-      row(words$yes, 0, "XX"), row("Treated"),
+      row(words$yes, 0, "XX"), row(given_word),
       if (!is.null(stopped)) rbind(row("Treatment ongoing"), row("Treatment ended"),
                                    row("<Reason 1>", 2), row("<Reason 2>", 2)),
-      row("Completed the trial"), row("Discontinued the trial"), row("<Reason 1>", 2), row("<Reason 2>", 2)
+      row(done[1]), row(done[2]), row("<Reason 1>", 2), row("<Reason 2>", 2)
     )
     return(output_ft(x, shell = TRUE, notes = note))
   }
@@ -188,7 +192,7 @@ tlf_disposition <- function(adsl = NULL, arm = "TRT01P", randomised = entry(stud
     for (r in names(t)) rows <- c(rows, list(total(in_sentence_case(r), t[[r]], 2)))
   }
   given <- adsl[[treated]] %in% "Y"
-  rows <- c(rows, list(count(words$yes, rand, 0, FALSE), count("Treated", given)))
+  rows <- c(rows, list(count(words$yes, rand, 0, FALSE), count(given_word, given)))
   if (!is.null(stopped)) {
     reason <- as.character(adsl[[stopped]])
     ended <- given & !is.na(reason) & nzchar(reason)
@@ -197,7 +201,7 @@ tlf_disposition <- function(adsl = NULL, arm = "TRT01P", randomised = entry(stud
   }
   reason <- as.character(adsl[[discontinued]])
   left <- !is.na(reason) & nzchar(reason)
-  rows <- c(rows, list(count("Completed the trial", !left), count("Discontinued the trial", left)),
+  rows <- c(rows, list(count(done[1], !left), count(done[2], left)),
             reasons(reason, rand & left))
   output_ft(do.call(rbind, rows), notes = note)
 }
@@ -400,6 +404,9 @@ tlf_ae_terms <- function(data = NULL, N = NULL, class = "AEBODSYS", term = "AEDE
 #' @param grades Are the events graded with the Common Terminology Criteria for
 #'   Adverse Events? The rows then use the grade in `AETOXGR`, with 3 or higher in
 #'   place of severe, and count interruptions and reductions of the dose.
+#' @param diagnostic The rows of a study of diagnostic accuracy, whose events come from
+#'   the device or a study procedure and in which no treatment is stopped. The default of
+#'   `tlf_ae_overview()` takes it from the study.
 #' @return `tlf_ae_overview()` returns a flextable, `ae_kinds()` a named list.
 #' @export
 #' @examples
@@ -410,7 +417,7 @@ tlf_ae_terms <- function(data = NULL, N = NULL, class = "AEBODSYS", term = "AEDE
 #' kinds <- ae_kinds()
 #' kinds[["Local reaction"]] <- function(d) d$AEDECOD == "Application site pain"
 #' tlf_ae_overview(d$adae, N, kinds)
-tlf_ae_overview <- function(data = NULL, N = NULL, kinds = ae_kinds(device),
+tlf_ae_overview <- function(data = NULL, N = NULL, kinds = ae_kinds(device, diagnostic = is_diagnostic(study)),
                             arm = "TRTA", id = "USUBJID",
                             device = identical(study$product_type, "device"),
                             total = has_total(study), study = current_study()) {
@@ -445,7 +452,7 @@ tlf_ae_overview <- function(data = NULL, N = NULL, kinds = ae_kinds(device),
 
 #' @rdname tlf_ae_overview
 #' @export
-ae_kinds <- function(device = FALSE, grades = FALSE) {
+ae_kinds <- function(device = FALSE, grades = FALSE, diagnostic = FALSE) {
   equals <- function(column, value) {
     force(column)
     force(value)
@@ -478,6 +485,13 @@ ae_kinds <- function(device = FALSE, grades = FALSE) {
     equals("AEACN", stopped),
     equals("AEOUT", "FATAL")
   )
+  # The events of a diagnostic study come from its procedures, and no treatment is stopped
+  if (diagnostic) {
+    kinds <- kinds[-6]
+    names(kinds) <- c("Any adverse event", "Related to the device or a study procedure", "Severe", "Serious adverse event",
+                      "Serious and related", "Leading to death")
+    return(kinds)
+  }
   names(kinds) <- if (device) {
     c("Any adverse event", "Adverse device effect", "Severe", "Serious adverse event",
       "Serious adverse device effect", "Leading to discontinuation of the device",

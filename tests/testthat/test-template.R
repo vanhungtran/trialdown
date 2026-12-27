@@ -9,8 +9,8 @@ test_that("blocks are kept or left out, also inside each other", {
   expect_error(resolve_template(c("<!-- if: 1 -->", "<!-- end -->")), "not TRUE or FALSE")
 })
 
-combinations <- expand.grid(design = c(designs, "single_arm", "within_person"),
-                            endpoint = c("continuous", "binary", "time_to_event", "tumour_response", "none"),
+combinations <- expand.grid(design = c(designs, "single_arm", "within_person", "diagnostic"),
+                            endpoint = c("continuous", "binary", "time_to_event", "tumour_response", "accuracy", "none"),
                             comparison = c("superiority", "noninferiority", "equivalence"), cluster = c(FALSE, TRUE),
                             product = c("drug", "device"), pk = c(FALSE, TRUE), multicentre = c(FALSE, TRUE),
                             report = c("tables", "csr"), interim = c("none", "group_sequential", "adaptive", "dose_selection"),
@@ -46,6 +46,9 @@ test_that("the options fit each other, or the message says what does", {
   n <- table(combinations$design)
   expect_equal(as.vector(n[c("parallel", "crossover", "dose_escalation", "single_arm")]), c((16 + 9 + 1 + 2) * 8, 4 * 8 + 8, 2 * 8, 2 * 4 + 2 * 8))
   expect_equal(sum(combinations$bioequivalence), 8)
+  # A diagnostic study: a device and its accuracy, with or without several centres, in both reports
+  expect_equal(sum(combinations$design == "diagnostic"), 4)
+  expect_true(all(combinations$product[combinations$design == "diagnostic"] == "device"))
   expect_equal(sum(combinations$factorial), 8)
   expect_equal(sum(combinations$comparison == "equivalence"), 2 * 8)
   expect_equal(sum(combinations$interim != "none"), 9 * 8)
@@ -294,7 +297,7 @@ test_that("the finished example is a trial of its own", {
     expect_identical(read_lines(file.path(dir, "sap.Rmd")), read_lines(pkg_file("examples", name, "sap.Rmd")))
   }
   dir <- file.path(withr::local_tempdir(), "none")
-  expect_error(create_trial(dir, product = "device", example = TRUE), "no device example")
+  expect_error(create_trial(dir, product = "device", example = TRUE), "only device example is that of design = \"diagnostic\"", fixed = TRUE)
   expect_error(create_trial(dir, "crossover", pk = TRUE, example = TRUE), "has pk = FALSE; use example = FALSE")
   expect_error(use_sap(dir, multicentre = FALSE, example = TRUE), "has multicentre = TRUE")
   expect_false(dir.exists(dir))

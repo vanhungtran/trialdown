@@ -8,7 +8,7 @@
 tlf_ae_overview(
   data = NULL,
   N = NULL,
-  kinds = ae_kinds(device),
+  kinds = ae_kinds(device, diagnostic = is_diagnostic(study)),
   arm = "TRTA",
   id = "USUBJID",
   device = identical(study$product_type, "device"),
@@ -16,7 +16,7 @@ tlf_ae_overview(
   study = current_study()
 )
 
-ae_kinds(device = FALSE, grades = FALSE)
+ae_kinds(device = FALSE, grades = FALSE, diagnostic = FALSE)
 }
 \arguments{
 \item{data}{Data frame with one row per record, or \code{NULL} for the shell.}
@@ -44,6 +44,10 @@ single-arm trial with several cohorts. With data the columns are those of \code{
 \item{grades}{Are the events graded with the Common Terminology Criteria for
 Adverse Events? The rows then use the grade in \code{AETOXGR}, with 3 or higher in
 place of severe, and count interruptions and reductions of the dose.}
+
+\item{diagnostic}{The rows of a study of diagnostic accuracy, whose events come from
+the device or a study procedure and in which no treatment is stopped. The default of
+\code{tlf_ae_overview()} takes it from the study.}
 }
 \value{
 \code{tlf_ae_overview()} returns a flextable, \code{ae_kinds()} a named list.

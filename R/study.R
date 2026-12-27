@@ -370,7 +370,10 @@ check_study <- function(study = current_study()) {
     where <- paste0("objectives, item ", i)
     if (is_blank(o$objective)) add("error", where, "has no objective text")
     if (is_blank(o$endpoint)) add("error", where, "has no endpoint")
-    if (identical(tolower(o$type %||% ""), "primary") && !identical(study$design, "dose_escalation")) {
+    # An estimand is the effect of a treatment (ICH E9(R1)): neither a dose escalation nor a
+    # study of diagnostic accuracy has one
+    if (identical(tolower(o$type %||% ""), "primary") && !identical(study$design, "dose_escalation") &&
+        !is_diagnostic(study)) {
       if (is.null(o$estimand)) {
         add("error", where, "is primary and has no estimand (ICH E9(R1))")
       }

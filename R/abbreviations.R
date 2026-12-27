@@ -66,7 +66,7 @@ known_abbreviations <- function(study) {
 ignored_terms <- function(study) {
   words <- unlist(strsplit(unlist(c(study$id, study$short_title, arm_labels(study), arm_ids(study))), "[^A-Za-z0-9]+"))
   unique(c(words, "II", "III", "IV", "VI", "VII", "VIII", "IX", "R", "NA", "OK", "XX", "Q1", "Q3",
-           "SAS", "EudraVigilance", "ClinicalTrials", paste0("E", 1:22), paste0("R", 1:3)))
+           "SAS", "EudraVigilance", "ClinicalTrials", "McNemar", paste0("E", 1:22), paste0("R", 1:3)))
 }
 
 terms_in_file <- function(file, study) terms_in(document_text(file, study), study)

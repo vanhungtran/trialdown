@@ -4,7 +4,12 @@
 # documents print, and check_study() looks for contradictions.
 
 id: "[STUDY-ID]"
+# if: !diagnostic
 title: "[Full title with design, treatment, population and phase]"
+# end
+# if: diagnostic
+title: "[Full title with the index tests, the target condition, the population and the setting]"
+# end
 short_title: "[Short title]"
 # if: product == "drug"
 phase: "[Phase]"
@@ -109,6 +114,24 @@ design_text: "[Open-label, single-arm trial with a performance goal]"
 primary_endpoint: binary      # tumour_response or binary
 # end
 # end
+# if: diagnostic
+design: diagnostic            # one group; each index test is compared with the reference standard
+design_text: "[Prospective, multicentre study of diagnostic accuracy with consecutive enrolment and a paired comparison of two index tests]"
+primary_endpoint: accuracy    # sensitivity and specificity against the reference standard
+target_condition: "[target condition, as the reference standard defines it]"   # printed in sentences
+reference_standard: "[Reference standard: method, who does it and within what time of the index tests]"   # printed in sentences and in the design figure
+# One or two index tests; the first is the one of the primary objective. positive: the
+# rule for a positive result, fixed before the first participant is enrolled
+index_tests:
+  - id: T1
+    label: "[Index test 1]"
+    description: "[Device and model, sample, who reads the result and when]"
+    positive: "[Rule for a positive result, for example a visible test line at 15 minutes]"
+  - id: T2
+    label: "[Index test 2]"
+    description: "[Device and model, sample, who reads the result and when]"
+    positive: "[Rule for a positive result]"
+# end
 # if: product == "drug"
 product_type: drug            # drug or device
 # end
@@ -119,7 +142,12 @@ style: navy                   # colours: navy, teal or grey
 # More settings of the page, see ?trial_docx: font: Arial, paper: letter (A4 if left out),
 # logo: logo.png for the cover, page_mark: and confidentiality: for the text on the pages
 # and on the cover, word_template: for a Word file with your own styles.
+# if: !diagnostic
 indication: "[Indication]"
+# end
+# if: diagnostic
+indication: "[Intended use: who is tested, where, by whom and for which decision]"   # printed as the intended use
+# end
 # not printed in the analysis plan: centres, planned_period, duration
 # if: !cluster
 centres: "[Number of centres and countries]"
@@ -128,7 +156,12 @@ centres: "[Number of centres and countries]"
 centres: "[Number of clusters and countries]"
 # end
 planned_period: "[First participant in to last participant out]"
+# if: !diagnostic
 duration: "[up to ... weeks (screening ..., treatment ..., follow-up ...)]"   # printed in a sentence
+# end
+# if: diagnostic
+duration: "[up to ... days (enrolment and index tests on day 1, reference standard within ... days, follow-up ...)]"   # printed in a sentence
+# end
 
 registry:
 # if: product == "drug"
@@ -169,9 +202,13 @@ contacts:                     # not printed in the analysis plan
     organisation: "[Organisation]"
     email: "[E-mail]"
 
-# if: design != "single_arm"
+# if: design != "single_arm" && !diagnostic
 # One entry per arm. The control is marked with control: true. Tables and
 # figures use the labels, in this order.
+# end
+# if: diagnostic
+# One group: every participant has all index tests and the reference standard.
+# Tables and figures use its label.
 # end
 # if: tumour
 # One entry per cohort; a trial in one population has one entry. There is no
@@ -195,6 +232,10 @@ factors:
 
 # end
 arms:
+# if: diagnostic
+  - id: ALL
+    label: "All participants"
+# end
 # if: comparative && !selection && !factorial
   - id: A
     label: "[Test product]"
@@ -354,9 +395,15 @@ bioequivalence:
   level: 90
 
 # end
+# if: !diagnostic
 # type: primary, secondary, exploratory or safety. The primary objective needs an
 # estimand. Strategies (ICH E9(R1)): treatment policy, hypothetical, composite
 # variable, while on treatment, principal stratum.
+# end
+# if: diagnostic
+# type: primary, secondary, exploratory or safety. An objective of accuracy has no
+# estimand, which ICH E9(R1) defines for the effect of a treatment.
+# end
 objectives:
 # if: factorial
   # One primary objective for each treatment. The estimand says how the other treatment
@@ -578,9 +625,23 @@ objectives:
     objective: "[To describe the safety and tolerability of the product]"
     endpoint: "[Adverse events graded by CTCAE version ..., dose changes, laboratory values, vital signs, ECG]"
 # end
+# if: diagnostic
+  - type: primary
+    objective: "[To estimate the sensitivity and the specificity of index test 1 for the target condition]"
+    endpoint: "[Result of index test 1 (positive, negative or indeterminate) and of the reference standard (target condition present or absent)]"
+  - type: secondary
+    objective: "[To compare the sensitivity and the specificity of index test 1 with those of index test 2 in the same participants]"
+    endpoint: "[Results of both index tests and of the reference standard]"
+  - type: secondary
+    objective: "[To estimate the predictive values and the likelihood ratios of each index test]"
+    endpoint: "[Results of the index tests and of the reference standard]"
+  - type: safety
+    objective: "[To describe the adverse events of the study procedures]"
+    endpoint: "[Adverse events from the first study procedure to the end of follow-up]"
+# end
 
 inclusion:
-# if: !bioequivalence
+# if: !bioequivalence && !diagnostic
   - "[Age range and sex]"
   - "[Diagnosis or health status and how it is confirmed]"
 # end
@@ -593,9 +654,21 @@ inclusion:
 # if: tumour
   - "[At least one measurable lesion by RECIST version 1.1]"
 # end
+# if: diagnostic
+  - "[Symptoms, signs or findings that lead to testing for the target condition]"
+  - "[Age range]"
+  - "Written informed consent given before any study procedure"
+# end
+# if: !diagnostic
   - "Written informed consent given before any trial procedure"
+# end
 exclusion:                    # not printed in the analysis plan
-# if: !bioequivalence
+# if: diagnostic
+  - "[Target condition diagnosed or treated before enrolment]"
+  - "[Condition that prevents an index test or the reference standard]"
+  - "[Earlier enrolment in this study]"
+# end
+# if: !bioequivalence && !diagnostic
   - "[Condition or treatment that would make participation unsafe]"
   - "[Condition or treatment that would affect the endpoints]"
 # end
@@ -604,7 +677,9 @@ exclusion:                    # not printed in the analysis plan
   - "[Known hypersensitivity to the substance or to a component of the products]"
   - "[Abuse of alcohol or drugs; donation of blood within 3 months]"
 # end
+# if: !diagnostic
   - "[Pregnancy or breast-feeding]"
+# end
 
 # if: comparative
 # type: continuous, binary, time_to_event or none. See ?sample_size.
@@ -621,6 +696,9 @@ exclusion:                    # not printed in the analysis plan
 # by a search; one that is already chosen is typed as stages: "2/18 6/29", the
 # responses with which stage 1 and the whole trial miss the criterion, each with
 # the number of participants. See ?sample_size.
+# end# if: diagnostic
+# type: accuracy or none. The widths are those of the whole 95% confidence interval.
+# See ?sample_size.
 # end
 sample_size:
 # if: endpoint == "continuous"
@@ -704,6 +782,18 @@ sample_size:
   dropout: 0
   planned:                    # number in the protocol; check_study() compares it
   rationale: "[Source of the performance goal, and why the assumed rate is realistic.]"
+# end
+# if: diagnostic
+  type: accuracy
+  sensitivity: "[expected sensitivity of index test 1, for example 0.90]"
+  specificity: "[expected specificity of index test 1, for example 0.95]"
+  prevalence: "[expected proportion with the target condition among those enrolled, for example 0.25]"
+  width: "[width of the confidence interval of the sensitivity, for example 0.15]"
+  width_specificity: "[width of the confidence interval of the specificity, for example 0.10]"
+  alpha: 0.05                 # two-sided, for the confidence intervals
+  dropout: "[proportion without a result of the index test or the reference standard, for example 0.05]"
+  planned:                    # number in the protocol; check_study() compares it
+  rationale: "[Source of the expected sensitivity, specificity and prevalence.]"
 # end
 # if: tumour
   type: two_stage
@@ -820,6 +910,17 @@ analysis_sets:
   - name: Screened set
     definition: "All participants who gave informed consent."
     use: "Disposition"
+# if: diagnostic
+  - name: Full analysis set (FAS)
+    definition: "All enrolled participants with a result of the reference standard and at least one index test done. Indeterminate results of an index test stay in the set."
+    use: "Accuracy of the index tests"
+  - name: Per-protocol set (PPS)
+    definition: "Participants of the FAS without an important protocol deviation, such as an index test read with knowledge of the reference standard. [List of such deviations]"
+    use: "Supplementary analysis of the accuracy"
+  - name: Safety set
+    definition: "All enrolled participants who had at least one index test."
+    use: "Safety analyses"
+# end
 # if: bioequivalence
   - name: Randomised set
     definition: "All randomised participants, by the randomised sequence."
@@ -852,7 +953,7 @@ analysis_sets:
     definition: "[Participants of the FAS with a measurable lesion at baseline and at least one adequate tumour assessment after the first dose, or with progression or death before it.]"
     use: "Supplementary analysis of the primary endpoint"
 # end
-# if: !tumour
+# if: !tumour && !diagnostic
   - name: Safety set
 # if: product == "drug" && !goal && !bioequivalence
     definition: "All participants who received at least one dose, analysed by the treatment received."
@@ -895,7 +996,10 @@ statistics: "Cmax and AUC0-t are log-transformed and analysed by an analysis of 
 # if: design == "within_person"
 statistics: "[The change at each site is analysed by a mixed model with treatment, site and the baseline value of the site as fixed effects and the participant as a random effect; difference between the treatments within participants with its 95% confidence interval; how missing values at one or both sites are handled]"
 # end
-# if: design != "single_arm" && !factorial && !bioequivalence && design != "within_person"
+# if: diagnostic
+statistics: "The sensitivity and the specificity of each index test are estimated against the reference standard with Wilson score 95% confidence intervals; indeterminate results are reported and, in a supplementary analysis, counted as wrong. The two index tests are compared in the same participants by the exact McNemar test and the 95% confidence interval of Tango."
+# end
+# if: design != "single_arm" && !factorial && !bioequivalence && design != "within_person" && !diagnostic
 statistics: "[Primary analysis in one or two sentences: model, effect measure, confidence level, and how missing values are handled]"
 # end
 # if: factorial

@@ -7,12 +7,13 @@
 create_trial(
   path,
   design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm",
-    "group_sequential", "adaptive", "dose_selection", "factorial", "bioequivalence"),
+    "group_sequential", "adaptive", "dose_selection", "factorial", "bioequivalence",
+    "diagnostic"),
   product = c("drug", "device"),
   documents = c("protocol", "sap", "report"),
   report = if (example) "csr" else "tables",
   pk = design == "dose_escalation",
-  multicentre = design \%in\% c("parallel", "single_arm") && !cluster,
+  multicentre = design \%in\% c("parallel", "single_arm", "diagnostic") && !cluster,
   style = c("navy", "teal", "grey"),
   example = FALSE,
   endpoint = NULL,
@@ -38,10 +39,15 @@ of two treatments, each against its own control, in four parallel arms, with a
 \verb{factors:} section in \code{study.yml}; see \code{\link[=factorial_effects]{factorial_effects()}}. \code{"bioequivalence"} is a
 single-dose 2 x 2 cross-over of a test and a reference product, compared by average
 bioequivalence of pharmacokinetic parameters, with a \verb{bioequivalence:} section in
-\code{study.yml}; see \code{\link[=be_anova]{be_anova()}}.}
+\code{study.yml}; see \code{\link[=be_anova]{be_anova()}}. \code{"diagnostic"} is a study of the accuracy of one or
+two index tests against a reference standard in one group of participants, with
+\verb{index_tests:}, \verb{target_condition:} and \verb{reference_standard:} in \code{study.yml}; see
+\code{\link[=accuracy]{accuracy()}} and \code{\link[=tlf_accuracy]{tlf_accuracy()}}.}
 
 \item{product}{\code{"drug"} or \code{"device"}. A device changes the safety
-definitions, the identifiers and the title of the protocol.}
+definitions, the identifiers and the title of the protocol. The text on diagnostic
+accuracy is written for index tests that are devices, so there the default is
+\code{"device"}.}
 
 \item{documents}{Which documents to create.}
 
@@ -62,7 +68,8 @@ There is one trial for each design, with the defaults of all other arguments.}
 \item{endpoint}{Kind of the primary endpoint: \code{"continuous"}, or for a parallel design
 also \code{"binary"} or \code{"time_to_event"}. For a single arm \code{"tumour_response"} (cohorts
 with two stages; the default for a drug) or \code{"binary"} (a success rate that is
-compared with a performance goal; the default for a device).}
+compared with a performance goal; the default for a device). For a diagnostic study
+\code{"accuracy"} (sensitivity and specificity against the reference standard).}
 
 \item{comparison}{\code{"superiority"} or, in a trial with a control, \code{"noninferiority"}, or
 \code{"equivalence"} for two arms in parallel groups with a continuous endpoint.}

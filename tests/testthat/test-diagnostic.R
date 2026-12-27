@@ -1,8 +1,21 @@
+# The fields given by the caller win: a named list such as sample_size is merged, anything
+# else replaces the default, also an unnamed list such as index_tests (which modifyList()
+# leaves alone) and a field that a helper sets itself
+merge_fields <- function(s, given) {
+  for (k in names(given)) {
+    s[[k]] <- if (is.list(s[[k]]) && is.list(given[[k]]) && !is.null(names(given[[k]]))) {
+      utils::modifyList(s[[k]], given[[k]])
+    } else {
+      given[[k]]
+    }
+  }
+  s
+}
 dx_study <- function(...) {
   s <- list(design = "diagnostic", primary_endpoint = "accuracy", arms = list(list(id = "ALL", label = "All participants")),
             sample_size = list(type = "accuracy", sensitivity = 0.85, specificity = 0.95, prevalence = 0.3, width = 0.2,
                                width_specificity = 0.1, alpha = 0.05, dropout = 0.1))
-  utils::modifyList(s, list(...))
+  merge_fields(s, list(...))
 }
 
 # 58 + 2 participants with the condition, 2 of them with an indeterminate result; 140 without
@@ -119,8 +132,8 @@ test_that("open values keep their brackets, and the type has to fit the design",
 })
 
 dx_full <- function(...) {
-  dx_study(id = "DX-1", index_tests = list(list(id = "A", label = "Test A"), list(id = "B", label = "Test B")),
-           target_condition = "the condition", reference_standard = "the reference", ...)
+  merge_fields(dx_study(id = "DX-1", index_tests = list(list(id = "A", label = "Test A"), list(id = "B", label = "Test B")),
+                        target_condition = "the condition", reference_standard = "the reference"), list(...))
 }
 
 test_that("check_study() knows the diagnostic design and its fields", {
@@ -231,4 +244,46 @@ test_that("the schema and the flow of a diagnostic study show the index tests", 
   expect_true(any(grepl("Not done (n = 2)", w, fixed = TRUE)))
   expect_s3_class(fig_flow(study = study), "ggplot")
   expect_error(fig_flow(d$adsl, study = study), "needs its results")
+})
+
+test_that("a diagnostic study has masters of its own, a device and no pharmacokinetics", {
+  o <- template_options("diagnostic", product = "device")
+  expect_true(o$diagnostic)
+  expect_false(o$comparative)
+  expect_identical(o$endpoint, "accuracy")
+  expect_identical(master_file("sap", o), "sap-diagnostic.Rmd")
+  expect_identical(master_file("sap", template_options()), "sap.Rmd")
+  expect_false(template_options()$diagnostic)
+  expect_error(template_options("diagnostic"), "devices")
+  expect_error(template_options("diagnostic", product = "device", pk = TRUE), "pk = FALSE")
+  expect_error(template_options("diagnostic", product = "device", endpoint = "binary"), "\"accuracy\"")
+  expect_error(template_options("diagnostic", product = "device", comparison = "noninferiority"), "without a comparison")
+  dir <- file.path(withr::local_tempdir(), "dx")
+  suppressMessages(create_trial(dir, "diagnostic"))
+  s <- read_study(file.path(dir, "study.yml"))
+  expect_identical(s$product_type, "device")
+  expect_identical(s$design, "diagnostic")
+  expect_length(s$index_tests, 2)
+  expect_false(any(check_study(s)$level == "error"))
+  text <- unlist(lapply(c("protocol", "sap", "report"), function(f) read_lines(file.path(dir, paste0(f, ".Rmd")))))
+  expect_false(any(grepl("estimand_table|tlf_rates|arms_table|adex|adlb", text)))
+  expect_true(any(grepl("tlf_accuracy(res)", text, fixed = TRUE)))
+})
+
+test_that("synopsis, disposition and adverse events of a diagnostic study speak of tests", {
+  study <- dx_full(indication = "the use", index_tests = list(list(id = "A", label = "Test A", description = "A strip"),
+                                                             list(id = "B", label = "Test B")))
+  syn <- synopsis_table(study)$body$dataset
+  rows <- setNames(as.character(syn[[2]]), syn[[1]])
+  expect_false(any(c("Treatments", "Treatment", "Indication") %in% names(rows)))
+  expect_identical(unname(rows["Intended use"]), "the use")
+  expect_match(rows["Index tests"], "Test A: a strip")
+  expect_identical(unname(rows["Reference standard"]), "the reference")
+  expect_identical(unname(rows["Target condition"]), "The condition")
+  disp <- rownames(rows_of(tlf_disposition(study = study)))
+  expect_true(all(c("Enrolled", "Tested", "Completed the study") %in% disp))
+  expect_false(any(c("Treated", "Completed the trial") %in% disp))
+  kinds <- names(ae_kinds(TRUE, diagnostic = TRUE))
+  expect_false(any(grepl("discontinuation", kinds)))
+  expect_identical(rownames(rows_of(tlf_ae_overview(study = study))), kinds)
 })

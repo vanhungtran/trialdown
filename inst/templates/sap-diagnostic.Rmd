@@ -1,0 +1,492 @@
+---
+output:
+  trialdown::trial_docx:
+    document: sap
+    guidance: true
+bibliography: references.bib
+link-citations: true
+---
+
+<!--
+The statistical analysis plan of one study of diagnostic accuracy. Facts that the documents
+share stand in study.yml and are printed from there. Text in square brackets is still to be
+written. A block that begins with "::: guidance" is a note to you: delete it, or leave all of
+them out of the Word file with guidance: false above. Sections, tables and figures can be
+changed, moved, added or deleted; a table can be any flextable and a figure any ggplot of
+your own code. render_trial() writes the Word file, and so does the Knit button of RStudio.
+-->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "sap")
+
+# Columns of adsl that flag the analysis sets
+sets <- c(
+  "Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL",
+  "Safety set" = "SAFFL"
+)
+
+# The table of the index tests, from index_tests in study.yml
+index_test_table <- function(tests = study$index_tests) {
+  cell <- function(x) if (is.null(x)) "" else gsub("|", "/", as.character(x), fixed = TRUE)
+  rows <- vapply(tests, function(t) paste(cell(t$label), cell(t$description), cell(t$positive), sep = " | "), "")
+  text_table(paste(c("Index test | Description | Positive result", rows), collapse = "\n"), widths = c(1.5, 2.6, 2.4))
+}
+```
+
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Signatures {.unnumbered}
+
+The undersigned have read this statistical analysis plan and approve it.
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+# Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+\newpage
+
+# Introduction
+
+## Preface
+
+This statistical analysis plan (SAP) describes the analyses of study `r study$id` and the tables, listings and figures of the report. It is based on the protocol, `r document_version("protocol")`, and gives the detail that the statistical section of the protocol leaves out. Where the two differ, this plan applies, and section \@ref(changes) gives the difference and the reason.
+
+The plan is signed before [the first participant is enrolled].
+
+::: guidance
+The readers of each test are blinded, but the persons who analyse the study see all results at the end, so the date of the signature shows that the analyses were not chosen to fit the data. The sections follow Gamble 2017, which is written for clinical trials, and the items of STARD 2015 that concern the analysis (items 14 to 18) [@bossuyt2015].
+:::
+
+## Scope of the analyses
+
+The plan covers the analyses of all objectives of the protocol. [Analyses that are planned but reported elsewhere.]
+
+# Study objectives and endpoints
+
+## Objectives and endpoints
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+::: guidance
+Copy the objectives and endpoints from the protocol without rewording; they are kept in `study.yml`. Each objective names the index test, the target condition and the measure of accuracy. A study of accuracy has no estimand in the sense of ICH E9(R1), which is written for the effects of treatments.
+:::
+
+# Study methods
+
+## Study design
+
+`r study$design_text`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-index) the index tests. Each participant has the index tests and the reference standard, so that the index tests are compared in the same participants.
+
+```{r fig-schema, fig.cap="Study design"}
+fig_schema()
+```
+
+```{r index-tests, tab.id="tbl-index", tab.cap="Index tests"}
+index_test_table()
+```
+
+## Target condition and reference standard
+
+The target condition is `r study$target_condition`. The reference standard is `r study$reference_standard`. [Criteria of the reference standard for the target condition to be present.]
+
+## Study population
+
+The eligibility criteria are given in the protocol. In brief:
+
+`r eligibility_list("inclusion")`
+
+## Enrolment and blinding
+
+Participants are enrolled consecutively; every person who was screened is recorded. The readers of each index test do not know the result of the reference standard or of the other index test, and the assessors of the reference standard do not know the results of the index tests. [Who sees summaries of the results while the study is running.]
+
+::: guidance
+STARD 2015 items 9, 13a and 13b.
+:::
+
+## Study variables
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+# More than about 8 columns need a landscape page: see the help of schedule_table()
+schedule_table("schedule.csv", orientation = "portrait")
+```
+
+# Determination of sample size {#sample-size}
+
+`r sample_size_text()`
+
+::: guidance
+The sentence is written from `sample_size` in `study.yml`, so protocol and SAP agree. The number of participants with the target condition sets the width of the interval of the sensitivity, and the number without it that of the specificity; the prevalence turns both into a number to enrol [@buderer1996]. State the source of each assumption (STARD 2015 item 18).
+:::
+
+# General analysis considerations
+
+## Timing of the analyses
+
+The final analysis is done once, after the last participant has completed the study, all data are entered and cleaned, and the database is locked. [Any earlier analysis is described under interim analyses.]
+
+## Analysis sets {#sets}
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+analysis_sets_table()
+```
+
+The membership of each participant is decided before the database lock and is documented with the reasons for each exclusion.
+
+## Results of the index tests and of the reference standard {#results}
+
+The result of each index test is positive, negative or indeterminate, as fixed in the protocol. A result is indeterminate if it cannot be read as positive or negative, also after the repeats that the protocol allows; a test that was not done has no result. The reference standard gives the target condition as present or absent; a participant without a result of the reference standard is not in the full analysis set.
+
+The 2 x 2 table of an index test holds the participants with a positive or a negative result of that test and a result of the reference standard. True positives (TP) have a positive result and the target condition, false positives (FP) a positive result without it, false negatives (FN) a negative result with it, and true negatives (TN) a negative result without it.
+
+::: guidance
+The analysis data set `adeff` has one record for each participant and index test, with the result in `AVALC` and that of the reference standard in `REFC` (`"Positive"`, `"Negative"` or `"Indeterminate"`). The FDA guidance asks that no result is changed afterwards on the basis of another test (discrepant resolution) and that indeterminate results are not dropped (section 6) [@fda2007].
+:::
+
+## Protocol deviations
+
+A deviation is important if it can affect the rights, safety or well-being of a participant or the reliability of the results, for example an index test read with knowledge of the reference standard, or a reference standard outside the time window of the protocol. Deviations are classified before the database lock. [Deviations that exclude a participant from the per-protocol set.]
+
+## Study days
+
+The day of the index tests is study day 1; the day before it is day -1, and there is no day 0. For a date on or after it, study day = date - date of the index tests + 1; for an earlier date, study day = date - date of the index tests.
+
+## Subgroups {#covariates}
+
+[Subgroups, with their definitions and the reason why the accuracy may differ in them, for example the severity of the target condition.] In each subgroup the sensitivity and the specificity are given with Wilson 95% confidence intervals. Subgroup results are exploratory.
+
+<!-- if: multicentre -->
+## Centres
+
+The data are pooled over the centres. The sensitivity and the specificity of each index test are given for each centre. [What is done if one centre enrols a large part of the participants or differs from the others.]
+
+::: guidance
+The FDA guidance asks for the results by site (section 5) [@fda2007].
+:::
+<!-- end -->
+
+## Indeterminate and missing results {#missing}
+
+Indeterminate results are counted and reported for each index test by the result of the reference standard (Table \@ref(tab:tbl-shell-cross)). The primary analysis leaves them out of the 2 x 2 table. A supplementary analysis counts them as wrong: as a negative result in participants with the target condition and as a positive result in those without it, which gives the lowest sensitivity and specificity that the data allow.
+
+Participants without a result of the reference standard, or without any index test, are not in the analyses of accuracy. They are counted in the flow diagram, and their characteristics are listed. [Whether a further sensitivity analysis is done, for example with the results of the reference standard imputed from the clinical data.]
+
+::: guidance
+STARD 2015 items 15 and 16. If many participants have no result of the reference standard, the accuracy in the others may be biased; the correction of such partial verification is not part of this template.
+:::
+
+## Interim analyses and data monitoring {#interim}
+
+No interim analysis is planned.
+
+## Multiplicity and significance level {#multiplicity}
+
+The primary objective is one of estimation: the sensitivity and the specificity of index test 1 with their 95% confidence intervals. [If a hypothesis is tested, for example that the lower limit of the interval of the sensitivity is above a minimum that the clinical role requires, state the minimum and the level.] The comparison of the two index tests is a secondary objective, and its p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
+
+## Data handling conventions {#conventions}
+
+Table \@ref(tab:tbl-conventions) gives the rules for unusual results.
+
+```{r conventions, tab.id="tbl-conventions", tab.cap="Data handling conventions"}
+text_table(widths = c(1.8, 4.7), "
+Situation | Rule
+Index test repeated | The result of the last repeat that the protocol allows counts; earlier results are listed.
+Index test read outside the reading time | [Indeterminate, or: the result counts and the deviation is recorded.]
+Two readers disagree | [Rule of the protocol, for example a third reader decides.]
+Reference standard outside the time window | The result counts; the participant is not in the per-protocol set.
+Partial start date of an adverse event | The event counts unless the known part of the date, or the end date, shows that it began before the first study procedure.
+Dates in listings | Shown as recorded, with the missing part left out.
+")
+```
+
+# Summary of study data
+
+Data are summarised with the statistics of section \@ref(reporting). The layouts are given in the appendices.
+
+## Disposition
+
+The numbers of participants screened, not enrolled, enrolled, tested, with a result of the reference standard, and in the 2 x 2 table of each index test are given in a flow diagram (Figure \@ref(fig:fig-shell-flow)) and in Table \@ref(tab:tbl-shell-disposition), with the reasons.
+
+::: guidance
+STARD 2015 item 19 asks for the flow diagram.
+:::
+
+## Protocol deviations {#deviations}
+
+Important deviations are summarised by category and are listed.
+
+## Demographic and baseline characteristics
+
+Age, sex, [race], the severity of the target condition in participants with it, and the final diagnosis in participants without it are summarised for the full analysis set (Table \@ref(tab:tbl-shell-baseline)). [The time between the index tests and the reference standard is summarised with its median and range.] No tests are done.
+
+::: guidance
+STARD 2015 items 20, 21a, 21b and 22. The accuracy depends on the spectrum of the participants, so the table shows how severe the target condition was and what the others had instead.
+:::
+
+## Medical history and medication
+
+Medical history is coded with the Medical Dictionary for Regulatory Activities (MedDRA), version [version], and summarised by system organ class (SOC) and preferred term (PT). Medication is coded with the WHO Drug Dictionary, version [version], and listed.
+
+# Accuracy analyses
+
+The accuracy analyses use the full analysis set unless stated otherwise.
+
+## Measures of accuracy {#measures}
+
+For each index test, with the counts of section \@ref(results):
+
+- sensitivity = TP / (TP + FN), the proportion with a positive result among participants with the target condition;
+- specificity = TN / (TN + FP), the proportion with a negative result among participants without it;
+- positive predictive value (PPV) = TP / (TP + FP), and negative predictive value (NPV) = TN / (TN + FN);
+- positive likelihood ratio = sensitivity / (1 - specificity), and negative likelihood ratio = (1 - sensitivity) / specificity.
+
+The predictive values hold only for the prevalence of this study.
+
+## Primary analysis {#primary-analysis}
+
+The sensitivity and the specificity of index test 1 are given as n/N with the percentage and the two-sided 95% Wilson score confidence interval [@wilson1927] (Table \@ref(tab:tbl-shell-accuracy)). The 2 x 2 table is shown in Table \@ref(tab:tbl-shell-cross).
+
+::: guidance
+The FDA guidance uses score intervals (section 7.1) [@fda2007]; `accuracy()` gives the estimates and intervals for any 2 x 2 table, and `tlf_accuracy()` the table. If the sensitivity is close to 1, the Wilson interval stays inside 0 to 1, where the simple interval does not.
+:::
+
+## Sensitivity and supplementary analyses {#sensitivity}
+
+1. Indeterminate results are counted as wrong (section \@ref(missing)).
+2. The primary analysis is repeated in the per-protocol set.
+
+## Comparison of the index tests {#secondary}
+
+The index tests are compared in the participants with a positive or a negative result of both tests and a result of the reference standard. For the sensitivity, the participants with the target condition are cross-classified by whether each test was right; the difference of the sensitivities, index test 1 minus index test 2, is given with the 95% score confidence interval of Tango [@tango1998] and is tested with the exact McNemar test [@mcnemar1947], a binomial test of the pairs in which only one test was right. The specificity is compared in the same way in the participants without the target condition (Table \@ref(tab:tbl-shell-paired)).
+
+::: guidance
+The two tests are done in the same participants, so their results are paired; a comparison as if they came from two groups gives intervals that are too wide. With one index test, delete this section, the shell and the objective. `paired_accuracy()` gives the estimates.
+:::
+
+## Predictive values and likelihood ratios
+
+The predictive values of each index test are given with Wilson intervals, and the likelihood ratios with 95% confidence intervals on the log scale [@simel1991].
+
+## Accuracy by subgroup and by centre
+
+The sensitivity and the specificity of each index test are given for each subgroup of section \@ref(covariates).
+<!-- if: multicentre -->
+They are also given for each centre.
+<!-- end -->
+
+# Safety analyses
+
+The safety analyses use the safety set and are descriptive. Percentages refer to all participants of this set.
+
+## Adverse events
+
+Adverse events (AEs) are coded with MedDRA, version [version]. An event counts if it began, or became worse, at or after the first study procedure [and up to the end of follow-up]. Events before it are listed only.
+
+The number and percentage of participants with at least one event, and the number of events, are given for all events, events related to the device or to a study procedure, severe events, serious adverse events (SAEs), and deaths (Table \@ref(tab:tbl-shell-ae-overview)), and by SOC and PT (Table \@ref(tab:tbl-shell-ae-terms)).
+
+An event with missing causality counts as related, and an event with missing severity as severe, in the summaries; both are listed as recorded.
+
+## Device deficiencies
+
+Device deficiencies are summarised by index test and kind, and are listed.
+
+::: guidance
+STARD 2015 item 25 asks for the adverse events of the index tests and the reference standard.
+:::
+
+# Other analyses
+
+[Any analysis not described above, for example the agreement between two readers of one index test, or: none.]
+
+# Reporting conventions {#reporting}
+
+- Continuous variables: n, mean, standard deviation (SD), median, quartiles, minimum and maximum. Mean, SD, median and quartiles have one decimal more than the recorded values; minimum and maximum have the same number.
+- Categorical variables: number and percentage of participants. Percentages have one decimal. The denominator is the number of participants with a value, or the number in the analysis set for events.
+- Sensitivity, specificity and predictive values: n/N, the percentage and its confidence interval in percent, with one decimal. Likelihood ratios with two decimals.
+- P-values have three decimals; smaller ones are given as "<0.001".
+- Rounding is the last step. A final 5 is rounded away from zero, as SAS does.
+- Each output states its analysis set, its source data and the program that made it.
+
+# Computing environment
+
+The analyses are done with R, version [version], and the packages [names and versions]. [Other programs.] The versions in use are recorded with the results.
+
+::: guidance
+Gamble 2017 item 31. `sessionInfo()` gives the versions; a lock file such as that of the package renv keeps them.
+:::
+
+# Quality assurance of statistical programming
+
+Analysis data sets, the 2 x 2 tables and the primary analysis are programmed twice by two people working independently, and the results are compared. Other outputs are checked against the listings by a second person. Programs, logs and checks are kept in the statistical master file.
+
+# Changes to the protocol or to this plan {#changes}
+
+[Each difference between this plan and the statistical section of the protocol, with the reason, or: none.] Changes after the first signed version are listed in the version history.
+Changes made after the database lock are marked as such in the report.
+
+# References {.unnumbered}
+
+::: guidance
+Write `[@key]` in the text to cite an entry of `references.bib`. The list is made from the citations. If nothing is cited, a version without guidance leaves this heading out.
+:::
+
+::: {#refs}
+:::
+
+# Planned tables, listings and figures {.appendix}
+
+::: guidance
+The numbers follow ICH E3: 14.1 demographic data, 14.2 results of accuracy, 14.3 safety data, 16.2 participant data listings. Delete what the study does not need.
+:::
+
+```{r planned, tab.id="tbl-planned", tab.cap="Planned tables, listings and figures"}
+text_table(widths = c(1.2, 3.9, 1.4), "
+Number | Title | Analysis set
+Table 14.1.1 | Disposition | Screened set
+Table 14.1.2 | Analysis sets | Enrolled
+Table 14.1.3 | Important protocol deviations | FAS
+Table 14.1.4 | Demographic and baseline characteristics, severity and final diagnoses | FAS
+Table 14.1.5 | Medical history | Safety set
+Table 14.2.1 | Results of the index tests against the reference standard | FAS
+Table 14.2.2 | Accuracy of the index tests | FAS
+Table 14.2.3 | Accuracy with indeterminate results counted as wrong | FAS
+Table 14.2.4 | Accuracy in the per-protocol set | PPS
+Table 14.2.5 | Comparison of the two index tests | FAS
+Table 14.2.6 | Accuracy in subgroups | FAS
+# if: multicentre
+Table 14.2.9 | Accuracy by centre | FAS
+# end
+Table 14.3.1.1 | Overview of adverse events | Safety set
+Table 14.3.1.2 | Adverse events by SOC and PT | Safety set
+Figure 14.1.1 | Participant flow | Screened set
+Listing 16.2.1 | Discontinued participants | Enrolled
+Listing 16.2.2 | Protocol deviations | Enrolled
+Listing 16.2.3 | Participants without a result of the reference standard | Enrolled
+Listing 16.2.4 | Results of the index tests and of the reference standard | Enrolled
+Listing 16.2.5 | Adverse events | Safety set
+Listing 16.2.6 | Device deficiencies | Safety set
+")
+```
+
+# Table shells {.appendix}
+
+::: guidance
+The shells come from the functions that fill the tables of the report. Change an argument here and in `report.Rmd`, and shell and table stay alike.
+:::
+
+```{r shell-disposition, tab.id="tbl-shell-disposition", tab.cap="Shell: disposition"}
+tlf_disposition()
+```
+
+```{r shell-sets, tab.id="tbl-shell-sets", tab.cap="Shell: analysis sets"}
+tlf_sets(sets = sets)
+```
+
+```{r shell-deviations, tab.id="tbl-shell-deviations", tab.cap="Shell: important protocol deviations"}
+tlf_terms(any = "Any important deviation", events = TRUE,
+          shell_labels = c("Category", "Deviation"))
+```
+
+```{r shell-baseline, tab.id="tbl-shell-baseline", tab.cap="Shell: demographic and baseline characteristics"}
+tlf_baseline(vars = c("Age (years)" = "AGE", "Sex" = "SEX", "Race" = "RACE",
+                      "Severity of the target condition" = "SEVCAT",
+                      "Final diagnosis without the target condition" = "ALTDX"),
+             levels = list(SEX = c("Female", "Male"), RACE = c("White", "Black", "Asian", "Other"),
+                           SEVCAT = c("Mild", "Moderate", "Severe"),
+                           ALTDX = c("<Diagnosis 1>", "<Diagnosis 2>", "No diagnosis")))
+```
+
+```{r shell-cross, tab.id="tbl-shell-cross", tab.cap="Shell: results of the index tests against the reference standard"}
+tlf_cross()
+```
+
+```{r shell-accuracy, tab.id="tbl-shell-accuracy", tab.cap="Shell: accuracy of the index tests"}
+tlf_accuracy()
+```
+
+```{r shell-paired, tab.id="tbl-shell-paired", tab.cap="Shell: comparison of the two index tests"}
+tlf_paired()
+```
+
+```{r shell-ae-overview, tab.id="tbl-shell-ae-overview", tab.cap="Shell: overview of adverse events"}
+tlf_ae_overview()
+```
+
+```{r shell-ae-terms, tab.id="tbl-shell-ae-terms", tab.cap="Shell: adverse events by system organ class and preferred term"}
+tlf_ae_terms()
+```
+
+<!---BLOCK_LANDSCAPE_START--->
+
+# Listing shells {.appendix}
+
+```{r shell-listing-results, tab.id="tbl-shell-listing-results", tab.cap="Shell: listing of the results of the index tests and of the reference standard"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Centre" = "SITEID", "Index test" = "PARAM",
+  "Result" = "AVALC", "Reference standard" = "REFC"
+))
+```
+
+```{r shell-listing-ae, tab.id="tbl-shell-listing-ae", tab.cap="Shell: listing of adverse events"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "System organ class" = "AEBODSYS",
+  "Preferred term" = "AEDECOD", "Onset (study day)" = "ASTDY", "End (study day)" = "AENDY",
+  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Outcome" = "AEOUT"
+))
+```
+
+```{r shell-listing-dev, tab.id="tbl-shell-listing-dev", tab.cap="Shell: listing of protocol deviations"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Category" = "DVCAT",
+  "Deviation" = "DVTERM", "Study day" = "DVSTDY", "Important" = "DVIMP"
+))
+```
+
+```{r shell-listing-disc, tab.id="tbl-shell-listing-disc", tab.cap="Shell: listing of discontinued participants"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Reason" = "DCSREAS", sets,
+  "Last study day" = "EOSDY"
+))
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->
+
+# Figure shells {.appendix}
+
+```{r fig-shell-flow, fig.cap="Shell: participant flow"}
+fig_flow(sets = sets)
+```

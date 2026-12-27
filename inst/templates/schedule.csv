@@ -157,3 +157,21 @@ Clinical laboratory,X,X,X,X,,X,X,
 Pregnancy test (if applicable),X,X,,X,,X,,
 Adverse events,X,X,X,X,,X,X,
 # end
+# if: diagnostic
+Activity,Enrolment,Index tests,Reference standard,Follow-up
+Time,Day 1,Day 1,[Within ... days of the index tests],[Day ...]
+Eligibility and consent,,,,
+Informed consent,X,,,
+Inclusion and exclusion criteria,X,,,
+"Demographic data, medical history, signs and symptoms",X,,,
+Prior and concomitant medication,X,,,X
+Index tests,,,,
+Sample for the index tests,,X,,
+[Index test 1] read by a reader who does not know the other results,,X,,
+[Index test 2] read by a reader who does not know the other results,,X,,
+Reference standard,,,,
+[Reference standard] by an assessor who does not know the results of the index tests,,,X,
+Safety,,,,
+Device deficiencies,,X,,
+Adverse events,,X,X,X
+# end

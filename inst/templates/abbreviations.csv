@@ -51,6 +51,8 @@ EUDAMED,European Database on Medical Devices
 FAS,Full analysis set
 FDA,Food and Drug Administration
 FEV1,Forced expiratory volume in one second
+FN,False negative
+FP,False positive
 FVC,Forced vital capacity
 GCP,Good Clinical Practice
 GDPR,General Data Protection Regulation
@@ -100,6 +102,7 @@ NCT,National Clinical Trial (ClinicalTrials.gov identifier)
 NE,Not evaluable
 NIMP,Non-investigational medicinal product
 NOAEL,No observed adverse effect level
+NPV,Negative predictive value
 NR,Not reached
 OR,Odds ratio
 ORR,Objective response rate
@@ -110,6 +113,7 @@ PI,Principal investigator
 PK,Pharmacokinetics
 PP,Per protocol
 PPS,Per-protocol set
+PPV,Positive predictive value
 PRO,Patient-reported outcome
 PT,Preferred term
 QA,Quality assurance
@@ -137,12 +141,15 @@ SMQ,Standardised MedDRA query
 SOC,System organ class
 SOP,Standard operating procedure
 SPIRIT,Standard Protocol Items: Recommendations for Interventional Trials
+STARD,Standards for Reporting of Diagnostic Accuracy Studies
 SUSAR,Suspected unexpected serious adverse reaction
 t1/2,Terminal elimination half-life
 TEAE,Treatment-emergent adverse event
 TLF,"Tables, listings and figures"
 Tmax,Time of the maximum observed concentration
 TMF,Trial master file
+TN,True negative
+TP,True positive
 ULN,Upper limit of normal
 ULOQ,Upper limit of quantification
 USADE,Unanticipated serious adverse device effect
