@@ -76,7 +76,7 @@ knitr::kable(data.frame(`Data set` = paste0("`", names(need), "`"), `One row per
 * `adtrt` is made from `adsl` if there is no file for it. In a cross-over trial it is needed, because a participant receives several treatments.
 * `adeff` holds the primary endpoint only. If your file has several endpoints, keep one: `d$adeff <- subset(d$adeff, PARAMCD == "EASI")`.
 * `adlb` and `advs` hold the parameters that the tables are to print, with one record per participant and visit.
-* `adpc`, `adpp` and `PKFL` are for reports with pharmacokinetics. In a bioequivalence study `adpp` also needs `TRTSEQP` and `APERIOD`, the sequence and the period of each parameter, and there is no `adeff`.
+* `adpc`, `adpp` and `PKFL` are for reports with pharmacokinetics. In a bioequivalence study `adpp` also needs `TRTSEQP` and `APERIOD`, the sequence and the period of each parameter, and the code of the parameter in `PARAMCD`, and there is no `adeff`.
 * The columns with the treatment hold the labels or the ids of `arms` in `study.yml`.
 * `RESCFL` marks values after an intercurrent event that the primary analysis sets to missing. `COMPL` is the compliance in percent.
 
@@ -85,7 +85,7 @@ Other kinds of trial need other columns:
 | Trial | What changes |
 |:--|:--|
 | binary endpoint, performance goal | `adeff` has `AVALC` with `Y` and `N`, and `1` and `0` in `AVAL`; there is no `CHG` |
-| time to an event | `adtte` takes the place of `adeff`, with one row per participant: `STRAT1R`, `TRTP`, `AVAL` (the time), `CNSR` and `EVNTDESC` (the event or the reason for censoring); `adsl` has the stratum too |
+| time to an event | `adtte` takes the place of `adeff`, with one row per participant and `PRIM` in `PARAMCD`: `STRAT1R`, `TRTP`, `AVAL` (the time), `CNSR` and `EVNTDESC` (the event or the reason for censoring); `adsl` has the stratum too |
 | clusters | `CLUSTID` in `adsl` and `adeff` |
 | interim analysis | `STAGE` in `adsl`: 1 if the value of the primary endpoint was used at the interim analysis, 2 if not |
 | one arm, clusters | `ENRLFL` in place of `RANDFL`, because participants are enrolled and not randomised |

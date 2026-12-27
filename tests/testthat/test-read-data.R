@@ -76,7 +76,8 @@ test_that("adtrt is made from adsl, but not in a cross-over trial", {
 })
 
 test_that("the check says nothing on the simulated data", {
-  for (design in c("parallel", "crossover", "within_person", "dose_escalation", "single_arm")) {
+  for (design in c("parallel", "crossover", "within_person", "dose_escalation", "single_arm", "adaptive", "dose_selection",
+                   "factorial", "bioequivalence", "equivalence")) {
     study <- read_study(example_study(design))
     d <- example_trial_data(study)
     expect_no_warning(said <- check_trial_data(d))
@@ -136,16 +137,42 @@ test_that("the check names codes that are not counted, and recode answers it", {
 
 test_that("the report runs with the listed columns only", {
   skip_if_not_installed("nlme")
-  for (design in c("parallel", "crossover", "within_person", "dose_escalation", "single_arm")) {
+  # The example of each design, and the arguments of create_trial() that give its template
+  cases <- list(parallel = list(design = "parallel"), crossover = list(design = "crossover"),
+                within_person = list(design = "within_person"), dose_escalation = list(design = "dose_escalation"),
+                single_arm = list(design = "single_arm"), adaptive = list(design = "adaptive"),
+                dose_selection = list(design = "dose_selection"), factorial = list(design = "factorial"),
+                bioequivalence = list(design = "bioequivalence"),
+                equivalence = list(design = "parallel", comparison = "equivalence"),
+                binary = list(design = "parallel", endpoint = "binary"),
+                time_to_event = list(design = "parallel", endpoint = "time_to_event"))
+  # Endpoints without a finished example keep the study file of the template, with numbers for the sample size
+  sizes <- list(binary = list(p_test = 0.5, p_control = 0.3, power = 0.9),
+                time_to_event = list(hazard_ratio = 0.65, event_control = 0.5, power = 0.9, dropout = 0.1))
+  for (design in names(cases)) {
     dir <- file.path(withr::local_tempdir(), "t")
-    suppressMessages(create_trial(dir, design = design, documents = "report", pk = design != "within_person"))
-    fill_study(dir)
+    pk <- design %in% c("parallel", "crossover", "dose_escalation", "single_arm")
+    suppressMessages(do.call(create_trial, c(list(dir, documents = "report", pk = pk), cases[[design]])))
+    if (design %in% names(sizes)) {
+      file <- file.path(dir, "study.yml")
+      s <- yaml::read_yaml(file)
+      s$sample_size[names(sizes[[design]])] <- sizes[[design]]
+      yaml::write_yaml(s, file)
+    } else {
+      fill_study(dir, design)
+    }
     study <- read_study(file.path(dir, "study.yml"))
     study$analysis_sets <- c(study$analysis_sets, list(list(name = "Pharmacokinetic set")))
     d <- example_trial_data(study)
     need <- needed_columns(study)
     d <- Map(function(x, k) x[need[[k]]], d[names(need)], names(need))
     lines <- read_lines(file.path(dir, "report.Rmd"))
+    # The models of a factorial trial name the treatments by their ids under factors:,
+    # FIRST and SECOND in the template; the user writes in the ids of the trial
+    if (design == "factorial") {
+      ids <- vapply(study$factors, function(f) f$id, "")
+      lines <- gsub("\\bSECOND\\b", ids[2], gsub("\\bFIRST\\b", ids[1], lines, perl = TRUE), perl = TRUE)
+    }
     fence <- grepl("^```", lines)
     code <- parse(text = lines[cumsum(fence) %% 2 == 1 & !fence], encoding = "UTF-8")
     env <- new.env(parent = globalenv())

@@ -24,10 +24,11 @@ can_render <- function() {
 
 # A template with the study file of the finished example of its design, so that every
 # table has labels and numbers
-fill_study <- function(dir) {
+# example: the finished example whose study file is used, by default that of the design
+fill_study <- function(dir, example = NULL) {
   file <- file.path(dir, "study.yml")
   old <- yaml::read_yaml(file)
-  x <- read_lines(example_study(old$design))
+  x <- read_lines(example_study(if (is.null(example)) old$design else example))
   x <- sub("^style: .*$", paste("style:", old$style), x)
   title <- paste("title:", old$documents$report$title)
   write_lines(sub("title: (Statistical|Clinical Study) Report", title, x), file)

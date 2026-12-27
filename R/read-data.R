@@ -158,7 +158,7 @@ needed_columns <- function(study = current_study()) {
                                                  if (type == "binary") "AVALC" else "CHG", "RESCFL"),
     adrs = if (tumour) c("USUBJID", "TRT01A", "STAGE", "AVALC", "PCHGBEST", "DCRFL"),
     adtte = if (tumour) c("USUBJID", "TRT01A", "PARAMCD", "AVAL", "CNSR", "EVNTDESC") else
-      if (type == "time_to_event") c("USUBJID", "SITEID", "STRAT1R", "TRTP", "AVAL", "CNSR", "EVNTDESC"),
+      if (type == "time_to_event") c("USUBJID", "SITEID", "STRAT1R", "TRTP", "PARAMCD", "AVAL", "CNSR", "EVNTDESC"),
     admark = if (tumour) c("USUBJID", "AVAL", "EVENT"),
     adae = c("USUBJID", "TRTA", if (within) c("TRTSEQP", "AELOC"), "AEBODSYS", "AEDECOD", "ASTDY", "AENDY", if (tumour) "AETOXGR" else "AESEV",
              "AEREL", "AESER", "AEACN", "AEOUT", "TRTEMFL"),
@@ -171,7 +171,8 @@ needed_columns <- function(study = current_study()) {
     addv = c("USUBJID", if (cross) "TRTSEQP" else "TRTP", "DVCAT", "DVTERM"),
     adex = c("USUBJID", "TRTA", if (tumour) c("TRTDURM", "ONGOFL", "NCYCLE", "AVGDOSE", "RDI", "NINTER", "NREDUC") else c("TRTDURD", "COMPL")),
     adpc = if (pk) c("USUBJID", "TRTA", "ATPTN", "AVAL", "BLQFL"),
-    adpp = if (pk) c("USUBJID", "TRTA", "PARAM", "AVAL", if (design == "dose_escalation") "DOSE", if (be) c("TRTSEQP", "APERIOD"))
+    adpp = if (pk) c("USUBJID", "TRTA", if (be) "PARAMCD", "PARAM", "AVAL", if (design == "dose_escalation") "DOSE",
+                     if (be) c("TRTSEQP", "APERIOD"))
   )
   out[lengths(out) > 0]
 }
