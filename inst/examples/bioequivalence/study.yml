@@ -163,7 +163,6 @@ facts:
   sample_ml: 4                # mL of blood for each pharmacokinetic sample
   times: [0, 0.25, 0.5, 0.75, 1, 1.25, 1.5, 2, 2.5, 3, 4, 6, 8, 12, 16, 24, 36, 48]   # hours after the dose
   predose_limit: 5            # percent of Cmax: a higher concentration before the dose leaves the period out
-  seed: 20270615              # seed of the randomisation of the example data
 
 milestones:
   approval: 2027-03-01         # decision of the Member State
@@ -244,6 +243,7 @@ abbreviations:
   AUC0-inf: Area under the concentration-time curve from 0 to infinity
   AUC0-t: Area under the concentration-time curve from 0 to the last measurable concentration
   Cmax: Maximum observed concentration
+  CYP3A4: Cytochrome P450 3A4
   LLOQ: Lower limit of quantification
   Tmax: Time of the maximum observed concentration
   WHODrug: WHO Drug Dictionary (WHODrug Global)

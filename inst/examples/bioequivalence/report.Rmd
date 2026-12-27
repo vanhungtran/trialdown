@@ -1,0 +1,593 @@
+---
+output:
+  trialdown::trial_docx:
+    document: report
+bibliography: references.bib
+link-citations: true
+---
+
+<!--
+Report of the invented study DEMO-09. Facts that the documents share stand in study.yml and
+are printed from there. The first chunks calculate the results, because the synopsis needs
+them; the text and the tables below print them. render_trial() writes the Word file.
+-->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "report")
+```
+
+```{r data, include=FALSE}
+# Simulated data. The first lines of simulate-data.R say how your own data take their place.
+source("simulate-data.R", local = TRUE)
+check_trial_data(d)
+
+adsl <- d$adsl
+randomised <- subset(adsl, RANDFL == "Y")
+safety <- subset(adsl, SAFFL == "Y")
+
+# Participants per treatment received: the denominators of the safety tables
+N <- arm_n(subset(d$adtrt, TRTA != ""), "TRTA")
+
+# Treatment-emergent events, with the rules of the analysis plan for a missing
+# judgement. Events before the first dose are listed only.
+teae <- subset(d$adae, TRTEMFL == "Y")
+teae$AEREL[is.na(teae$AEREL)] <- "RELATED"
+teae$AESEV[is.na(teae$AESEV)] <- "SEVERE"
+
+# Columns of adsl that flag the analysis sets
+sets <- c(
+  "Pharmacokinetic set" = "PKFL",
+  "Safety set" = "SAFFL"
+)
+```
+
+```{r numbers, include=FALSE}
+# Numbers in the text, rounded like those of the tables
+num <- function(x, digits = 2) sub("-", "\u2212", fmt_num(x, digits))
+percent <- function(k, n) paste0(fmt_num(100 * k / n), "%")
+date_text <- function(x) {
+  x <- as.POSIXlt(x)
+  paste(x$mday, month.name[x$mon + 1], x$year + 1900)
+}
+person <- function(role) Filter(function(x) x$role == role, study$contacts)[[1]]$name
+# Small numbers in words
+word <- function(k, start = FALSE) {
+  if (k > 10) return(k)
+  x <- c("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")[k + 1]
+  if (start) paste0(toupper(substr(x, 1, 1)), substring(x, 2)) else x
+}
+sequences <- unlist(study$sequences)                     # Test then Reference, Reference then Test
+by_sequence <- function(x, f = mean) tapply(x, factor(randomised$TRTSEQP, sequences), f)
+
+# The bioequivalence analysis of the pharmacokinetic set, here because the synopsis reports it.
+# A period that the rules of the analysis plan leave out would be removed from pp first, for example
+#   pp <- subset(pp, !(USUBJID == "..." & APERIOD == 2))
+pp <- subset(d$adpp, USUBJID %in% adsl$USUBJID[adsl$PKFL == "Y"])
+be <- be_anova(pp)
+# Ratio test/reference with its 90% confidence interval, in percent: 1 Cmax, 2 AUC0-t, 3 AUC0-inf
+interval <- function(i) paste0(num(100 * be$results$lower[i]), "% to ", num(100 * be$results$upper[i]), "%")
+ratio <- function(i) paste0(num(100 * be$results$ratio[i]), "% (90% CI ", interval(i), ")")
+cv <- function(i) paste0(num(100 * be$results$cv[i], 1), "%")
+limits <- paste0(num(100 * be$limits[1]), "% to ", num(100 * be$limits[2]), "%")
+cv_planned <- paste0(num(100 * as.numeric(study$sample_size$cv), 0), "%")
+median_by <- function(code) with(subset(pp, PARAMCD == code), tapply(AVAL, TRTA, median))
+aucpct <- subset(pp, PARAMCD == "AUCPCT")$AVAL           # part of AUC0-inf that AUC0-t covers
+pre2 <- subset(d$adpc, ATPTN == 0 & APERIOD == 2)        # samples before the second dose
+
+# Participants with an event after each tablet, each participant once per tablet
+products <- c("Test", "Reference")
+after <- function(data) {
+  k <- table(factor(unique(data[c("USUBJID", "TRTA")])$TRTA, products))
+  paste0(k, " of ", N[products], " (", percent(k, N[products]), ") after the ", tolower(products), " tablet",
+         collapse = " and ")
+}
+terms <- sort(table(unique(teae[c("USUBJID", "AEDECOD")])$AEDECOD), decreasing = TRUE)
+lost <- subset(randomised, DCSREAS %in% "Lost to follow-up")
+stopped <- subset(d$adae, AEACN == "DRUG WITHDRAWN")
+severe <- subset(teae, AESEV == "SEVERE")
+```
+
+<!-- if: report == "csr" -->
+# Title page {.hidden}
+
+```{r cover}
+cover_page()
+```
+
+The first participant gave consent on `r date_text(min(adsl$RFICDT))`, and the last visit took place on `r date_text(max(adsl$EOSDT, na.rm = TRUE))`. The principal investigator was `r person("Principal investigator")`. `r person("Sponsor representative")` of `r study$sponsor$name` is responsible for this report. The trial was conducted in accordance with Good Clinical Practice, including the archiving of essential documents.
+
+\newpage
+
+# Synopsis
+
+```{r synopsis}
+synopsis_table()
+```
+
+**Results.** Of `r nrow(adsl)` healthy adults screened, `r nrow(randomised)` were randomised and took the first dose, and `r sum(randomised$EOSSTT == "COMPLETED")` completed both periods; the pharmacokinetic set comprised `r sum(adsl$PKFL == "Y")` participants. The ratio of the geometric means, test to reference, was `r ratio(1)` for Cmax and `r ratio(2)` for AUC0-t; both intervals lay within the limits of `r limits`. The intra-subject coefficients of variation were `r cv(1)` and `r cv(2)`. Adverse events after a dose occurred in `r length(unique(teae$USUBJID))` of `r nrow(safety)` participants, most often `r tolower(names(terms)[1])`; no event was serious and no participant died.
+
+**Conclusion.** The test tablet is bioequivalent to the reference tablet after a single dose of 20 mg under fasting conditions.
+
+\newpage
+
+# Table of contents
+
+<!---BLOCK_TOC--->
+
+## Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+## Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# List of abbreviations and definition of terms
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Ethics
+
+## Independent ethics committee or institutional review board
+
+The protocol, `r document_version("protocol")`, the information for participants and the consent form were reviewed by an ethics committee as part of the approval under Regulation (EU) No 536/2014. The Member State of the European Union in which the study took place approved it on `r date_text(study$milestones$approval)`. The protocol was not amended. The committee is named in appendix 16.1.3.
+
+## Ethical conduct of the study
+
+The study was conducted in accordance with the ethical principles of the Declaration of Helsinki.
+
+## Patient information and consent
+
+The investigator explained the study to each volunteer orally and in writing and gave at least 24 hours for questions and for a decision. Written consent was obtained at the screening visit before any study procedure. During the study nothing became known that could have changed the decision of a participant to take part. The consent form is given in appendix 16.1.3.
+
+# Investigators and study administrative structure
+
+```{r contacts}
+contacts_table()
+```
+
+Example Bioanalytics measured the concentrations of substance W in plasma; it learned the sequences only after the concentrations were final. A statistician of Example Statistics with no other task in the study made the randomisation list, which the pharmacist of the unit kept; the trial statistician received it after the database lock. Example Monitoring monitored the study. There was no data monitoring committee: the investigator reviewed the safety data of each participant before the second dose. The investigators and their qualifications are listed in appendix 16.1.4.
+
+# Introduction
+
+Substance W lowers blood pressure and is used for the treatment of hypertension in adults. The film-coated tablet of 20 mg of Example Originator has been approved in the European Union for many years. Example Pharma has developed a film-coated tablet with the same amount of substance W as a generic medicinal product. Such a tablet is approved without studies of efficacy and safety if it is bioequivalent to the reference product: the same dose has to give the same rate and extent of absorption, measured by Cmax and AUC0-t in plasma [@ich2024m13a].
+
+In the pilot study 001, 12 healthy adults took single doses of both tablets under fasting conditions. The ratio of the geometric means, test to reference, was 1.02 for Cmax and 0.99 for AUC0-t, with intra-subject coefficients of variation of 22% and 14%. The present study compared single doses of the two tablets in `r nrow(randomised)` healthy adults under fasting conditions, in a cross-over with two periods.
+
+# Study objectives
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+# Investigational plan
+
+## Overall study design and plan
+
+`r study$design_text`. The protocol is given in appendix 16.1.1.
+
+```{r fig-schema, fig.cap="Study design"}
+fig_schema()
+```
+
+## Discussion of the study design and choice of control
+
+The cross-over compared the two tablets within each participant, so that the large differences in exposure between participants did not enter the comparison. A single dose shows a difference in absorption more clearly than repeated doses, and healthy adults vary less than patients. The comparator was the reference medicinal product itself, bought on the market of the European Union. The study was done under fasting conditions, because the reference tablet can be taken with or without food. With a half-life of about `r study$facts$half_life` hours, the washout of `r study$washout` left no substance W from the first period: none of the `r nrow(pre2)` samples taken before the second dose had a concentration above the lower limit of quantification of `r study$facts$lloq` ng/mL.
+
+## Selection of study population
+
+### Inclusion criteria
+
+`r eligibility_list("inclusion")`
+
+### Exclusion criteria
+
+`r eligibility_list("exclusion")`
+
+### Removal of patients from therapy or assessment
+
+The second dose was not given if the participant wished so, if an adverse event made it necessary, if the participant became pregnant or if a test for alcohol or drugs of abuse was positive. Such participants stayed in the study until the follow-up visit. A participant who withdrew consent or could not be reached left the study and was offered a final examination. Participants who left were not replaced.
+
+## Treatments
+
+```{r arms, tab.id="tbl-arms", tab.cap="Treatments"}
+arms_table()
+```
+
+**Batches.** The test tablets came from batch T-0427 and the reference tablets from batch R-1186; their contents of substance W differed by 1.4%. Both batches were used within their shelf life.
+
+**Assignment to the sequences.** On day −1 of period 1 the investigator confirmed the eligibility of each participant, who then received the next number of the randomisation list and so one of the two sequences in the ratio 1:1. The list was made in blocks of random size.
+
+**Doses.** Each participant took one tablet with `r study$facts$water_ml` mL of water after a fast of at least `r study$facts$fast_hours` hours, in the morning of day 1 of each period. The second dose followed 7 days after the first, at the same time of day.
+
+**Blinding.** The study was open-label. The bioanalytical laboratory did not know the sequences until the concentrations were final.
+
+**Prior and concomitant therapy.** Hormonal contraceptives could be continued, and paracetamol was allowed for headache or other pain, but not within 12 hours before a dose. No other medicine was allowed from 14 days before the first dose to the last sample of period 2. Table \@ref(tab:tbl-conmed) gives the medication taken.
+
+**Compliance.** Each dose was taken in the unit under supervision.
+
+## Pharmacokinetic and safety variables
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+# More than about 8 columns need a landscape page: see the help of schedule_table()
+schedule_table("schedule.csv", orientation = "portrait")
+```
+
+## Data quality assurance
+
+Example Monitoring compared all entries on consent, eligibility, dosing, sampling times, vomiting and serious adverse events with the source documents, and a sample of the other data. Example Bioanalytics measured substance W with a validated method. The concentrations were loaded into the database once, after the last run of the laboratory, when the data manager had compared the sample numbers and times of both sources. The database was locked on `r date_text(study$milestones$database_lock)`.
+
+## Statistical methods and determination of sample size
+
+### Statistical and analytical plans
+
+The analyses followed the statistical analysis plan (SAP), `r document_version("sap")`, which is given in appendix 16.1.9.
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
+estimand_table()
+```
+
+### Determination of sample size
+
+`r sample_size_text()`
+
+## Changes in the conduct of the study or planned analyses {#changes}
+
+The protocol was not amended, and the analyses followed the analysis plan without change.
+
+# Study patients
+
+<!-- end -->
+<!-- if: report == "tables" -->
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Signatures {.unnumbered}
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+# Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Introduction
+
+This report gives the results of trial `r study$id`. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`; differences are given in section \@ref(changes). The database was locked on `r date_text(study$milestones$database_lock)`.
+
+```{r fig-schema, fig.cap="Study design"}
+fig_schema()
+```
+
+# Participants
+
+<!-- end -->
+## Disposition
+
+`r nrow(adsl)` participants were screened and `r nrow(randomised)` were randomised (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). Of the `r word(nrow(adsl) - nrow(randomised))` who were not randomised, `r word(sum(adsl$SFREAS %in% "Eligibility criteria not met"))` did not meet the eligibility criteria and `r word(sum(adsl$SFREAS %in% "Withdrawal of consent"))` withdrew consent. All randomised participants took the first dose. One participant of each sequence did not take the second dose: `r lost$USUBJID` was lost to follow-up after the samples of period 1, and `r stopped$USUBJID` did not take it because of `r tolower(stopped$AEDECOD)` that began in the washout.
+
+```{r fig-flow, fig.cap="Participant flow"}
+fig_flow(adsl, arm = "TRTSEQP", sets = sets)
+```
+
+```{r disposition, tab.id="tbl-disposition", tab.cap="Disposition"}
+tlf_disposition(adsl, arm = "TRTSEQP")
+```
+
+## Protocol deviations
+
+```{r deviations, tab.id="tbl-deviations", tab.cap="Protocol deviations"}
+tlf_terms(d$addv, arm_n(randomised, "TRTSEQP"), class = "DVCAT", term = "DVTERM",
+          arm = "TRTSEQP", any = "Any deviation", events = TRUE)
+```
+
+None of the `r word(nrow(d$addv))` deviations was classified as important, and none led to the exclusion of a participant or a period from an analysis set. The `r word(sum(randomised$PKFL == "N"))` participants outside the pharmacokinetic set had no second period.
+
+<!-- if: report == "csr" -->
+# Pharmacokinetic evaluation
+
+<!-- end -->
+## Data sets analysed
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+tlf_sets(adsl, sets, arm = "TRTSEQP")
+```
+
+## Demographic and baseline characteristics
+
+```{r baseline, tab.id="tbl-baseline", tab.cap="Demographic and baseline characteristics"}
+tlf_baseline(randomised, arm = "TRTSEQP")
+```
+
+The mean age was `r num(by_sequence(randomised$AGE)[[1]], 1)` years in the sequence `r sequences[1]` and `r num(by_sequence(randomised$AGE)[[2]], 1)` years in the sequence `r sequences[2]`; `r by_sequence(randomised$SEX == "Female", sum)[[1]]` of `r by_sequence(randomised$SEX, length)[[1]]` and `r by_sequence(randomised$SEX == "Female", sum)[[2]]` of `r by_sequence(randomised$SEX, length)[[2]]` participants were women. In a cross-over each participant takes both tablets, so that such differences do not bias the comparison of the tablets.
+
+```{r history, tab.id="tbl-history", tab.cap="Medical history"}
+tlf_terms(d$admh, arm_n(safety, "TRTSEQP"), class = "MHBODSYS", term = "MHDECOD",
+          arm = "TRTSEQP", any = "Any medical history")
+```
+
+```{r conmed, tab.id="tbl-conmed", tab.cap="Concomitant medication"}
+tlf_terms(d$adcm, arm_n(safety, "TRTSEQP"), class = "CMCLAS", term = "CMDECOD",
+          arm = "TRTSEQP", any = "Any concomitant medication")
+```
+
+## Treatment compliance
+
+Each dose was taken in the unit under supervision. The doses taken are given with the exposure (Table \@ref(tab:tbl-exposure)).
+
+<!-- if: report == "tables" -->
+# Pharmacokinetics
+
+## Concentrations
+
+<!-- end -->
+<!-- if: report == "csr" -->
+## Concentrations
+
+<!-- end -->
+```{r concentrations, tab.id="tbl-concentrations", tab.cap="Concentrations by time after the dose"}
+tlf_pk(transform(d$adpc, HOURS = factor(paste(ATPTN, "h"), paste(sort(unique(ATPTN)), "h"))),
+       param = "HOURS", blq = "BLQFL")
+```
+
+```{r fig-concentrations, fig.cap="Individual concentration profiles, logarithmic axis"}
+# Planned times, because the thick line is a mean. With actual times: centre = "none"
+fig_individual(d$adpc, arm = "TRTA", xlab = "Hours after the dose", ylab = "Concentration (ng/mL)",
+               log = TRUE, centre = "geomean")
+```
+
+## Pharmacokinetic parameters
+
+```{r parameters, tab.id="tbl-parameters", tab.cap="Pharmacokinetic parameters"}
+# The number of points and the adjusted R-squared of lambda z are listed, not summarised
+tlf_pk(droplevels(subset(d$adpp, !PARAMCD %in% c("LAMZNPT", "R2ADJ"))))
+```
+
+## Bioequivalence analysis
+
+Table \@ref(tab:tbl-be) and Figure \@ref(fig:fig-be) show the ratios of the geometric means with their 90% confidence intervals, and Table \@ref(tab:tbl-be-anova) the analysis of variance tables. The ratio of the geometric means, test to reference, was `r ratio(1)` for Cmax, `r ratio(2)` for AUC0-t and `r ratio(3)` for AUC0-inf. The intervals of Cmax and AUC0-t lay within the limits of `r limits`, so that the criterion of bioequivalence was met. The intra-subject coefficient of variation was `r cv(1)` for Cmax and `r cv(2)` for AUC0-t, lower than the `r cv_planned` assumed for the sample size.
+
+```{r be, tab.id="tbl-be", tab.cap="Ratios of the geometric means with 90% confidence intervals"}
+tlf_be(be)
+```
+
+```{r fig-be, fig.cap="Ratios of the geometric means with 90% confidence intervals"}
+fig_be(be)
+```
+
+```{r be-anova, tab.id="tbl-be-anova", tab.cap="Analysis of variance tables of the bioequivalence analysis"}
+tlf_be_anova(be)
+```
+
+No period was left out of the analysis: no concentration before a dose was above the lower limit of quantification, no participant vomited after a dose, and the smallest AUC0-t was far above 5% of the geometric mean of its tablet. AUC0-t covered at least `r num(min(aucpct), 1)`% of AUC0-inf in each period. AUC0-inf was analysed as planned as a supportive parameter; no other supportive analysis was called for.
+<!-- if: report == "csr" -->
+
+## Pharmacokinetic conclusions
+
+The test tablet is bioequivalent to the reference tablet: the 90% confidence intervals of the ratios of the geometric means lay within `r limits` for Cmax (`r interval(1)`) and AUC0-t (`r interval(2)`). The median Tmax was `r num(median_by("TMAX")[["Test"]])` hours after the test tablet and `r num(median_by("TMAX")[["Reference"]])` hours after the reference tablet.
+<!-- end -->
+
+<!-- if: report == "csr" -->
+# Safety evaluation
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Safety
+
+<!-- end -->
+## Extent of exposure
+
+```{r exposure, tab.id="tbl-exposure", tab.cap="Exposure"}
+# One single dose of each product that a participant received
+tlf_table(data.frame(Product = names(N), `Participants who took a dose` = as.vector(N), check.names = FALSE),
+          widths = c(2.5, 2.5))
+```
+
+## Adverse events
+
+The tables count events that began after the first dose. Adverse events occurred in `r length(unique(teae$USUBJID))` of `r nrow(safety)` participants: `r after(teae)`. The most frequent events were `r tolower(names(terms)[1])`, in `r terms[[1]]` participants, and `r tolower(names(terms)[2])`, in `r terms[[2]]`. Of the `r nrow(teae)` events, `r percent(sum(teae$AESEV == "MILD"), nrow(teae))` were mild, and `r word(sum(teae$AEREL == "RELATED"))` were judged related to a tablet. One event was severe: `r tolower(severe$AEDECOD)` in participant `r severe$USUBJID`, which began on day `r severe$ASTDY`, in period `r severe$APERIOD` after the `r tolower(severe$TRTA)` tablet; it was judged not related and had resolved by day `r severe$AENDY`.
+
+```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events"}
+tlf_ae_overview(teae, N)
+```
+
+```{r ae-terms, tab.id="tbl-ae-terms", tab.cap="Adverse events by system organ class and preferred term"}
+tlf_ae_terms(teae, N)
+```
+
+```{r ae-severity, tab.id="tbl-ae-severity", tab.cap="Adverse events by system organ class, preferred term and highest severity"}
+tlf_ae_terms(teae, N, severity = "AESEV", events = FALSE)
+```
+
+```{r ae-related, tab.id="tbl-ae-related", tab.cap="Adverse events related to treatment"}
+tlf_ae_terms(subset(teae, AEREL == "RELATED"), N, any = "Any related adverse event")
+```
+
+<!-- if: report == "csr" -->
+## Deaths, other serious adverse events, and other significant adverse events
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Deaths and other serious adverse events
+
+<!-- end -->
+```{r sae, tab.id="tbl-sae", tab.cap="Serious adverse events and deaths"}
+tlf_listing(subset(d$adae, AESER == "Y" | AEOUT == "FATAL"), orientation = "portrait", c(
+  "Participant" = "USUBJID", "Treatment" = "TRTA", "Preferred term" = "AEDECOD",
+  "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Severity" = "AESEV", "Related" = "AEREL",
+  "Outcome" = "AEOUT"
+), empty = "No serious adverse event.")
+```
+
+No participant died and no adverse event was serious. Participant `r stopped$USUBJID`, in the sequence `r adsl$TRTSEQP[adsl$USUBJID == stopped$USUBJID]`, had `r tolower(stopped$AESEV)` `r tolower(stopped$AEDECOD)` from day `r stopped$ASTDY`, in the washout after the `r tolower(stopped$TRTA)` tablet. The investigator judged it not related to the tablet and did not give the second dose; the event had resolved by day `r stopped$AENDY`.
+
+<!-- if: report == "csr" -->
+## Clinical laboratory evaluation
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Clinical laboratory
+
+<!-- end -->
+```{r lab, tab.id="tbl-lab", tab.cap="Laboratory values at baseline and at the last visit"}
+tlf_change(d$adlb, arm = "TRTSEQP")
+```
+
+```{r lab-shift, tab.id="tbl-lab-shift", tab.cap="Alanine aminotransferase against the reference range"}
+last <- tail(levels(d$adlb$AVISIT), 1)
+tlf_shift(subset(d$adlb, PARAMCD == "ALT" & AVISIT == last), arm = "TRTSEQP")
+```
+
+<!-- if: report == "csr" -->
+## Vital signs, physical findings and other observations related to safety
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Vital signs
+
+<!-- end -->
+```{r vitals, tab.id="tbl-vitals", tab.cap="Vital signs"}
+tlf_change(d$advs)
+```
+
+<!-- if: report == "csr" -->
+## Safety conclusions
+
+Single doses of 20 mg of substance W as test or reference tablet were well tolerated by healthy adults. Most adverse events were mild, none was serious, and one participant did not take the second dose because of an infection judged not related to the tablet. `r names(terms)[1]` and `r tolower(names(terms)[2])` were the most frequent events, as in the pilot study.
+
+# Discussion and overall conclusions
+
+The study met its objective. The 90% confidence intervals of the ratios of the geometric means lay within `r limits` for Cmax and AUC0-t, so the test tablet is bioequivalent to the reference tablet after a single dose of 20 mg under fasting conditions. The intra-subject variation was smaller than assumed for the sample size (`r cv(1)` for Cmax against `r cv_planned`), so the study had more power than planned; the ratios, about `r num(100 * mean(be$results$ratio[1:2]), 0)`%, lay a little lower than in the pilot study.
+
+The comparison rests on single doses of one batch of each tablet in healthy adults under fasting conditions, the conditions under which differences in absorption show most clearly. The `r word(sum(randomised$PKFL == "N"))` participants without a second period were left out of the pharmacokinetic set, as planned, and no period had to be excluded.
+
+**Conclusion.** The test tablet of Example Pharma is bioequivalent to the reference tablet of Example Originator.
+
+# Tables, figures and graphs referred to but not included in the text
+
+All tables and figures of the analysis plan stand in the text:
+
+- demographic data (14.1): Figure \@ref(fig:fig-flow), Tables \@ref(tab:tbl-disposition) to \@ref(tab:tbl-conmed) and Table \@ref(tab:tbl-exposure);
+- pharmacokinetic data (14.2): Tables \@ref(tab:tbl-concentrations) to \@ref(tab:tbl-be-anova), Figures \@ref(fig:fig-concentrations) and \@ref(fig:fig-be);
+- safety data (14.3): Tables \@ref(tab:tbl-ae-overview) to \@ref(tab:tbl-vitals), with the narrative next to Table \@ref(tab:tbl-sae).
+
+# Reference list
+
+::: {#refs}
+:::
+
+# Appendices
+
+```{r appendix-list, tab.id="tbl-appendices", tab.cap="Appendices"}
+text_table(widths = c(1, 5.5), "
+Number | Content
+16.1.1 | Protocol and protocol amendments
+16.1.2 | Sample case report form
+16.1.3 | List of ethics committees; written information for patients and consent form
+16.1.4 | Investigators and other important participants
+16.1.5 | Signatures
+16.1.6 | Participants who received product from specific batches
+16.1.7 | Randomisation scheme and codes
+16.1.8 | Audit certificates
+16.1.9 | Documentation of statistical methods, with the statistical analysis plan
+16.1.10 | Laboratory standardisation and quality assurance
+16.1.11 | Publications based on the study
+16.1.12 | Important publications referenced in the report
+16.2 | Patient data listings
+16.3 | Case report forms
+")
+```
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Changes to the planned analyses {#changes}
+
+None: the analyses followed the analysis plan.
+
+# Software
+
+```{r software, results="asis"}
+# The packages used in this session, for the record
+info <- sessionInfo()
+used <- vapply(info$otherPkgs, function(p) paste(p$Package, p$Version), "")
+cat(info$R.version$version.string, " with the packages ", paste(sort(used), collapse = ", "), ".\n", sep = "")
+```
+<!-- end -->
+
+<!---BLOCK_LANDSCAPE_START--->
+
+<!-- if: report == "csr" -->
+# Patient data listings {.appendix}
+<!-- end -->
+<!-- if: report == "tables" -->
+# Listings {.appendix}
+<!-- end -->
+
+```{r listing-disc, tab.id="tbl-listing-disc", tab.cap="Discontinued participants"}
+tlf_listing(subset(randomised, EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c(
+  "Participant" = "USUBJID", "Centre" = "SITEID",
+  "Sequence" = "TRTSEQP",
+  sets, "Reason" = "DCSREAS"
+), empty = "No participant discontinued the trial.")
+```
+
+```{r listing-ae, tab.id="tbl-listing-ae", tab.cap="Adverse events"}
+tlf_listing(d$adae, sort_by = c("USUBJID", "ASTDY"), c(
+  "Participant" = "USUBJID", "Treatment" = "TRTA", "System organ class" = "AEBODSYS",
+  "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
+  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",
+  "Outcome" = "AEOUT"
+))
+```
+
+```{r listing-pk, tab.id="tbl-listing-pk", tab.cap="Pharmacokinetic parameters by participant and period"}
+# One row per participant and period, with three significant digits. The concentrations
+# and their actual times (d$adpc) are listed in the same way.
+keep <- c("Cmax (ng/mL)" = "CMAX", "Tmax (h)" = "TMAX", "AUC0-t (ng h/mL)" = "AUCLST",
+          "AUC0-inf (ng h/mL)" = "AUCIFO", "AUC0-t/AUC0-inf (%)" = "AUCPCT", "t1/2 (h)" = "LAMZHL",
+          "Points for λz" = "LAMZNPT")
+pk_list <- unique(d$adpp[c("USUBJID", "TRTSEQP", "APERIOD", "TRTA")])
+for (k in names(keep)) {
+  v <- subset(d$adpp, PARAMCD == keep[[k]])
+  pk_list[[k]] <- signif(v$AVAL[match(paste(pk_list$USUBJID, pk_list$APERIOD), paste(v$USUBJID, v$APERIOD))], 3)
+}
+tlf_listing(pk_list, sort_by = c("USUBJID", "APERIOD"), c(
+  "Participant" = "USUBJID", "Sequence" = "TRTSEQP", "Period" = "APERIOD", "Product" = "TRTA",
+  stats::setNames(names(keep), names(keep))
+))
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->

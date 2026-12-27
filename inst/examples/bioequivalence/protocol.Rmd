@@ -1,0 +1,392 @@
+---
+output:
+  trialdown::trial_docx:
+    document: protocol
+bibliography: references.bib
+link-citations: true
+---
+
+<!--
+Protocol of the invented study DEMO-09. Facts that the documents share stand in study.yml
+and are printed from there. render_trial() writes the Word file.
+-->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "protocol")
+```
+
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Contacts {.unnumbered}
+
+```{r contacts}
+contacts_table()
+```
+
+Serious adverse events and pregnancies are reported to Drug safety within 24 hours (section \@ref(sae)). A physician of the unit is present while participants stay in the unit and can be reached by telephone at any other time.
+
+# Signatures {.unnumbered}
+
+The undersigned have read this protocol and approve it. They will conduct the study in accordance with it, with Good Clinical Practice as in ICH E6(R3) and with the applicable law.
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Synopsis {.unnumbered}
+
+```{r synopsis}
+synopsis_table()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+\newpage
+
+# Background
+
+## Disease and need for the trial
+
+Substance W lowers blood pressure and is used for the treatment of hypertension in adults. The film-coated tablet of 20 mg of Example Originator has been approved in the European Union for many years and is the reference medicinal product. Example Pharma has developed a film-coated tablet with the same amount of substance W as a generic medicinal product.
+
+A generic tablet is approved without studies of its efficacy and safety if it is bioequivalent to the reference product: the same dose has to give the same rate and extent of absorption, measured by Cmax and AUC0-t in plasma [@ich2024m13a]. This study is to show that.
+
+## Previous data
+
+Substance W is absorbed quickly after a dose by mouth and is eliminated mainly by metabolism in the liver, with a terminal half-life of about `r study$facts$half_life` hours. Exposure rises in proportion to the dose from 5 to 40 mg. In the pilot study 001, 12 healthy adults took single doses of the test and of the reference tablet under fasting conditions. The median Tmax of the reference tablet was `r study$facts$median_tmax` hours. The ratio of the geometric means, test to reference, was 1.02 for Cmax and 0.99 for AUC0-t, and the intra-subject coefficients of variation were 22% and 14%. Single doses of up to 40 mg were well tolerated; headache and dizziness were the most frequent adverse events.
+
+## Benefits and risks
+
+The participants have no benefit from the study. Later patients can benefit from a further medicine of the same quality. The risks are those of two single doses of 20 mg of substance W and of the blood samples:
+
+- a fall in blood pressure, with dizziness or fainting, mostly within 4 hours after the dose: participants stay sitting or lying for 4 hours after each dose, stand up for the first time with a member of staff, and blood pressure and pulse are measured before and at 1, 2, 4, 8 and 24 hours after each dose;
+- headache, which can be treated with paracetamol;
+- bruises and, rarely, fainting from the blood samples: the samples of the first 24 hours of a period are taken from a cannula in a vein of the forearm.
+
+Participants stay in the unit from the evening before each dose to 24 hours after it, while the risks are greatest. The risks are small and short, and they are judged acceptable for a study that participants join of their own free will and that serves later patients.
+
+## Reasons for the design, the dose and the comparator
+
+The cross-over design compares the two tablets within each participant, so that the differences between participants, which are large for exposure, do not enter the comparison. A single dose shows a difference in absorption more clearly than repeated doses. The comparator is the reference medicinal product itself, bought on the market of the European Union.
+Healthy adults vary less than patients and can take single doses of substance W safely. The study is done under fasting conditions, because the reference tablet can be taken with or without food. The half-life of about `r study$facts$half_life` hours gives 5 half-lives in 30 hours; the washout of `r study$washout` between the doses is far longer, so that no substance W is left from the first period. The 20 mg tablet is the only strength of the test product. Both batches were analysed before the study: their contents of substance W differ by 1.4% (test batch T-0427, reference batch R-1186).
+
+# Details of the trial
+
+## Objectives, endpoints and estimands
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+Table \@ref(tab:tbl-estimand) states precisely what is to be estimated for the primary objective.
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
+estimand_table()
+```
+
+## Design
+
+`r study$design_text`.
+The study is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The study ends with the last visit of the last participant.
+
+```{r fig-schema, fig.cap="Design of the trial"}
+fig_schema()
+```
+
+## Study population
+
+Healthy adults are recruited from the volunteer database of the unit and by advertisements. `r sample_size()$randomised` participants are randomised, half of them to each sequence.
+
+### Inclusion criteria
+
+Participants must meet all of the following criteria:
+
+`r eligibility_list("inclusion")`
+
+### Exclusion criteria
+
+Participants who meet any of the following criteria are not included:
+
+`r eligibility_list("exclusion")`
+
+### Contraception and restrictions {#restrictions}
+
+Women who can become pregnant use an effective method of contraception from screening to the follow-up visit (appendix \@ref(contraception)). A pregnancy test is done at screening, on the day before each dose and at the follow-up visit. Men need no contraception for the study, because they take two single doses of a substance without known effects on the sperm.
+On the days of dosing participants fast from at least `r study$facts$fast_hours` hours before the dose to 4 hours after it. The dose is taken with `r study$facts$water_ml` mL of water; otherwise water is allowed except from 1 hour before to 1 hour after the dose. The same standard meals are served in both periods, 4 and 10 hours after the dose. Participants stay sitting or lying for 4 hours after the dose and avoid strenuous exercise from 48 hours before each dose to the last sample of the period. Grapefruit and its juice are not allowed from 14 days before the first dose to the follow-up visit; alcohol and drinks with caffeine are not allowed from 48 hours before each dose to the last sample of the period.
+
+### Screening failures
+
+Participants who sign the consent form but are not randomised are screening failures. Demographic data, the reason and any serious adverse event are recorded. They may be screened again once, with a new number.
+
+## Trial procedures
+
+**Screening (visit 1, up to 4 weeks before the first dose).** The investigator explains the study and obtains written consent before any other procedure. The eligibility criteria are checked, and medical history and medication are recorded. Height, weight, vital signs, a physical examination, a 12-lead ECG, blood and urine samples, a test for alcohol and drugs of abuse and, if applicable, a pregnancy test follow.
+
+**Period 1 (visits 2 and 3).** Participants come to the unit on the evening before the dose (day −1). The eligibility criteria are checked again, and the tests for alcohol, drugs of abuse and pregnancy are repeated; participants who still meet all criteria are randomised. On day 1 they take the dose in the morning after the fast, and the blood samples follow until 48 hours after it. Participants leave the unit after the sample at 24 hours and come back for the samples at 36 and 48 hours.
+
+**Washout.** No study procedure takes place. Participants keep to the restrictions of section \@ref(restrictions) and report adverse events and new medication at the next visit.
+
+**Period 2 (visits 4 and 5).** As period 1, with the other tablet; the dose is given `r study$washout` after the first one, at the same time of day.
+
+**Follow-up (visit 6, 5 to 7 days after the last dose).** Physical examination, vital signs, 12-lead ECG, laboratory tests and, if applicable, a pregnancy test. Participants who did not take the second dose come to this visit as well.
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+# More than about 8 columns need a landscape page: see the help of schedule_table()
+schedule_table("schedule.csv", orientation = "portrait")
+```
+
+## Assessments
+
+### Safety
+
+Adverse events are recorded as described in section \@ref(ae). Physical examination, vital signs and a 12-lead electrocardiogram (ECG) are done after 5 minutes of rest lying down; blood pressure and pulse are measured with an automated device on the same arm. The laboratory tests are listed in the appendix. The investigator judges each value outside the reference range as clinically significant or not.
+
+### Pharmacokinetics
+
+In each period, blood samples of `r study$facts$sample_ml` mL are taken before the dose and `r paste(study$facts$times[-1], collapse = ", ")` hours after it, `r length(study$facts$times)` samples in all. The actual time is recorded. The samples are taken into tubes with an anticoagulant, cooled at once and centrifuged within 30 minutes; the plasma is frozen at −70 °C and shipped on dry ice to Example Bioanalytics. Concentrations of substance W are measured there by liquid chromatography with tandem mass spectrometry, a method validated according to the ICH guideline on bioanalytical method validation; the lower limit of quantification is `r format(study$facts$lloq, nsmall = 2)` ng/mL. The laboratory receives the samples without the product and the sequence. The total volume of blood is about 180 mL per participant, 144 mL of it for the concentrations.
+
+# Investigational products
+
+## Description and dose
+
+```{r arms, tab.id="tbl-arms", tab.cap="Investigational products"}
+arms_table()
+```
+
+Both tablets are white, round and film-coated and contain 20 mg of substance W. The test tablet is made by Example Pharma, the reference tablet by Example Originator; the reference tablets were bought on the market of the European Union. The tablets are dispensed singly by the pharmacist of the unit for each participant and period, according to the randomisation list. The dose is not changed and not interrupted.
+
+## Packaging, labelling and storage
+
+The tablets are packed and labelled by the pharmacy of Example Clinical Pharmacology Unit according to Annex VI of Regulation (EU) No 536/2014.
+They are stored at 15 to 25 °C in a locked place with access for authorised staff only. The temperature is recorded every day.
+
+## Accountability
+
+The investigator keeps records of all tablets received, dispensed, returned and destroyed. Unused tablets are returned to the sponsor after the study, except a sample of each batch, which the unit keeps for 5 years.
+
+## Randomisation {#randomisation}
+
+Participants who meet all criteria are randomised in the ratio 1:1 to the two sequences.
+The list is generated by a statistician of Example Statistics who has no other task in the study, with R, version 4.6.1, in blocks of random size. The pharmacist of the unit keeps the list and dispenses the tablets by it. On day −1 of period 1 the investigator confirms the eligibility of a participant, who then receives the next randomisation number. The block sizes are kept in a separate document.
+
+## Blinding and disclosure of the treatment
+
+The study is open-label: participants and staff of the unit know which tablet is given. The bioanalytical laboratory does not know the sequences until the concentrations are final. The trial statistician receives the randomisation list after the database lock.
+
+## Compliance
+
+Each dose is taken in the unit under the supervision of a nurse. The time of the dose is recorded, and the mouth and the hands are checked afterwards.
+
+# Concomitant medication
+
+All medication taken from 30 days before screening to the follow-up visit is recorded with substance, dose, reason and dates.
+
+## Permitted medication
+
+Hormonal contraceptives may be continued. Paracetamol up to 2 g a day may be taken for headache or other pain, but not within 12 hours before a dose.
+
+## Prohibited medication
+
+No other medicine is allowed from 14 days before the first dose to the last sample of period 2, unless an adverse event needs treatment. Medicines and food that strongly inhibit or induce the enzyme CYP3A4, including grapefruit, are not allowed from 14 days before the first dose to the follow-up visit. A medicine taken against these rules is recorded as a protocol deviation.
+
+# Completion, discontinuation and withdrawal {#withdrawal}
+
+A participant completes the trial with the last planned visit. Two situations are kept apart:
+
+- **No dose in the second period.** The participant does not take the second product but stays in the trial until the follow-up visit.
+- **Withdrawal from the trial.** The participant withdraws consent or cannot be followed. A final examination is offered.
+
+The second dose is not given if the participant wishes so, if an adverse event makes it necessary, if the participant becomes pregnant, or if a test for alcohol or drugs of abuse is positive. The reason and the date are recorded. Participants who leave the study are not replaced.
+
+The sponsor may stop the study if new information on substance W makes it necessary, or if the unit cannot conduct it according to this protocol. The investigator, the ethics committee and the authorities are informed at once.
+
+# Adverse events {#ae}
+
+## Definitions
+
+An **adverse event** (AE) is any untoward medical occurrence in a participant who has received an investigational product. It does not need to have a causal relationship with the treatment. Abnormal laboratory values are adverse events if they are clinically significant.
+
+An **adverse drug reaction** is an adverse event for which a causal relationship with the product is at least a reasonable possibility.
+
+A **serious adverse event** (SAE) is an adverse event that, at any dose,
+
+- results in death,
+- is life-threatening,
+- requires or prolongs a stay in hospital,
+- results in persistent or significant disability or incapacity, or
+- is a congenital anomaly or birth defect.
+
+Other important medical events may be judged serious if they put the participant at risk or need treatment to prevent one of these outcomes.
+
+A **suspected unexpected serious adverse reaction** (SUSAR) is a serious adverse reaction whose nature, severity or outcome does not agree with the reference safety information, the summary of product characteristics of the reference tablet, section 4.8.
+
+There are no events of special interest.
+
+## Severity and causality
+
+The investigator grades the severity as
+
+- **mild**: noticed, but daily activities are not affected;
+- **moderate**: daily activities are affected;
+- **severe**: daily activities are not possible.
+
+
+The causal relationship with the product is judged as **related**, if there is a reasonable possibility that the product caused the event, or **not related**. Time course, known effects of the product, other causes and the course after stopping are considered.
+
+## Recording
+
+Adverse events are recorded from the signature of the consent form to the follow-up visit. At each visit, and at each measurement of vital signs in the unit, the participant is asked an open question such as "How have you been since the last visit?". Diagnosis, onset, end, severity, causality, seriousness, action taken and outcome are recorded, with the time of onset for events in the unit. Events that continue at the follow-up visit are followed until they are resolved or stable, for at most 30 days. Untoward events between the consent and the first dose are recorded in the same way and are listed only. Vomiting within `r study$facts$vomit_hours` hours after a dose is recorded with its time, because it decides whether the period is analysed.
+
+## Reporting of serious adverse events {#sae}
+
+The investigator reports every SAE to Drug safety of Example Pharma within 24 hours of becoming aware of it, on the form in the eCRF or, if it is not available, by e-mail. Further information follows as soon as it is available. SAEs that the investigator learns of after the end of the study and regards as related are reported as well.
+
+The sponsor reports SUSARs to EudraVigilance: fatal or life-threatening ones within 7 days, all others within 15 days of first knowledge. The investigator is informed of each of them. A safety report is submitted once a year through the Clinical Trials Information System of the European Union, if the study lasts that long.
+
+## Pregnancy
+
+A pregnancy of a participant is reported to Drug safety within 24 hours. No further dose is given, and the pregnancy is followed to its outcome and the health of the child to 3 months after birth.
+
+# Data management
+
+Data are entered at the unit into the eCRF of Example Data within 3 working days after a visit. Entries are checked by automatic rules and by the data manager; questions are answered by the unit in the system, and each change is recorded with time, person and reason. Two kinds of data reach the database in another way:
+
+- the concentrations of Example Bioanalytics, once, after the last run of the laboratory, together with the times of the samples from the eCRF;
+- the results of the laboratory of the unit, every week.
+
+The data manager compares the sample numbers and times of the two sources before the concentrations are loaded. All systems are validated, and access is personal.
+
+Participants are identified by a number. The list that links numbers and names stays at the centre.
+
+Medical history and adverse events are coded with the Medical Dictionary for Regulatory Activities (MedDRA), medication with the WHO Drug Dictionary; the versions are given in the data management plan (DMP).
+
+The database is locked after all questions are answered, coding is complete, serious adverse events agree with the safety database, and deviations have been classified.
+The randomisation list is merged with the data after the lock.
+
+# Quality control and monitoring
+
+The study is monitored by Example Monitoring. Monitoring is based on the risks of the study and is described in the monitoring plan. Monitors compare all entries on consent, eligibility, dosing, sampling times, vomiting and serious adverse events with the source documents, and a sample of the other data. The investigator gives monitors, auditors and authorities access to the source documents.
+
+A deviation from the protocol is recorded with its reason. A deviation is allowed without prior approval only to remove an immediate hazard to a participant. Serious breaches are reported as the law requires.
+
+There is no data monitoring committee: each participant takes two single doses of an approved substance under supervision, and no interim analysis is planned. The investigator reviews the safety data of each participant before the second dose.
+
+# Statistics
+
+A statistical analysis plan (SAP) with the details of the analyses is finalised before the database lock.
+
+## Sample size
+
+`r sample_size_text()`
+
+## Analysis sets
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+analysis_sets_table()
+```
+
+## Pharmacokinetic parameters
+
+Cmax, Tmax, AUC0-t, AUC0-inf and t1/2 are calculated by non-compartmental analysis from the actual sampling times, AUC0-t with the linear trapezoidal rule. Concentrations below the lower limit of quantification count as zero and are left out of the estimate of the terminal elimination rate constant.
+
+## Bioequivalence analysis
+
+`r study$statistics` The 90% confidence interval corresponds to two one-sided tests, each at the level of 5%. AUC0-inf is analysed in the same way as a supportive parameter; Tmax is only summarised.
+
+A period is left out of the bioequivalence analysis if the concentration before the dose is above `r study$facts$predose_limit`% of the Cmax of that period, or if the participant vomited within `r study$facts$vomit_hours` hours after the dose, twice the median Tmax of the reference tablet. A participant is left out if AUC0-t of one tablet is below 5% of the geometric mean AUC0-t of that tablet in the other participants; this rule is used for at most one participant. Values are not removed because they look like outliers. The SAP gives the details.
+
+## Safety
+
+Adverse events are summarised by treatment with the number and percentage of participants and the number of events. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done.
+
+## Interim analysis {#interim-analysis}
+
+None is planned.
+
+# Ethics and regulatory aspects
+
+## Applicable rules
+
+The study is conducted in accordance with this protocol, the Declaration of Helsinki, ICH E6(R3) Good Clinical Practice (GCP), Regulation (EU) No 536/2014 and national law.
+
+## Approval and amendments
+
+The trial starts after the approval of the competent authorities and the ethics committees. Substantial changes to the protocol need their approval before they are applied, except where an immediate hazard has to be removed. All changes are listed in the version history.
+
+## Informed consent
+
+The investigator explains the study to each participant in plain language, orally and in writing, and gives at least 24 hours for questions and for a decision. Consent is given in writing before any study procedure. Participants can withdraw at any time without giving a reason and without disadvantage. Only adults who can consent for themselves are included. No samples are stored for later research: the plasma left over is destroyed when the report is final.
+
+## Data protection
+
+Personal data are processed according to Regulation (EU) 2016/679, the General Data Protection Regulation (GDPR). Participants are told which data are collected, who receives them and what their rights are. The sponsor and the laboratory receive data under the participant number only, and no data are sent to countries outside the European Economic Area. A data breach is reported to the supervisory authority within 72 hours, and the participants concerned are informed if it is a high risk for them.
+
+## Insurance and compensation
+
+Example Pharma has taken out an insurance that covers damage to the health of participants caused by the study. Insurer, policy number and conditions are part of the information for participants. Participants receive 900 euros for the whole study, paid in part if they leave early, and their travel expenses.
+
+## Registration, publication and data sharing
+
+The study is registered in the two registries named on the cover page before the first participant is included. A summary of the results, and one in plain language, are published in the EU registry within 12 months of the end of the study.
+
+The results are part of the application for the marketing authorisation of the test tablet. Protocol and SAP are published with the summary of the results.
+
+## Records
+
+The trial master file and the investigator site file are kept for at least 25 years after the end of the study.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+# Laboratory tests {.appendix}
+
+```{r laboratory, tab.id="tbl-laboratory", tab.cap="Laboratory tests"}
+text_table(widths = c(1.5, 5), "
+Group | Tests
+Haematology | Haemoglobin, haematocrit, erythrocytes, leucocytes with differential count, platelets
+Chemistry | Sodium, potassium, creatinine, urea, bilirubin, ALT, AST, GGT, alkaline phosphatase, albumin, glucose
+Urinalysis | pH, protein, glucose, blood, leucocytes, nitrite
+Pregnancy | Human chorionic gonadotrophin in serum at screening, in urine on day −1 of each period and at the follow-up visit
+Other | Screening only: hepatitis B surface antigen, antibodies against hepatitis C and HIV; alcohol in breath and drugs of abuse in urine, also on day −1 of each period
+")
+```
+
+
+# Contraception {#contraception .appendix}
+
+A woman can become pregnant from her first menstruation until she is postmenopausal, unless she is permanently sterile. She is postmenopausal after 12 months without menstruation for which there is no other medical reason. She is permanently sterile after removal of the uterus, of both ovaries or of both fallopian tubes.
+
+The following methods count as effective in this study:
+
+- hormonal contraception that prevents ovulation, taken by mouth, by injection, as an implant, as a ring or as a patch;
+- an intrauterine device or an intrauterine system that releases a hormone;
+- closure of both fallopian tubes;
+- a partner who had a vasectomy with confirmed success, if he is the only partner;
+- sexual abstinence, if this is the usual way of life of the participant.
+
+A condom alone, withdrawal and the calendar method are not sufficient. The method is discussed at screening and recorded at every visit. It is used until the follow-up visit, at least 5 days after the last dose; by then about 20 half-lives of substance W have passed.

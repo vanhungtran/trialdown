@@ -77,7 +77,7 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
   treated <- adtrt[adtrt$TRTA != "", ]
   out <- c(out, list(
     adae = sim_events(treated, adsl, design, control_arm(study),
-                      device = identical(study$product_type, "device")),
+                      device = identical(study$product_type, "device"), gap = if (be) washout_days(study) else 10),
     adlb = sim_lab(treated, design),
     advs = sim_vitals(treated),
     adcm = sim_terms(adsl[adsl$SAFFL == "Y", ], treated, "CM"),
@@ -480,7 +480,15 @@ trapezoid <- function(t, y) {
   sum(diff(t) * ifelse(fall, (a - b) / log(ifelse(fall, a / b, 2)), (a + b) / 2))
 }
 
-sim_events <- function(treated, adsl, design, control, device) {
+# Days from one dose to the next in a study of bioequivalence, from `washout:` in study.yml
+washout_days <- function(study) {
+  w <- paste(study$washout)
+  gap <- suppressWarnings(as.numeric(sub("^\\D*(\\d+).*$", "\\1", w)))
+  if (!is.na(gap) && grepl("week", w)) gap <- 7 * gap
+  if (is.na(gap) || gap < 3) 7 else gap
+}
+
+sim_events <- function(treated, adsl, design, control, device, gap = 10) {
   terms <- data.frame(
     AEBODSYS = c("Infections and infestations", "Infections and infestations", "Nervous system disorders",
                  "Nervous system disorders", "Gastrointestinal disorders", "Gastrointestinal disorders",
@@ -505,9 +513,12 @@ sim_events <- function(treated, adsl, design, control, device) {
   out <- data.frame(treated[i, c("USUBJID", "APERIOD", "TRTA")], terms[k, 1:2], AESEV = sev,
                     AEREL = pick(c("NOT RELATED", "RELATED"), m, c(3, 1)),
                     AESER = ifelse(sev == "SEVERE" & runif_flag(m, 0.5), "Y", "N"), row.names = NULL)
-  # Study day of the first dose of the period, and a few events before it
-  start <- if (design == "parallel") 0 else 10 * (treated$APERIOD[i] - 1)
-  out$ASTDY <- start + pick(if (design == "parallel") 1:70 else 1:8, m)
+  # Study day of the first dose of the period, and a few events before it. With a washout
+  # shorter than 10 days the events of a period begin before the next dose.
+  start <- if (design == "parallel") 0 else gap * (treated$APERIOD[i] - 1)
+  day <- pick(if (design == "parallel") 1:70 else 1:8, m)
+  if (design != "parallel" && gap < 10) day <- ceiling(day * (gap - 2) / 8)
+  out$ASTDY <- start + day
   early <- treated$APERIOD[i] == 1 & runif_flag(m, 0.05)
   out$ASTDY[early] <- -pick(1:7, sum(early))
   out$AENDY <- out$ASTDY + stats::rpois(m, 4)
