@@ -116,7 +116,7 @@ wrap <- function(x, width, size = look$note, bold = FALSE, even = FALSE, hang = 
   space <- text_width("a a", size, bold) - text_width("aa", size, bold)
   under <- text_width(hang, size, bold)
   one <- function(line) {
-    words <- strsplit(trimws(line), "[ \t]+")[[1]]
+    words <- keep_numbers(strsplit(trimws(line), "[ \t]+")[[1]])
     if (!length(words)) return("")
     parts <- lapply(words, cut_word, width - under, size, bold)
     first <- unlist(lapply(parts, function(p) seq_along(p) == 1))
@@ -133,6 +133,18 @@ wrap <- function(x, width, size = look$note, bold = FALSE, even = FALSE, hang = 
   }
   vapply(strsplit(as.character(x), "\n", fixed = TRUE),
          function(lines) paste(vapply(lines, one, ""), collapse = "\n"), "", USE.NAMES = FALSE)
+}
+
+# A number stays on the line of the word after it, as in 100 mg or 12 weeks
+keep_numbers <- function(words) {
+  out <- character(0)
+  i <- 1L
+  while (i <= length(words)) {
+    join <- i < length(words) && grepl("^[0-9]+([.,][0-9]+)?$", words[i])
+    out <- c(out, if (join) paste(words[i], words[i + 1]) else words[i])
+    i <- i + if (join) 2L else 1L
+  }
+  out
 }
 
 # The line on which each word stands. gap: space before a word within a line; under: space

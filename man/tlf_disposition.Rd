@@ -13,6 +13,7 @@ tlf_disposition(
   failure = "SFREAS",
   discontinued = "DCSREAS",
   stopped = if (is_tumour(study)) "DCTREAS",
+  run_in = if (is_withdrawal(study)) c("ENRLFL", "RUNREAS"),
   study = current_study()
 )
 
@@ -47,6 +48,10 @@ participants who completed the trial.}
 the treatment goes on, or \code{NULL}. For trials in which participants are
 treated as long as they benefit and are followed after that. The default is
 \code{DCTREAS} in a single-arm trial and \code{NULL} in the other designs.}
+
+\item{run_in}{In a randomised withdrawal: the column with \code{"Y"} for the participants
+who started the open run-in, and the column with the reason why one of them was not
+randomised (by default \code{ENRLFL} and \code{RUNREAS}); \code{NULL} in the other designs.}
 
 \item{study}{The study to use.}
 

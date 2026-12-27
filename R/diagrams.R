@@ -165,7 +165,8 @@ head_text <- function(x, label, y, h, face = "bold") {
 
 treatment_head <- function(study) {
   detail <- study$schema$treatment
-  paste(c("Treatment", if (!is_blank(detail)) detail), collapse = ", ")
+  first <- if (is_withdrawal(study)) "Randomised period" else "Treatment"
+  paste(c(first, if (!is_blank(detail)) detail), collapse = ", ")
 }
 
 #' Design of the trial as a figure
@@ -229,8 +230,11 @@ schema_parallel <- function(study) {
   cols <- arm_colours(study)
   n <- tryCatch(sample_size(study), error = function(e) NULL)
   per_arm <- if (!is.null(n) && !is.na(n$planned)) n$planned / k else NA
-  # Edges of screening, randomisation, the arms and follow-up
-  e <- c(1.15, 1.5, 1.84, 2.05, 2.3, 4.9, 5.1, 5.3, 6.4) * diagram_width() / 6.4
+  # Edges of screening, randomisation, the arms and follow-up; a randomised withdrawal has its
+  # open run-in between screening and randomisation
+  run <- is_withdrawal(study)
+  e <- (if (run) c(0.9, 2.42, 2.72, 2.9, 3.1, 4.95, 5.12, 5.3, 6.4) else c(1.15, 1.5, 1.84, 2.05, 2.3, 4.9, 5.1, 5.3, 6.4)) *
+    diagram_width() / 6.4
   wide <- e[6] - e[5]
   dose <- vapply(study$arms, function(a) as.character(a$dose %||% ""), "")
   size <- c(if (is_cluster(study) && isTRUE(n$clusters > 0)) paste(n$clusters, "clusters"),
@@ -242,14 +246,17 @@ schema_parallel <- function(study) {
   y <- row_centres(k, h)
   boxes <- rbind(
     side_box(study, "screening", "Screening", 0, e[1], y),
+    if (run) run_in_box(study, y),
     random_box(e[2], e[3], y),
     arm_box(e[5], e[6], y, h, label, head, unname(cols)),
     side_box(study, "follow_up", "Follow-up", e[8], e[9], y)
   )
   mid <- mean(range(y))
-  arrows <- rbind(line(e[1], mid, e[2], mid), split_lines(e[3:5], y), join_lines(e[6:8], y))
+  arrows <- rbind(if (run) run_in_lines(e, mid) else line(e[1], mid, e[2], mid), split_lines(e[3:5], y), join_lines(e[6:8], y))
   text <- head_text(mean(e[5:6]), wrap(treatment_head(study), wide + 1, bold = TRUE), y, h)
-  diagram(boxes, arrows, text, notes = if (is_cluster(study)) "R: randomisation of the clusters." else "R: randomisation.")
+  note <- if (is_cluster(study)) "R: randomisation of the clusters." else
+    if (run) "R: randomisation of the participants who meet the criterion at the end of the run-in." else "R: randomisation."
+  diagram(boxes, arrows, text, notes = note)
 }
 
 schema_crossover <- function(study) {
@@ -412,6 +419,10 @@ schema_single <- function(study) {
 #'   [example_trial_data()]). The diagram then has one column for each index test, as
 #'   STARD 2015 asks for in item 19: the results of the test, the participants without a
 #'   result of the reference standard and those in the 2 x 2 table.
+#' @param run_in In a randomised withdrawal: the column with `"Y"` for the participants
+#'   who started the open run-in, and the column with the reason why one of them was not
+#'   randomised (by default `ENRLFL` and `RUNREAS`). The diagram then has a box for the
+#'   run-in before randomisation.
 #' @inheritParams cover_page
 #' @return A ggplot. [fig_height()] gives the height that suits it.
 #' @export
@@ -422,7 +433,8 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
                      failure = "SFREAS", discontinued = "DCSREAS",
                      sets = c("Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL",
                               "Safety set" = "SAFFL"),
-                     cluster = if (is_cluster(study)) "CLUSTID", results = NULL, study = current_study()) {
+                     cluster = if (is_cluster(study)) "CLUSTID", results = NULL,
+                     run_in = if (is_withdrawal(study)) c("ENRLFL", "RUNREAS"), study = current_study()) {
   shell <- is.null(adsl)
   # A diagnostic accuracy study: one column for each index test, from its results
   dx <- is_diagnostic(study)
@@ -439,7 +451,7 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
       if (is_within_person(study)) within_allocations(study)$label else NULL
     groups <- groups %||% arm_labels(study)
   } else {
-    need(adsl, c(arm, randomised, cluster))
+    need(adsl, c(arm, randomised, cluster, run_in[1]))
     flag <- adsl[[randomised]] %in% "Y"
     found <- unique(as.character(adsl[[arm]][flag]))
     known <- c(arm_labels(study), unlist(study$sequences), if (is_within_person(study)) within_allocations(study)$label)
@@ -467,8 +479,18 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
   as_label <- function(x, width) paste(wrap(x, width - 0.19, hang = "\u00a0\u00a0\u00a0"), collapse = "\n")
 
   top <- count("Assessed for eligibility", nrow(adsl))
-  out <- as_label(c(count(entry(study)$no, if (!shell) sum(!flag)),
-                    if (shell || has(failure)) reasons(if (!shell) adsl[[failure]][!flag])), wide - centre - 0.45)
+  # A randomised withdrawal: those who did not start the open run-in, those who started it, and
+  # those of them who were not randomised
+  run <- length(run_in) > 0 && !dx
+  first <- if (!shell) (if (run) !(adsl[[run_in[1]]] %in% "Y") else !flag)
+  out <- as_label(c(count(if (run) "Did not start the run-in" else entry(study)$no, if (!shell) sum(first)),
+                    if (shell || has(failure)) reasons(if (!shell) adsl[[failure]][first])), wide - centre - 0.45)
+  later <- if (run) {
+    left <- if (!shell) !first & !flag
+    list(count("Started the open run-in", if (!shell) sum(!first)),
+         as_label(c(count(entry(study)$no, if (!shell) sum(left)),
+                    if (shell || has(run_in[2])) reasons(if (!shell) adsl[[run_in[2]]][left])), wide - centre - 0.45))
+  }
   mid <- count(entry(study)$yes, if (!shell) sum(flag))
   per <- if (dx) flow_tests(results, tests, shell, count, below, if (!shell) sum(flag)) else lapply(groups, function(g) {
     rows <- if (!shell) flag & as.character(adsl[[arm]]) %in% g
@@ -489,30 +511,35 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
   # Heights of the six rows, with room for the name of the phase beside the last three
   phase <- if (dx) c("Enrolment", "Index tests", "Reference", "Analysis") else
     c("Enrolment", if (is_single(study)) "Treatment" else "Allocation", "Follow-up", "Analysis")
-  h <- c(rep(0.3, 3), text_width(phase[2:4], look$note, bold = TRUE) + 0.1)
-  h <- pmax(h, 0.15 + line_height() * vapply(c(list(top, out, mid), label), function(x) max(lines_of(x)), 0))
-  space <- c(0.1, 0.1, 0.36, 0.22, 0.22)
+  centre_rows <- c(list(top, out), later, list(mid))
+  m <- length(centre_rows)
+  h <- c(rep(0.3, m), text_width(phase[2:4], look$note, bold = TRUE) + 0.1)
+  h <- pmax(h, 0.15 + line_height() * vapply(c(centre_rows, label), function(x) max(lines_of(x)), 0))
+  space <- c(rep(0.1, m - 1), 0.36, 0.22, 0.22)
   y <- rev(cumsum(rev(h)) + cumsum(c(0, rev(space)))) - h / 2
 
   tinted <- function(ymid, h, label) {
     box(centre - 1.25, centre + 1.25, ymid, h, label, fill = trial_palette()$label, border = trial_palette()$main)
   }
   cols <- if (dx) arm_hues[seq_along(groups)] else arm_colours_of(groups, study)
-  row <- function(i, band = NA_character_) box(x0, x0 + col_w, y[3 + i], h[3 + i], label[[i]], band = band, left = TRUE)
+  row <- function(i, band = NA_character_) box(x0, x0 + col_w, y[m + i], h[m + i], label[[i]], band = band, left = TRUE)
   boxes <- rbind(tinted(y[1], h[1], top), box(centre + 0.45, wide, y[2], h[2], out, left = TRUE),
-                 tinted(y[3], h[3], mid), row(1, cols), row(2), row(3))
+                 if (run) rbind(tinted(y[3], h[3], later[[1]]), box(centre + 0.45, wide, y[4], h[4], later[[2]], left = TRUE)),
+                 tinted(y[m], h[m], mid), row(1, cols), row(2), row(3))
   xc <- x0 + col_w / 2
-  split <- y[4] + h[4] / 2 + space[3] / 2
+  split <- y[m + 1] + h[m + 1] / 2 + space[m] / 2
   down <- function(i) line(xc, y[i] - h[i] / 2, xc, y[i + 1] + h[i + 1] / 2)
   arrows <- rbind(
     line(centre, y[1] - h[1] / 2, centre, y[3] + h[3] / 2),
     line(centre, y[2], centre + 0.45, y[2]),
-    line(centre, y[3] - h[3] / 2, centre, split, FALSE),
+    if (run) rbind(line(centre, y[3] - h[3] / 2, centre, y[5] + h[5] / 2), line(centre, y[4], centre + 0.45, y[4])),
+    line(centre, y[m] - h[m] / 2, centre, split, FALSE),
     line(min(xc, centre), split, max(xc, centre), split, FALSE),
-    line(xc, split, xc, y[4] + h[4] / 2),
-    down(4), down(5)
+    line(xc, split, xc, y[m + 1] + h[m + 1] / 2),
+    down(m + 1), down(m + 2)
   )
-  phases <- data.frame(label = phase, ymin = y[3:6] - h[3:6] / 2, ymax = y[c(1, 4:6)] + h[c(1, 4:6)] / 2)
+  last <- m + 1:3
+  phases <- data.frame(label = phase, ymin = y[c(m, last)] - h[c(m, last)] / 2, ymax = y[c(1, last)] + h[c(1, last)] / 2)
   diagram(boxes, arrows, phases = phases, shell = shell, numbers = "printed")
 }
 

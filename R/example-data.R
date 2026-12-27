@@ -28,6 +28,13 @@
 #' the final diagnosis in those without it (`ALTDX`); `FASFL` marks the participants with a
 #' result of the reference standard.
 #'
+#' A randomised withdrawal (a `run_in:` section in the study file) has in `adsl` the
+#' participants who started the open run-in (`ENRLFL`) and the reason why one of them was
+#' not randomised (`RUNREAS`); `share_randomised` of `sample_size:` gives their number.
+#' `adtte` has the time from randomisation to relapse in weeks, in a randomised period of
+#' 36 weeks, and `adae` the events of the run-in and of the randomised period, told apart by
+#' `APHASE`.
+#'
 #' The data follow `primary_endpoint:` in the study file. If it is `binary`, `adeff` has
 #' the response as `"Y"` or `"N"` in `AVALC` and as 1 or 0 in `AVAL`. If it is
 #' `time_to_event`, `adtte` takes the place of `adeff`: the time in `AVAL`, 0 for an
@@ -86,7 +93,8 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
   if (design == "parallel") {
     type <- primary_type(study)
     out[[if (type == "time_to_event") "adtte" else "adeff"]] <-
-      switch(type, continuous = sim_parallel, binary = sim_responses, time_to_event = sim_times)(adsl, study)
+      switch(type, continuous = sim_parallel, binary = sim_responses,
+             time_to_event = if (is_withdrawal(study)) sim_relapse else sim_times)(adsl, study)
   }
   treated <- adtrt[adtrt$TRTA != "", ]
   # In a within-person trial the two treated sites of a participant are one record each; the
@@ -102,6 +110,7 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
     addv = sim_deviations(adsl[adsl$RANDFL == "Y", ], treated),
     adex = sim_exposure(treated, design)
   ), if (be) sim_be(treated, study) else sim_pk(treated, study))
+  if (is_withdrawal(study)) out$adae <- run_in_events(out$adae, adsl, study)
   if (design == "within_person") {
     out$adae <- within_events(out$adae, adsl, study)
     out$advs$TRTSEQP <- adsl$TRTSEQP[match(out$advs$USUBJID, adsl$USUBJID)]
@@ -151,16 +160,28 @@ sim_participants <- function(study, design) {
     k <- per_arm * length(arms)
     n <- max(n, 4L * k)
   }
-  n_fail <- max(2L, round(0.14 * n))
-  total <- n + n_fail
+  # In a randomised withdrawal some of those who start the open run-in are not randomised.
+  # The other designs draw the same random numbers as before.
+  run_in <- is_withdrawal(study)
+  n_run <- if (run_in) run_in_only(planned, n) else 0L
+  n_fail <- max(2L, round(0.14 * (n + n_run)))
+  total <- n + n_run + n_fail
   sites <- if (design == "parallel") sprintf("%02d", 1:8) else "01"
-  rand <- sample(c(rep(TRUE, n), rep(FALSE, n_fail)))
+  if (run_in) {
+    status <- sample(rep(c("R", "O", "F"), c(n, n_run, n_fail)))
+    rand <- status == "R"
+    fail <- status == "F"
+  } else {
+    rand <- sample(c(rep(TRUE, n), rep(FALSE, n_fail)))
+    fail <- !rand
+  }
   adsl <- data.frame(
     USUBJID = sprintf("%s-%04d", gsub("[^A-Za-z0-9-]", "", study$id %||% "S"), seq_len(total)),
     SITEID = pick(sites, total), RANDFL = ifelse(rand, "Y", "N")
   )
   adsl$SFREAS <- NA_character_
-  adsl$SFREAS[!rand] <- pick(c("Eligibility criteria not met", "Withdrawal of consent", "Other"), sum(!rand), c(6, 2, 1))
+  adsl$SFREAS[fail] <- pick(c("Eligibility criteria not met", "Withdrawal of consent", "Other"), sum(fail), c(6, 2, 1))
+  if (run_in) adsl <- run_in_flags(adsl, status)
   adsl$TRT01P <- adsl$TRT01A <- NA_character_
   if (primary_type(study) == "time_to_event") adsl$STRAT1R <- pick(c("Stratum 1", "Stratum 2"), total, c(3, 2))
   if (cluster) {

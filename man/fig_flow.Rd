@@ -15,6 +15,7 @@ fig_flow(
     "SAFFL"),
   cluster = if (is_cluster(study)) "CLUSTID",
   results = NULL,
+  run_in = if (is_withdrawal(study)) c("ENRLFL", "RUNREAS"),
   study = current_study()
 )
 }
@@ -44,6 +45,11 @@ and index test with the columns \code{PARAMCD}, \code{AVALC} and \code{REFC} of 
 \code{\link[=example_trial_data]{example_trial_data()}}). The diagram then has one column for each index test, as
 STARD 2015 asks for in item 19: the results of the test, the participants without a
 result of the reference standard and those in the 2 x 2 table.}
+
+\item{run_in}{In a randomised withdrawal: the column with \code{"Y"} for the participants
+who started the open run-in, and the column with the reason why one of them was not
+randomised (by default \code{ENRLFL} and \code{RUNREAS}). The diagram then has a box for the
+run-in before randomisation.}
 
 \item{study}{The study to use.}
 }

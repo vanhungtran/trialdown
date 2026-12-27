@@ -128,6 +128,9 @@ tlf_baseline <- function(data = NULL,
 #'   `DCTREAS` in a single-arm trial and `NULL` in the other designs.
 #' @param sets Named character vector: columns that flag the analysis sets, with
 #'   the labels to print as names.
+#' @param run_in In a randomised withdrawal: the column with `"Y"` for the participants
+#'   who started the open run-in, and the column with the reason why one of them was not
+#'   randomised (by default `ENRLFL` and `RUNREAS`); `NULL` in the other designs.
 #' @return A flextable.
 #' @export
 #' @examples
@@ -139,8 +142,12 @@ tlf_baseline <- function(data = NULL,
 tlf_disposition <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag,
                             treated = "SAFFL", failure = "SFREAS",
                             discontinued = "DCSREAS", stopped = if (is_tumour(study)) "DCTREAS",
-                            study = current_study()) {
+                            run_in = if (is_withdrawal(study)) c("ENRLFL", "RUNREAS"), study = current_study()) {
   shell <- is.null(adsl)
+  # A randomised withdrawal counts who did not start the run-in, and who started it but was
+  # not randomised
+  run <- length(run_in) > 0
+  not_started <- "Did not start the run-in"
   words <- entry(study)
   note <- paste0("Number of participants (% of participants ", words$text, ").")
   # In a diagnostic study the participants are tested, and the study is not a trial
@@ -158,8 +165,10 @@ tlf_disposition <- function(adsl = NULL, arm = "TRT01P", randomised = entry(stud
       table_rows(label, level, as.list(v))
     }
     x <- rbind(
-      row("Screened", 0, "XX", TRUE), row(words$no, 1, "XX", TRUE),
+      row("Screened", 0, "XX", TRUE), row(if (run) not_started else words$no, 1, "XX", TRUE),
       row("<Reason 1>", 2, "XX", TRUE), row("<Reason 2>", 2, "XX", TRUE),
+      if (run) rbind(row("Started the open run-in", 0, "XX", TRUE), row(words$no, 1, "XX", TRUE),
+                     row("<Reason 1>", 2, "XX", TRUE), row("<Reason 2>", 2, "XX", TRUE)),
       row(words$yes, 0, "XX"), row(given_word),
       if (!is.null(stopped)) rbind(row("Treatment ongoing"), row("Treatment ended"),
                                    row("<Reason 1>", 2), row("<Reason 2>", 2)),
@@ -167,7 +176,7 @@ tlf_disposition <- function(adsl = NULL, arm = "TRT01P", randomised = entry(stud
     )
     return(output_ft(x, shell = TRUE, notes = note))
   }
-  need(adsl, c(arm, randomised, treated, discontinued, stopped))
+  need(adsl, c(arm, randomised, treated, discontinued, stopped, run_in))
   rand <- adsl[[randomised]] %in% "Y"
   a <- as_arm(adsl[[arm]], study)
   if (anyNA(a[rand])) stop2(sum(is.na(a[rand])), " ", words$text, " participant(s) have no arm in ", arm, ".")
@@ -186,9 +195,16 @@ tlf_disposition <- function(adsl = NULL, arm = "TRT01P", randomised = entry(stud
     t <- sort(table(r[among]), decreasing = TRUE)
     lapply(names(t), function(z) count(in_sentence_case(z), r %in% z, 2))
   }
-  rows <- list(total("Screened", nrow(adsl), 0), total(words$no, sum(!rand)))
+  first <- if (run) !(adsl[[run_in[1]]] %in% "Y") else !rand
+  rows <- list(total("Screened", nrow(adsl), 0), total(if (run) not_started else words$no, sum(first)))
   if (failure %in% names(adsl)) {
-    t <- sort(table(adsl[[failure]][!rand]), decreasing = TRUE)
+    t <- sort(table(adsl[[failure]][first]), decreasing = TRUE)
+    for (r in names(t)) rows <- c(rows, list(total(in_sentence_case(r), t[[r]], 2)))
+  }
+  if (run) {
+    later <- !first & !rand
+    rows <- c(rows, list(total("Started the open run-in", sum(!first), 0), total(words$no, sum(later))))
+    t <- sort(table(adsl[[run_in[2]]][later]), decreasing = TRUE)
     for (r in names(t)) rows <- c(rows, list(total(in_sentence_case(r), t[[r]], 2)))
   }
   given <- adsl[[treated]] %in% "Y"

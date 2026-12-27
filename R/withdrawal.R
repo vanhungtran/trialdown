@@ -41,3 +41,92 @@ run_in_text <- function(n, show, past) {
          "criterion for randomisation, ", if (is.null(n$enrolled) || is.na(n$enrolled)) "[number]" else n$enrolled,
          if (past) " were" else " are", " to start the run-in.")
 }
+
+# The length of the run-in in days, from its duration in study.yml; 12 weeks if it has no number
+run_in_days <- function(study) {
+  x <- tolower(as.character(study$run_in$duration %||% ""))
+  m <- regmatches(x, regexec("([0-9]+(\\.[0-9]+)?)\\s*(day|week|month)", x))[[1]]
+  if (!length(m)) return(84)
+  as.numeric(m[2]) * c(day = 1, week = 7, month = 30.4375)[[m[4]]]
+}
+
+# Simulated data: the number who start the run-in and are not randomised, from share_randomised
+run_in_only <- function(planned, n) {
+  share <- planned$share_randomised %||% NA
+  if (is.na(share)) share <- 0.6
+  max(0L, as.integer(round(n / share)) - n)
+}
+
+# Who started the run-in, and why a participant who started it was not randomised
+run_in_flags <- function(adsl, status) {
+  adsl$ENRLFL <- ifelse(status == "F", "N", "Y")
+  adsl$RUNREAS <- NA_character_
+  adsl$RUNREAS[status == "O"] <- pick(c("Criterion for randomisation not met", "Adverse event", "Withdrawal of consent",
+                                        "Lost to follow-up"), sum(status == "O"), c(10, 3, 2, 1))
+  adsl
+}
+
+# Time from randomisation to relapse, in weeks. The randomised period lasts 36 weeks, and
+# event_control of sample_size: is the proportion of the control arm with a relapse in it
+sim_relapse <- function(adsl, study) {
+  d <- adsl[adsl$FASFL == "Y", ]
+  s <- tryCatch(sample_size(study), error = function(e) list())
+  hr <- s$hazard_ratio %||% NA
+  share <- s$event_control %||% NA
+  if (is.na(hr)) hr <- 0.4
+  if (is.na(share)) share <- 0.6
+  weeks <- 36
+  n <- nrow(d)
+  stratum <- ifelse(d$STRAT1R == "Stratum 2", 1.5, 1) / 1.2
+  hazard <- -log(1 - share) / weeks * ifelse(d$TRT01P == control_arm(study), 1, hr) * stratum
+  event <- stats::rexp(n, hazard)
+  gone <- ifelse(is.na(d$DCSREAS), Inf, stats::runif(n, 1, 0.9 * weeks))
+  gone[d$SAFFL != "Y"] <- 0
+  time <- pmin(event, gone, weeks)
+  out <- data.frame(USUBJID = d$USUBJID, SITEID = d$SITEID, STRAT1R = d$STRAT1R, TRTP = d$TRT01P, PARAMCD = "PRIM",
+                    PARAM = "Time to relapse (weeks)", AVAL = round(time, 1), CNSR = ifelse(event == time, 0, 1),
+                    EVNTDESC = ifelse(event == time, "Relapse",
+                                      ifelse(gone == time, d$DCSREAS, "End of the randomised period")))
+  out <- out[order(out$USUBJID), ]
+  rownames(out) <- NULL
+  out
+}
+
+# Adverse events of the open run-in, for all who started it, with APHASE "Run-in"; those of
+# the randomised period get APHASE "Randomised period". ASTDY counts from the first dose of
+# the phase.
+run_in_events <- function(adae, adsl, study) {
+  started <- adsl[adsl$ENRLFL %in% "Y", ]
+  people <- data.frame(USUBJID = started$USUBJID, APERIOD = 1L, TRTA = "Run-in")
+  # Only those who left in the run-in because of an adverse event have one that says so
+  who <- adsl
+  who$DCSREAS <- ifelse(who$RANDFL %in% "Y", NA, who$RUNREAS)
+  run <- sim_events(people, who, "parallel", control = "", device = FALSE)
+  # The events of sim_events() begin in the first 70 days; those of the run-in lie inside it
+  long <- run$AENDY - run$ASTDY
+  inside <- run$ASTDY > 0
+  run$ASTDY[inside] <- ceiling(run$ASTDY[inside] * run_in_days(study) / 70)
+  run$AENDY <- run$ASTDY + long
+  run$AENDY[run$AENDY == 0] <- 1
+  run$APHASE <- "Run-in"
+  adae$APHASE <- rep("Randomised period", nrow(adae))
+  out <- rbind(run, adae)
+  out <- out[order(out$USUBJID, match(out$APHASE, c("Run-in", "Randomised period")), out$ASTDY), ]
+  rownames(out) <- NULL
+  out
+}
+
+# The box of the open run-in in the schema, between screening and randomisation
+run_in_edges <- function() c(1.06, 2.26) * diagram_width() / 6.4
+run_in_box <- function(study, y) {
+  r <- run_in_edges()
+  head <- fit("Open run-in", diff(r), TRUE)
+  parts <- c(study$run_in$duration, study$run_in$treatment)
+  parts <- as.character(parts[!vapply(parts, is_blank, NA)])
+  label <- if (length(parts)) paste(fit(parts, diff(r)), collapse = "\n") else ""
+  box(r[1], r[2], mean(range(y)), box_height(head, label, max(0.5, diff(range(y)) * 0.6 + 0.3)), label, head)
+}
+run_in_lines <- function(e, mid) {
+  r <- run_in_edges()
+  rbind(line(e[1], mid, r[1], mid), line(r[2], mid, e[2], mid))
+}

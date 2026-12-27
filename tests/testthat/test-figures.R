@@ -209,6 +209,18 @@ test_that("the text of the design and of the flow stays inside the boxes", {
     s <- arms_named(study, c(paste(10 * 2^(seq_len(k) - 1), "mg"), "Placebo"))
     expect_text_inside(fig_schema(s), paste(k, "cohorts"))
   }
+  # A randomised withdrawal has its open run-in before randomisation, with short or long text
+  study <- read_study(example_study("parallel"))
+  study$primary_endpoint <- "time_to_event"
+  for (text in list(c("16 weeks", "Product W 100 mg once daily"),
+                    c("[Length of the run-in, for example 12 weeks]", "[Test product, dose and regimen, taken open label by all participants]"))) {
+    s <- arms_named(study, c("Product W 100 mg", "Placebo"), "One tablet once daily, as in the run-in")
+    s$run_in <- list(treatment = text[2], duration = text[1], criterion = "A response at weeks 12 and 16")
+    expect_text_inside(fig_schema(s), paste("run-in", text[1]))
+    expect_text_inside(fig_flow(study = s), paste("run-in flow", text[1]))
+    d <- example_trial_data(s)
+    expect_text_inside(fig_flow(d$adsl, study = s), paste("run-in flow with data", text[1]))
+  }
   for (design in designs) {
     x <- example_of(design)
     arm <- if (design == "crossover") "TRTSEQP" else "TRT01P"
@@ -328,6 +340,13 @@ test_that("text is broken where its width asks for it", {
   }
   expect_equal(lines_of(wrap(note, 2.5, even = TRUE)), lines_of(wrap(note, 2.5)))
   expect_equal(wrap(c("One line", "", "Two\nlines"), 6), c("One line", "", "Two\nlines"))
+  # A number stays with the word after it
+  dose <- "Product W 100 mg once daily, open label, for 12 weeks"
+  for (width in seq(0.5, 2, 0.05)) {
+    lines <- strsplit(wrap(dose, width, even = TRUE), "\n", fixed = TRUE)[[1]]
+    expect_equal(paste(lines, collapse = " "), dose)
+    expect_false(any(grepl("[0-9]$", lines)))
+  }
   # Later lines hang, and a word that is longer than the line is cut without a loss
   expect_match(wrap(note, 2.5, hang = "\u00a0\u00a0"), "\n\u00a0\u00a0[a-z]")
   long <- "Hydroxychloroquine-sulphate/placebo"

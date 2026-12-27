@@ -45,6 +45,13 @@ chance. \code{adsl} has the severity of the target condition in those with it (\
 the final diagnosis in those without it (\code{ALTDX}); \code{FASFL} marks the participants with a
 result of the reference standard.
 
+A randomised withdrawal (a \verb{run_in:} section in the study file) has in \code{adsl} the
+participants who started the open run-in (\code{ENRLFL}) and the reason why one of them was
+not randomised (\code{RUNREAS}); \code{share_randomised} of \verb{sample_size:} gives their number.
+\code{adtte} has the time from randomisation to relapse in weeks, in a randomised period of
+36 weeks, and \code{adae} the events of the run-in and of the randomised period, told apart by
+\code{APHASE}.
+
 The data follow \verb{primary_endpoint:} in the study file. If it is \code{binary}, \code{adeff} has
 the response as \code{"Y"} or \code{"N"} in \code{AVALC} and as 1 or 0 in \code{AVAL}. If it is
 \code{time_to_event}, \code{adtte} takes the place of \code{adeff}: the time in \code{AVAL}, 0 for an

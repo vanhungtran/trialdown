@@ -78,3 +78,67 @@ test_that("check_study() knows the run-in of a randomised withdrawal", {
   expect_match(said(rw_study(primary_endpoint = "continuous")), "time to event or binary endpoint")
   expect_match(said(rw_study(product_type = "device")), "written for a drug")
 })
+
+test_that("the simulated data of a randomised withdrawal have the run-in", {
+  s <- rw_study()
+  d <- example_trial_data(s, seed = 1)
+  a <- d$adsl
+  # 46 randomised; 46 / 0.6 = 77 start the run-in; 14% of 77 fail screening
+  expect_identical(nrow(a), 88L)
+  expect_identical(sum(a$ENRLFL == "Y"), 77L)
+  expect_identical(sum(a$RANDFL == "Y"), 46L)
+  expect_true(all(a$ENRLFL[a$RANDFL == "Y"] == "Y"))
+  expect_identical(!is.na(a$RUNREAS), a$ENRLFL == "Y" & a$RANDFL == "N")
+  expect_identical(!is.na(a$SFREAS), a$ENRLFL == "N")
+  expect_true(all(c("ENRLFL", "RUNREAS") %in% needed_columns(s)$adsl))
+  expect_true("APHASE" %in% needed_columns(s)$adae)
+  expect_false("APHASE" %in% needed_columns(read_study(example_study("parallel")))$adae)
+  # Time from randomisation to relapse in weeks, in a randomised period of 36 weeks
+  t <- d$adtte
+  expect_identical(sort(t$USUBJID), sort(a$USUBJID[a$FASFL == "Y"]))
+  expect_identical(unique(t$PARAM), "Time to relapse (weeks)")
+  expect_true(all(t$AVAL >= 0 & t$AVAL <= 36))
+  expect_identical(t$CNSR == 0, t$EVNTDESC == "Relapse")
+  # Adverse events of both phases; those of the run-in lie in its 12 weeks
+  e <- d$adae
+  expect_setequal(unique(e$APHASE), c("Run-in", "Randomised period"))
+  expect_identical(e$TRTA == "Run-in", e$APHASE == "Run-in")
+  expect_true(all(e$USUBJID[e$APHASE == "Run-in"] %in% a$USUBJID[a$ENRLFL == "Y"]))
+  expect_true(all(e$ASTDY[e$APHASE == "Run-in" & e$ASTDY > 0] <= 84))
+  # Only those who left the run-in because of an adverse event have one that stopped the drug
+  stop_run <- unique(e$USUBJID[e$APHASE == "Run-in" & e$AEACN == "DRUG WITHDRAWN"])
+  expect_setequal(stop_run, a$USUBJID[a$RUNREAS %in% "Adverse event"])
+  # The binary endpoint: a relapse by a fixed time, from the proportions of sample_size:
+  b <- rw_study(primary_endpoint = "binary", sample_size = list(type = "binary", p_control = 0.6, p_test = 0.25,
+                                                                alpha = 0.05, power = 0.9, dropout = 0, share_randomised = 0.5))
+  db <- example_trial_data(b, seed = 1)
+  expect_null(db$adtte)
+  expect_true(all(c("ENRLFL", "RUNREAS") %in% names(db$adsl)))
+  expect_identical(sum(db$adsl$ENRLFL == "Y"), as.integer(round(sum(db$adsl$RANDFL == "Y") / 0.5)))
+})
+
+test_that("the disposition and the flow count the run-in", {
+  s <- rw_study()
+  d <- example_trial_data(s, seed = 1)
+  m <- rows_of(tlf_disposition(d$adsl, study = s))
+  total <- m[, ncol(m)]
+  expect_identical(unname(total[c("Screened", "Did not start the run-in", "Started the open run-in", "Not randomised")]),
+                   c("88", "11", "77", "31"))
+  # The reasons of those not randomised stand between that row and the randomised participants
+  i <- which(rownames(m) == "Not randomised")
+  j <- which(rownames(m) == "Randomised")
+  expect_identical(sum(as.integer(total[(i + 1):(j - 1)])), 31L)
+  expect_setequal(rownames(m)[(i + 1):(j - 1)], unique(d$adsl$RUNREAS[!is.na(d$adsl$RUNREAS)]))
+  shell <- rownames(rows_of(tlf_disposition(study = s)))
+  expect_true(all(c("Did not start the run-in", "Started the open run-in", "Not randomised", "Randomised") %in% shell))
+  expect_false("Started the open run-in" %in% rownames(rows_of(tlf_disposition(study = read_study(example_study("parallel"))))))
+  words <- function(p) gsub("\u00a0", " ", unlist(lapply(p$layers, function(l) if (is.data.frame(l$data)) c(l$data$label, l$data$head))))
+  w <- words(fig_flow(d$adsl, study = s))
+  expect_true(any(grepl("Did not start the run-in (n = 11)", w, fixed = TRUE)))
+  expect_true(any(grepl("Started the open run-in (n = 77)", w, fixed = TRUE)))
+  expect_true(any(grepl("Not randomised (n = 31)", w, fixed = TRUE)))
+  expect_true(any(grepl("Randomised (n = 46)", w, fixed = TRUE)))
+  w <- words(fig_schema(s))
+  expect_true(any(grepl("Open run-in", w, fixed = TRUE)))
+  expect_true(any(grepl("12 weeks", w, fixed = TRUE)))
+})
