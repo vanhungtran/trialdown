@@ -66,14 +66,21 @@ dv$DVTERM <- "Topical corticosteroid on a target lesion"
 dv$DVIMP <- "Y"
 dv$DVSTDY <- rescue_day
 d$addv <- rbind(d$addv, dv)
-adsl$PPROTFL[adsl$USUBJID %in% d$addv$USUBJID[d$addv$DVIMP == "Y"]] <- "N"
+# Deviations happen during the 6 weeks: criteria are checked on day 1, visits have a window of 2 days
+d$addv$DVSTDY[d$addv$DVCAT == "Eligibility"] <- 1
+late <- d$addv$DVCAT == "Visit schedule"
+d$addv$DVSTDY[late] <- sample(c(12, 19, 34), sum(late), replace = TRUE)
+# Per-protocol set: randomised, without an important deviation and with a score at week 4
+important <- d$addv$USUBJID[d$addv$DVIMP == "Y"]
+week4 <- unique(e$USUBJID[e$AVISIT == "Week 4"])
+adsl$PPROTFL <- ifelse(adsl$FASFL == "Y" & !adsl$USUBJID %in% important & adsl$USUBJID %in% week4, "Y", "N")
 
 # ---- 5. Local reactions ----
 # Burning or stinging (coded as application site pain) and redness, more often at the lesion
 # with Product Z; they began in the first week and lasted a few days
 ae <- d$adae
 treated <- adsl$USUBJID[adsl$SAFFL == "Y"]
-who <- sample(treated, 4)
+who <- sample(setdiff(treated, ae$USUBJID[startsWith(ae$AEDECOD, "Application site")]), 4)
 local <- ae[rep(1, 4), ]
 local$USUBJID <- who
 local$TRTSEQP <- adsl$TRTSEQP[match(who, adsl$USUBJID)]

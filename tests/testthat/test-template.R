@@ -255,7 +255,8 @@ test_that("one call gives a folder with everything that the document needs", {
 
 test_that("the finished example is a trial of its own", {
   # The equivalence example is a parallel trial with comparison = "equivalence"
-  for (name in c(designs, "single_arm", "adaptive", "dose_selection", "factorial", "bioequivalence", "equivalence")) {
+  for (name in c(designs, "single_arm", "within_person", "adaptive", "dose_selection", "factorial", "bioequivalence",
+                "equivalence")) {
     design <- if (name == "equivalence") "parallel" else name
     more <- if (name == "equivalence") list(comparison = "equivalence") else list()
     dir <- file.path(withr::local_tempdir(), "example")

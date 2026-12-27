@@ -92,3 +92,12 @@ test_that("its schema shows the two allocations and the two sites", {
   expect_s3_class(fig_flow(d$adsl, arm = "TRTSEQP", study = study), "ggplot")
   expect_s3_class(fig_flow(study = study), "ggplot")
 })
+
+test_that("the finished example DEMO-11 is a within-person trial that check_study() passes", {
+  study <- read_study(example_study("within_person"))
+  expect_identical(study$id, "DEMO-11")
+  expect_true(is_within_person(study))
+  expect_identical(check_study(study)$message, character())
+  expect_identical(sample_size(study)$randomised, 30L)
+  expect_identical(within_allocations(study)$label, c("Product Z left, vehicle right", "Vehicle left, Product Z right"))
+})

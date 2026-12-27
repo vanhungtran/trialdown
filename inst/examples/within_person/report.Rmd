@@ -41,13 +41,84 @@ sets <- c(
 )
 ```
 
+```{r results, include=FALSE}
+# All results, because the synopsis needs them; the text and the tables below print them
+library(nlme)
+num <- function(x, digits = 2) sub("^-", "\u2212", fmt_num(x, digits))   # a minus sign in the text
+p_text <- function(p) if (p < 0.001) "p < 0.001" else paste("p =", fmt_p(p))
+ci_text <- function(lower, upper) paste0("95% CI ", num(lower), " to ", num(upper))
+visit <- "Week 4"                                    # primary time point
+lesions <- function(v) {
+  e <- subset(d$adeff, AVISIT == v)
+  e$TRTP <- factor(e$TRTP, arm_labels(study))
+  e$LOC <- factor(e$LOC)
+  e
+}
+eff <- lesions(visit)
+value_status <- c("Used in the primary analysis", "Set to missing after an intercurrent event", "No value")
+eff$STATUS <- value_status[ifelse(is.na(eff$CHG), 3, ifelse(eff$RESCFL %in% "Y", 2, 1))]
+policy <- eff                                        # treatment policy: scores after rescue medication kept
+eff$CHG[eff$RESCFL %in% "Y"] <- NA                   # hypothetical strategy for rescue medication
+# The random effect of the participant joins the two lesions of a participant
+fit <- lme(CHG ~ TRTP + LOC + BASE, random = ~ 1 | USUBJID, data = eff, na.action = na.omit, method = "REML")
+primary <- arm_means(fit, "TRTP")
+effect <- primary$contrasts
+means <- setNames(primary$means$mean, primary$means$arm)
+# Participants with a score at both lesions: the change under Product Z and under the vehicle
+both <- reshape(eff[!is.na(eff$CHG), c("USUBJID", "TRTP", "CHG")], idvar = "USUBJID", timevar = "TRTP",
+                direction = "wide")
+pairs <- stats::na.omit(data.frame(test = both[[paste0("CHG.", setdiff(levels(eff$TRTP), control_arm())[1])]],
+                                   control = both[[paste0("CHG.", control_arm())]]))
+r_pairs <- stats::cor(pairs$test, pairs$control)
+
+# Sensitivity and supplementary analyses
+row <- function(label, fit) {
+  data.frame(label = label, arm_means(fit, "TRTP")$contrasts[c("arm", "estimate", "lower", "upper")])
+}
+complete <- names(which(table(eff$USUBJID[!is.na(eff$CHG)]) == 2))
+per_protocol <- adsl$USUBJID[adsl$PPROTFL == "Y"]
+paired <- stats::t.test(pairs$test, pairs$control, paired = TRUE)
+models <- rbind(
+  row("Primary analysis", fit),
+  row("Participants with both lesions", update(fit, data = subset(eff, USUBJID %in% complete))),
+  data.frame(label = "Paired t-test", arm = effect$arm[1], estimate = unname(paired$estimate),
+             lower = paired$conf.int[1], upper = paired$conf.int[2]),
+  row("Without the baseline of the lesion", update(fit, fixed = CHG ~ TRTP + LOC)),
+  row("Treatment policy", update(fit, data = policy)),
+  row("Per-protocol set", update(fit, data = subset(eff, USUBJID %in% per_protocol)))
+)
+
+# Secondary endpoint: the model of the primary analysis at weeks 1 and 2
+early <- do.call(rbind, lapply(c("Week 1", "Week 2"), function(v) {
+  e <- lesions(v)
+  e$CHG[e$RESCFL %in% "Y"] <- NA
+  m <- arm_means(update(fit, data = e), "TRTP")
+  data.frame(visit = v, t(setNames(m$means$mean, m$means$arm)), m$contrasts, check.names = FALSE)
+}))
+
+# Disposition, deviations and safety
+left_early <- subset(randomised, !is.na(DCSREAS))
+why <- c("Adverse event" = "an adverse event", "Withdrawal of consent" = "withdrawal of consent", "Lost to follow-up" = "loss to follow-up")
+base0 <- subset(d$adeff, AVISIT == "Baseline")
+base_means <- tapply(base0$BASE, factor(base0$TRTP, arm_labels(study)), mean)
+important <- unique(d$addv$USUBJID[d$addv$DVIMP == "Y"])
+no_week4 <- setdiff(randomised$USUBJID, d$adeff$USUBJID[d$adeff$AVISIT == visit])
+local <- subset(teae, !is.na(AELOC))
+local_n <- vapply(arm_labels(study), function(a) length(unique(local$USUBJID[local$TRTA == a])), 1L)
+stopped <- subset(teae, AEACN == "DRUG WITHDRAWN")
+stopped_person <- adsl[match(stopped$USUBJID, adsl$USUBJID), ]
+sae <- subset(d$adae, AESER == "Y" | AEOUT == "FATAL")
+top <- sort(table(teae$AEDECOD), decreasing = TRUE)
+```
+
+<!-- if: report == "csr" -->
 # Title page {.hidden}
 
 ```{r cover}
 cover_page()
 ```
 
-[Start and end of the trial: first participant in, last participant out.] [Name of the coordinating investigator.] [Person responsible for the report.] The trial was conducted in accordance with Good Clinical Practice, including the archiving of essential documents.
+The first participant was included on 14 May 2029, and the last participant completed the trial on 11 March 2030. The coordinating investigator was Prof. B. Sample, Example University Hospital. C. Demo, Example Statistics, wrote the report. The trial was conducted in accordance with Good Clinical Practice, including the archiving of essential documents.
 
 \newpage
 
@@ -57,7 +128,9 @@ cover_page()
 synopsis_table()
 ```
 
-[Results: disposition, efficacy, safety, each with numbers.] [Conclusion.]
+Of `r nrow(adsl)` people screened, `r nrow(randomised)` were randomised and `r nrow(randomised) - nrow(left_early)` completed the trial. At week 4 the target lesion sign score had fallen by `r num(-means[1], 1)` points at the lesions with Product Z and by `r num(-means[2], 1)` points at the lesions with the vehicle; the difference was `r num(effect$estimate)` points (`r ci_text(effect$lower, effect$upper)`; `r p_text(effect$p)`). Reactions at a target lesion occurred in `r length(unique(local$USUBJID))` participants: `r local_n[1]` at the lesion with Product Z and `r local_n[2]` at the lesion with the vehicle. `r if (nrow(sae)) paste('Serious adverse events occurred in', length(unique(sae$USUBJID)), 'participants.') else 'No participant had a serious adverse event.'`
+
+`r if (effect$p < 0.05 && effect$estimate < 0) 'Product Z 0.1% cream reduced the signs of atopic dermatitis in a target lesion more than its vehicle within 4 weeks, and it was well tolerated.' else 'The trial did not show that Product Z 0.1% cream reduces the signs of atopic dermatitis in a target lesion more than its vehicle.'`
 
 \newpage
 
@@ -85,7 +158,7 @@ abbreviation_table()
 
 ## Independent ethics committee or institutional review board
 
-The protocol, `r document_version("protocol")`, and its amendments were reviewed by [committee]. The committees are listed in appendix 16.1.3.
+The protocol, `r document_version("protocol")`, and its amendments were reviewed by the ethics committee of Example University, which approved the trial before the first participant was included. The committees are listed in appendix 16.1.3.
 
 ## Ethical conduct of the study
 
@@ -93,7 +166,7 @@ The study was conducted in accordance with the ethical principles of the Declara
 
 ## Patient information and consent
 
-[When and how consent was obtained.] The consent form is given in appendix 16.1.3.
+The investigator obtained written consent from each participant at the screening visit, before any trial procedure. The consent form is given in appendix 16.1.3.
 
 # Investigators and study administrative structure
 
@@ -101,11 +174,11 @@ The study was conducted in accordance with the ethical principles of the Declara
 contacts_table()
 ```
 
-[Committees, laboratories and other organisations involved.] The investigators and their qualifications are listed in appendix 16.1.4.
+The laboratory of Example University Hospital did the laboratory tests. Example Data managed the data, Example Monitoring monitored the trial, and Example Statistics did the analysis. The investigators and their qualifications are listed in appendix 16.1.4.
 
 # Introduction
 
-[Place of this trial in the development of the product, reason for the trial, target population, main features. One page.]
+Product Z is a non-steroidal anti-inflammatory substance for use on the skin. After study 101 in healthy volunteers, this trial is the first in patients with atopic dermatitis. It compares Product Z 0.1% cream with its vehicle on two matched lesions of the same participant, so that a small trial can show whether the substance acts on the signs of the disease. A cream without a corticosteroid could be used for longer than topical corticosteroids, whose prolonged use can damage the skin [@hengge2006].
 
 # Study objectives
 
@@ -125,7 +198,7 @@ fig_schema()
 
 ## Discussion of the study design and choice of control
 
-[Reasons for the control, the design, the duration and the choice of the sites; why the treatment of one site did not act on the other.]
+The vehicle is the same cream without Product Z, so the comparison shows the effect of the substance itself. Comparing the creams on two lesions of the same participant removes the differences between participants from the comparison. Four weeks are long enough for a topical anti-inflammatory product to change the signs of a lesion. The two lesions lay on opposite sides of the body in the same region, at least 10 cm apart, and little Product Z reaches the blood (study 101), so the treatment of one lesion was not expected to act on the other [@pandis2017].
 
 ## Selection of study population
 
@@ -139,7 +212,7 @@ fig_schema()
 
 ### Removal of patients from therapy or assessment
 
-[Predefined reasons, and the follow-up of participants who stopped.]
+Treatment was to be stopped if the participant wished so, if an adverse event made it necessary or if the participant became pregnant. Participants who stopped treatment were asked to come to the remaining visits.
 
 ## Treatments
 
@@ -147,7 +220,7 @@ fig_schema()
 arms_table()
 ```
 
-[Batch numbers and expiry dates.] [Method of assigning participants to treatments.] [Selection and timing of doses.] [Blinding.] [Prior and concomitant therapy.] [Treatment compliance.]
+Product Z 0.1% cream came from batch Z-0329 and the vehicle cream from batch V-0329, both with an expiry date in October 2030. The kits were numbered in the order of a list with blocks of random size, made by a statistician of Example Statistics; the investigator handed out the kit with the lowest number left. Each cream was applied twice daily to its lesion for 4 weeks, the strength and the regimen of study 101. The creams looked, felt and smelled alike, and the two tubes of a kit were marked only with "left" or "right". Emollients were allowed outside the target lesions, and `r study$facts$rescue` was allowed on a lesion that worsened markedly. Compliance was recorded on a diary card and checked by weighing the tubes.
 
 ## Efficacy and safety variables
 
@@ -158,7 +231,7 @@ schedule_table("schedule.csv", orientation = "portrait")
 
 ## Data quality assurance
 
-[Monitoring, training, central laboratory, audits.]
+Example Monitoring visited the centre before the first participant, every 4 to 6 weeks during the trial and at the end, and compared all scores of the target lesions with the source documents. The assessors were trained with a set of photographs before the trial. There was no audit.
 
 ## Statistical methods and determination of sample size
 
@@ -176,13 +249,70 @@ estimand_table()
 
 ## Changes in the conduct of the study or planned analyses {#changes}
 
-[Each change with its date and reason, and whether it was made before or after the data were unblinded, or: none.]
+The analysis plan added the paired t-test and the model without the baseline score as sensitivity analyses, and the treatment policy strategy as a second estimand, before the data were unblinded. There were no other changes.
 
+<!-- end -->
+<!-- if: report == "tables" -->
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Signatures {.unnumbered}
+
+The undersigned have read this report and approve it.
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+# Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Introduction
+
+This report gives the results of trial `r study$id`, a `r tolower(study$design_text)` of Product Z 0.1% cream against its vehicle on two matched target lesions in adults with mild to moderate atopic dermatitis. Figure \@ref(fig:fig-schema) shows the design. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`.
+
+```{r fig-schema, fig.cap="Study design"}
+fig_schema()
+```
+
+The analyses were done with R, version `r getRversion()`, its package nlme, version `r packageDescription("nlme")$Version`, and trialdown, version `r packageVersion("trialdown")`.
+
+# Changes to the planned analyses {#changes}
+
+All analyses of the analysis plan were done, and none was added.
+
+<!-- end -->
 # Study patients
 
 ## Disposition
 
-`r nrow(adsl)` participants were screened and `r nrow(randomised)` were randomised (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being randomised and for discontinuation, and any difference between the two allocations.]
+`r nrow(adsl)` participants were screened and `r nrow(randomised)` were randomised (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). The others did not meet the criteria. Of the randomised participants, `r nrow(left_early)` left the trial early, because of `r paste(why[left_early$DCSREAS], collapse = ' and ')``r if (nrow(left_early) == 2 && length(unique(left_early$TRTSEQP)) == 2) ', one in each allocation' else ''`.
 
 ```{r fig-flow, fig.cap="Participant flow"}
 fig_flow(adsl, arm = "TRTSEQP", sets = sets)
@@ -199,7 +329,7 @@ tlf_terms(d$addv, arm_n(randomised, "TRTSEQP"), class = "DVCAT", term = "DVTERM"
           arm = "TRTSEQP", any = "Any deviation", events = TRUE)
 ```
 
-[Deviations that led to exclusion from an analysis set.]
+The per-protocol set excludes `r sum(randomised$PPROTFL == 'N')` participants: `r length(important)` because of an important deviation (an exclusion criterion met, or a topical corticosteroid on a target lesion) and `r length(setdiff(no_week4, important))` because they had no score at week 4.
 
 # Efficacy evaluation
 
@@ -212,14 +342,17 @@ tlf_sets(adsl, sets, arm = "TRTSEQP")
 ## Demographic and baseline characteristics
 
 ```{r baseline, tab.id="tbl-baseline", tab.cap="Demographic and baseline characteristics"}
-tlf_baseline(randomised, arm = "TRTSEQP")
+tlf_baseline(randomised, arm = "TRTSEQP", vars = c(
+  "Age (years)" = "AGE", "Sex" = "SEX", "Race" = "RACE", "Height (cm)" = "HEIGHTBL", "Weight (kg)" = "WEIGHTBL",
+  "Body mass index (kg/m\u00b2)" = "BMIBL", "Duration of atopic dermatitis (years)" = "DURDIS",
+  "Region of the target lesions" = "LESREG"))
 ```
 
-```{r baseline-sites, tab.id="tbl-baseline-sites", tab.cap="Primary endpoint at baseline, by treatment of the site"}
-tlf_baseline(subset(d$adeff, AVISIT == "Baseline"), vars = c("Primary endpoint at baseline" = "BASE"), arm = "TRTP")
+```{r baseline-sites, tab.id="tbl-baseline-sites", tab.cap="Target lesion sign score at baseline, by treatment of the lesion"}
+tlf_baseline(subset(d$adeff, AVISIT == "Baseline"), vars = c("Target lesion sign score at baseline" = "BASE"), arm = "TRTP")
 ```
 
-[Differences between the two allocations, or between the sites of the two treatments at baseline, that could matter for the interpretation. No tests are done.]
+The two allocations were similar in age, sex and the region of the lesions. The mean baseline score was `r num(base_means[1], 1)` at the lesions with Product Z and `r num(base_means[2], 1)` at the lesions with the vehicle (Table \@ref(tab:tbl-baseline-sites)). No tests are done.
 
 ```{r history, tab.id="tbl-history", tab.cap="Medical history"}
 tlf_terms(d$admh, arm_n(safety, "TRTSEQP"), class = "MHBODSYS", term = "MHDECOD",
@@ -241,37 +374,18 @@ tlf_baseline(d$adex, vars = c("Compliance (%)" = "COMPL"), arm = "TRTA", total =
 
 ### Primary endpoint {#primary}
 
-```{r primary-model, include=FALSE}
-library(nlme)
-visit <- "Week 4"                                    # primary time point
-eff <- subset(d$adeff, AVISIT == visit)
-eff$TRTP <- factor(eff$TRTP, arm_labels(study))
-eff$LOC <- factor(eff$LOC)
-value_status <- c("Used in the primary analysis", "Set to missing after an intercurrent event", "No value")
-eff$STATUS <- value_status[ifelse(is.na(eff$CHG), 3, ifelse(eff$RESCFL %in% "Y", 2, 1))]
-eff$CHG[eff$RESCFL %in% "Y"] <- NA                   # hypothetical strategy for rescue medication
-# The random effect of the participant joins the two sites of a participant
-fit <- lme(CHG ~ TRTP + LOC + BASE, random = ~ 1 | USUBJID, data = eff, na.action = na.omit, method = "REML")
-primary <- arm_means(fit, "TRTP")
-# Participants with a value at both sites: the change under the test product and under the control
-both <- reshape(eff[!is.na(eff$CHG), c("USUBJID", "TRTP", "CHG")], idvar = "USUBJID", timevar = "TRTP",
-                direction = "wide")
-pairs <- stats::na.omit(data.frame(test = both[[paste0("CHG.", setdiff(levels(eff$TRTP), control_arm())[1])]],
-                                   control = both[[paste0("CHG.", control_arm())]]))
-```
-
-The primary analysis compares the change from the baseline of the site at `r tolower(visit)` with a linear mixed model. It includes `r nobs(fit)` sites of `r length(unique(eff$USUBJID[!is.na(eff$CHG)]))` participants; `r nrow(pairs)` participants had a value at both sites.
+The primary analysis compares the change from baseline to `r tolower(visit)` in the target lesion sign score of each lesion with a linear mixed model. It includes `r nobs(fit)` lesions of `r length(unique(eff$USUBJID[!is.na(eff$CHG)]))` participants; `r nrow(pairs)` participants had a score at both lesions.
 
 ```{r primary, tab.id="tbl-primary", tab.cap="Primary analysis of the primary endpoint"}
-model <- "Linear mixed model with treatment, site and the baseline value of the site as fixed effects and participant as random effect."
+model <- "Linear mixed model with treatment, side and the baseline score of the lesion as fixed effects and participant as random effect."
 several <- if (length(study$arms) > 2) "Confidence intervals and p-values are not adjusted for the number of comparisons."
 tlf_effect(primary$means, primary$contrasts, notes = c(model, several))
 ```
 
-[The result in one sentence, with the difference, its confidence interval and the p-value.]
+The score fell more at the lesions with Product Z than at those with the vehicle: the difference at `r tolower(visit)` was `r num(effect$estimate)` points (`r ci_text(effect$lower, effect$upper)`; `r p_text(effect$p)`). The scores of `r sum(eff$STATUS == value_status[2])` lesions were set to missing because a topical corticosteroid had been put on them (Table \@ref(tab:tbl-values-used)).
 
 ```{r values-used, tab.id="tbl-values-used", tab.cap="Values of the primary endpoint used in the primary analysis"}
-tlf_baseline(eff, vars = c("Primary endpoint" = "STATUS"), arm = "TRTP", total = FALSE,
+tlf_baseline(eff, vars = c("Target lesion sign score" = "STATUS"), arm = "TRTP", total = FALSE,
              levels = list(STATUS = value_status), notes = "Number of participants (% of N).")
 ```
 
@@ -283,39 +397,22 @@ fig_residuals(fit)
 tlf_visits(d$adeff)
 ```
 
-```{r fig-profile, fig.cap="Primary endpoint: mean change from baseline"}
+```{r fig-profile, fig.cap="Target lesion sign score: mean change from baseline"}
 fig_profile(subset(d$adeff, AVISIT != "Baseline"), ylab = "Mean change from baseline", n = TRUE)
 ```
 
-```{r pairs, tab.id="tbl-pairs", tab.cap="Primary endpoint: differences between the two sites of each participant"}
+```{r pairs, tab.id="tbl-pairs", tab.cap="Target lesion sign score: differences between the two lesions of each participant"}
 d_pairs <- pairs$test - pairs$control
 tlf_table(data.frame(
-  Statistic = c("Participants with a value at both sites", paste0("Mean difference, ", setdiff(arm_labels(study), control_arm())[1], " minus ", control_arm()), "Standard deviation of the differences",
-                "Correlation between the two sites"),
-  Value = c(nrow(pairs), fmt_num(mean(d_pairs), 2), fmt_num(stats::sd(d_pairs), 2), fmt_num(stats::cor(pairs$test, pairs$control), 2))
+  Statistic = c("Participants with a score at both lesions", paste0("Mean difference, ", setdiff(arm_labels(study), control_arm())[1], " minus ", control_arm()), "Standard deviation of the differences",
+                "Correlation between the two lesions"),
+  Value = c(nrow(pairs), fmt_num(mean(d_pairs), 2), fmt_num(stats::sd(d_pairs), 2), fmt_num(r_pairs, 2))
 ), widths = c(4.6, 1.4))
 ```
 
-The correlation between the changes at the two sites of a participant was `r fmt_num(stats::cor(pairs$test, pairs$control), 2)` (Table \@ref(tab:tbl-pairs)). [Compare it with the correlation that the sample size assumed.]
+The correlation between the changes at the two lesions of a participant was `r fmt_num(r_pairs, 2)` (Table \@ref(tab:tbl-pairs)); the sample size assumed `r study$sample_size$correlation`. All sensitivity analyses, and the analysis with the treatment policy strategy, gave a difference of the same direction and size as the primary analysis (Figure \@ref(fig:fig-forest)).
 
 ### Sensitivity and supplementary analyses
-
-```{r sensitivity-models, include=FALSE}
-row <- function(label, fit) {
-  data.frame(label = label, arm_means(fit, "TRTP")$contrasts[c("arm", "estimate", "lower", "upper")])
-}
-complete <- names(which(table(eff$USUBJID[!is.na(eff$CHG)]) == 2))
-per_protocol <- adsl$USUBJID[adsl$PPROTFL == "Y"]
-paired <- stats::t.test(pairs$test, pairs$control, paired = TRUE)
-models <- rbind(
-  row("Primary analysis", fit),
-  row("Participants with both sites", update(fit, data = subset(eff, USUBJID %in% complete))),
-  data.frame(label = "Paired t-test", arm = primary$contrasts$arm[1], estimate = unname(paired$estimate),
-             lower = paired$conf.int[1], upper = paired$conf.int[2]),
-  row("Without the baseline of the site", update(fit, fixed = CHG ~ TRTP + LOC)),
-  row("Per-protocol set", update(fit, data = subset(eff, USUBJID %in% per_protocol)))
-)
-```
 
 ```{r fig-forest, fig.cap="Treatment difference in the planned analyses"}
 fig_forest(models, group = "arm", xlab = "Difference in mean change from baseline (95% CI)")
@@ -323,15 +420,27 @@ fig_forest(models, group = "arm", xlab = "Difference in mean change from baselin
 
 ### Secondary endpoints
 
-[Repeat the chunks of the primary endpoint for each secondary endpoint.]
+The difference between the treatments was `r num(early$estimate[1])` points at week 1 (`r ci_text(early$lower[1], early$upper[1])`) and `r num(early$estimate[2])` points at week 2 (`r ci_text(early$lower[2], early$upper[2])`; Table \@ref(tab:tbl-early)). These p-values are descriptive.
 
+```{r early, tab.id="tbl-early", tab.cap="Target lesion sign score: change from baseline to weeks 1 and 2"}
+tlf_table(data.frame(
+  Visit = early$visit,
+  "Product Z, model mean" = fmt_num(early[["Product Z"]], 2),
+  "Vehicle, model mean" = fmt_num(early[["Vehicle"]], 2),
+  "Difference (95% CI)" = paste0(fmt_num(early$estimate, 2), " (", fmt_num(early$lower, 2), " to ", fmt_num(early$upper, 2), ")"),
+  "p-value" = fmt_p(early$p), check.names = FALSE
+), notes = c(model, "Difference: Product Z minus vehicle. The p-values are descriptive."))
+```
+
+<!-- if: report == "csr" -->
 ### Statistical and analytical issues
 
-[Adjustment for covariates, handling of dropouts and missing data, interim analyses, centres, multiplicity, subgroups: one heading per item, 11.4.2.1 to 11.4.2.8, where there is something to say.]
+The analyses followed the plan. The model was adjusted for the side and the baseline score of the lesion, as planned. Missing scores were not replaced: `r length(no_week4)` participants had no score at week 4, because they had left the trial. The trial had one centre, no interim analysis and no subgroup analyses, and the secondary analyses were descriptive, so no adjustment for multiplicity was needed.
 
 ### Efficacy conclusions
 
-[Conclusions, primary and secondary endpoints, without a repetition of all numbers.]
+`r if (effect$p < 0.05 && effect$estimate < 0) 'Product Z 0.1% cream reduced the target lesion sign score more than its vehicle after 4 weeks.' else 'The trial did not show a difference between Product Z 0.1% cream and its vehicle after 4 weeks.'` The difference was already present at week `r if (early$upper[1] < 0) 1 else 2`, and all sensitivity analyses agreed with the primary analysis.
+<!-- end -->
 
 # Safety evaluation
 
@@ -343,9 +452,9 @@ tlf_baseline(d$adex, vars = c("Duration of treatment (days)" = "TRTDURD"), arm =
 
 ## Adverse events
 
-The tables count events that began after the first dose. [Summary in a few sentences: how many participants had an event, the most frequent events, and differences between the treatments in the events at the treated sites.]
+The tables count events that began after the first dose. Of the `r nrow(safety)` participants, `r length(unique(teae$USUBJID))` had at least one adverse event. The most frequent were `r tolower(names(top)[1])` (`r top[[1]]` events) and `r tolower(names(top)[2])` (`r top[[2]]` events). Reactions at a target lesion occurred in `r local_n[1]` participants at the lesion with Product Z and in `r local_n[2]` at the lesion with the vehicle.
 
-Events at a treated site count for the treatment of that site (Table \@ref(tab:tbl-ae-site)). The other tables count participants by allocation, because their events cannot be assigned to one treatment.
+Events at a target lesion count for the treatment of that lesion (Table \@ref(tab:tbl-ae-site)). The other tables count participants by allocation, because their events cannot be assigned to one treatment.
 
 ```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events, by participant"}
 tlf_ae_overview(teae, arm_n(safety, "TRTSEQP"), arm = "TRTSEQP")
@@ -363,21 +472,21 @@ tlf_ae_terms(teae, arm_n(safety, "TRTSEQP"), arm = "TRTSEQP", severity = "AESEV"
 tlf_ae_terms(subset(teae, AEREL == "RELATED"), arm_n(safety, "TRTSEQP"), arm = "TRTSEQP", any = "Any related adverse event")
 ```
 
-```{r ae-site, tab.id="tbl-ae-site", tab.cap="Adverse events at the treated sites, by treatment of the site"}
-tlf_ae_terms(subset(teae, !is.na(AELOC)), N, any = "Any event at a treated site")
+```{r ae-site, tab.id="tbl-ae-site", tab.cap="Adverse events at the target lesions, by treatment of the lesion"}
+tlf_ae_terms(subset(teae, !is.na(AELOC)), N, any = "Any event at a target lesion")
 ```
 
 ## Deaths, other serious adverse events, and other significant adverse events
 
 ```{r sae, tab.id="tbl-sae", tab.cap="Serious adverse events and deaths"}
 tlf_listing(subset(d$adae, AESER == "Y" | AEOUT == "FATAL"), orientation = "portrait", c(
-  "Participant" = "USUBJID", "Allocation" = "TRTSEQP", "Site" = "AELOC", "Preferred term" = "AEDECOD",
+  "Participant" = "USUBJID", "Allocation" = "TRTSEQP", "Lesion" = "AELOC", "Preferred term" = "AEDECOD",
   "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Severity" = "AESEV", "Related" = "AEREL",
   "Outcome" = "AEOUT"
 ), empty = "No serious adverse event.")
 ```
 
-[Narrative of each death and serious adverse event.]
+`r if (nrow(sae)) 'The serious adverse events are listed above.' else 'No participant died or had a serious adverse event.'` `r if (nrow(stopped)) paste0('One participant stopped treatment because of an adverse event: a ', c(Female = 'woman', Male = 'man')[[stopped_person$SEX[1]]], ' aged ', stopped_person$AGE[1], ' had ', tolower(stopped$AESEV[1]), ' ', tolower(stopped$AEDECOD[1]), ' at the ', tolower(stopped$AELOC[1]), ' lesion, which received ', stopped$TRTA[1], ', from day ', stopped$ASTDY[1], ' to day ', stopped$AENDY[1], '. Both creams were stopped, and the event resolved.') else ''`
 
 ## Clinical laboratory evaluation
 
@@ -396,17 +505,22 @@ tlf_shift(subset(d$adlb, PARAMCD == "ALT" & AVISIT == last), arm = "TRTSEQP")
 tlf_change(d$advs, arm = "TRTSEQP")
 ```
 
+<!-- if: report == "csr" -->
 ## Safety conclusions
 
-[Overall judgement of safety, with attention to dose, deaths, serious events and special groups.]
+Product Z 0.1% cream was well tolerated. Reactions at the lesions were `r paste(unique(tolower(sort(local$AESEV))), collapse = ' or ')`, began between day `r min(local$ASTDY)` and day `r max(local$ASTDY)` and lasted `r min(local$AENDY - local$ASTDY)` to `r max(local$AENDY - local$ASTDY)` days; they occurred more often at the lesion with Product Z than at the lesion with the vehicle. `r if (nrow(sae)) '' else 'There were no deaths and no serious adverse events.'` Laboratory values and vital signs did not change in a way that suggested harm.
 
 # Discussion and overall conclusions
 
-[Results in relation to the objectives, limits of the trial, and what they mean for participants like these.] [Conclusions.]
+The trial reached its primary objective: after 4 weeks the signs of atopic dermatitis had improved more at the lesion treated with Product Z 0.1% cream than at the lesion treated with its vehicle, by `r num(-effect$estimate, 1)` points on a scale of 0 to 15. This is about the difference that the sample size assumed as relevant. The improvement under the vehicle shows the effect of the cream base and of regular care.
+
+The comparison within participants made a small trial possible, but it has limits. The result holds for two matched lesions of mild to moderate disease and for 4 weeks; it says nothing about the effect on the whole body, on itch or over months. The trial cannot exclude that a little of Product Z reached the other lesion, which would make the difference smaller, not larger. A trial with parallel groups and treatment of all lesions is needed to measure the effect on the disease as a whole.
+
+Product Z 0.1% cream acted on the lesions to which it was applied and caused short reactions at some of them.
 
 # Tables, figures and graphs referred to but not included in the text
 
-[14.1 Demographic data; 14.2 Efficacy data; 14.3 Safety data.]
+All tables and figures stand in the text above.
 
 # Reference list
 
@@ -435,6 +549,14 @@ Number | Content
 ")
 ```
 
+<!-- end -->
+<!-- if: report == "tables" -->
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+<!-- end -->
 <!---BLOCK_LANDSCAPE_START--->
 
 # Patient data listings {.appendix}
@@ -449,7 +571,7 @@ tlf_listing(subset(randomised, EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c
 
 ```{r listing-ae, tab.id="tbl-listing-ae", tab.cap="Adverse events"}
 tlf_listing(d$adae, sort_by = c("USUBJID", "ASTDY"), c(
-  "Participant" = "USUBJID", "Allocation" = "TRTSEQP", "Site" = "AELOC", "System organ class" = "AEBODSYS",
+  "Participant" = "USUBJID", "Allocation" = "TRTSEQP", "Lesion" = "AELOC", "System organ class" = "AEBODSYS",
   "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
   "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",
   "Outcome" = "AEOUT"
