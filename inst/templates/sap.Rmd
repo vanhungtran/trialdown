@@ -1333,7 +1333,12 @@ Write `[@key]` in the text to cite an entry of `references.bib`. The list is mad
 # Planned tables, listings and figures {.appendix}
 
 ::: guidance
+<!-- if: !bioequivalence -->
 The numbers follow ICH E3: 14.1 demographic data, 14.2 efficacy data, 14.3 safety data, 16.2 participant data listings. Delete what the trial does not need.
+<!-- end -->
+<!-- if: bioequivalence -->
+The numbers follow ICH E3: 14.1 demographic data, 14.2 the data of the main analysis, here the pharmacokinetic data, 14.3 safety data, 16.2 participant data listings. Delete what the study does not need.
+<!-- end -->
 :::
 
 ```{r planned, tab.id="tbl-planned", tab.cap="Planned tables, listings and figures"}

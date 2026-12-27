@@ -389,3 +389,19 @@ test_that("a schedule with many columns keeps the words of its header whole", {
   expect_gte(width[1], 1.8)
   expect_true("Period 1\nday 1" %in% ft$col_keys)
 })
+
+test_that("the documents of a bioequivalence study keep nothing of an efficacy trial or of blinding", {
+  # Words that a single-dose, open-label study of two products cannot contain, searched in the
+  # text of the templates; the text that code writes is searched in the finished example
+  words <- paste0("[Uu]nblind|[Pp]lacebo|[Rr]escue medication|[Ff]ull analysis set|[Pp]er-protocol|treatment codes|",
+                  "look, smell|[Ii]ntention-to-treat|[Nn]on-inferiority|[Ee]fficacy")
+  for (report in c("tables", "csr")) {
+    options <- template_options("crossover", bioequivalence = TRUE, report = report)
+    for (f in masters) {
+      l <- document_lines(f, options)
+      start <- grep("^```\\{r", l)
+      code <- unlist(lapply(start, function(i) i:(i + which(grepl("^```\\s*$", l[-seq_len(i)]))[1])))
+      expect_identical(grep(words, l[-code], value = TRUE), character(), info = paste(f, report))
+    }
+  }
+})
