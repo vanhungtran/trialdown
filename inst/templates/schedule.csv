@@ -56,6 +56,36 @@ Clinical laboratory,X,,,,,,X
 Pregnancy test (if applicable),X,X,,,X,,
 Adverse events,X,X,X,X,X,X,X
 # end
+# if: design == "within_person"
+Activity,Screening,Day 1,Week 1,Week 2,Week 4,Follow-up
+Visit number,1,2,3,4,5,6
+Eligibility and consent,,,,,,
+Informed consent,X,,,,,
+Inclusion and exclusion criteria,X,X,,,,
+Demographic data and medical history,X,,,,,
+Prior and concomitant medication,X,X,X,X,X,X
+Choice and marking of the two sites,X,X,,,,
+Randomisation of the treatments to the sites,,X,,,,
+Treatment,,,,,,
+# if: product == "drug"
+Dispensing of the two investigational products,,X,X,X,,
+Return and weighing of the tubes,,,X,X,X,
+# end
+# if: product == "device"
+Training in the use of the device at each site,,X,,,,
+Check of the record of use,,,X,X,X,
+# end
+Efficacy,,,,,,
+Primary endpoint at each site,,X,X,X,X,
+[Secondary endpoint],,X,,,X,
+Safety,,,,,,
+Physical examination,X,,,,X,
+Local tolerability at each site,,X,X,X,X,X
+Vital signs,X,X,,X,X,X
+Clinical laboratory,X,,,X,X,
+Pregnancy test (if applicable),X,X,,,X,
+Adverse events,X,X,X,X,X,X
+# end
 # if: bioequivalence
 Activity,Screening,Period 1 day -1,Period 1 days 1 to 3,Washout,Period 2 day -1,Period 2 days 1 to 3,Follow-up
 Visit number,1,2,3,,4,5,6

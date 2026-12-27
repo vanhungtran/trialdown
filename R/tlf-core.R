@@ -32,7 +32,12 @@ arm_labels <- function(study = current_study()) {
   vapply(study$arms, function(a) as.character(a$label %||% a$id %||% "[arm]"), "")
 }
 
-sequence_labels <- function(study) as.character(unlist(study$sequences))
+# In a within-person trial the sequences are the two allocations to the sites;
+# placeholders are replaced by the labels the simulated data carry
+sequence_labels <- function(study) {
+  if (is_within_person(study)) return(within_allocations(study)$label)
+  as.character(unlist(study$sequences))
+}
 
 # "Placebo" is written small within a sentence, a name such as "NaCl" is not
 in_text <- function(label) sub("^([A-Z])([a-z]+)\\b", "\\L\\1\\E\\2", label, perl = TRUE)

@@ -265,7 +265,7 @@ check_study <- function(study = current_study()) {
           "non-inferiority, without clusters or an interim analysis")
     }
     r <- study$sample_size$correlation
-    if (!is_blank(r) && !(is.numeric(r) && length(r) == 1 && r > -1 && r < 1)) {
+    if (!is_blank(r) && !is_placeholder(r) && !(is.numeric(r) && length(r) == 1 && r > -1 && r < 1)) {
       add("error", "sample_size: correlation", "is the correlation between the two sites of a participant, between -1 and 1")
     }
   }

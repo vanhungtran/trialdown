@@ -9,7 +9,7 @@ test_that("blocks are kept or left out, also inside each other", {
   expect_error(resolve_template(c("<!-- if: 1 -->", "<!-- end -->")), "not TRUE or FALSE")
 })
 
-combinations <- expand.grid(design = c(designs, "single_arm"),
+combinations <- expand.grid(design = c(designs, "single_arm", "within_person"),
                             endpoint = c("continuous", "binary", "time_to_event", "tumour_response", "none"),
                             comparison = c("superiority", "noninferiority", "equivalence"), cluster = c(FALSE, TRUE),
                             product = c("drug", "device"), pk = c(FALSE, TRUE), multicentre = c(FALSE, TRUE),

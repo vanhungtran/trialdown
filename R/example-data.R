@@ -592,6 +592,12 @@ sim_events <- function(treated, adsl, design, control, device, gap = 10) {
   if (short) {
     terms$AEDECOD[terms$AEDECOD == "Application site pain"] <- "Asthenia"
   }
+  # Reactions at the treated sites are the local events of a within-person trial
+  if (design == "within_person") {
+    terms <- rbind(terms, data.frame(AEBODSYS = "General disorders and administration site conditions",
+                                     AEDECOD = c("Application site erythema", "Application site pruritus"),
+                                     weight = c(6, 5)))
+  }
   # A participant who stopped because of an adverse event has one that says so
   last <- !duplicated(treated$USUBJID, fromLast = TRUE)
   stopped <- last & treated$USUBJID %in% adsl$USUBJID[adsl$DCSREAS %in% "Adverse event"]

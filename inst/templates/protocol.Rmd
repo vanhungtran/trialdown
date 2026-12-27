@@ -111,6 +111,13 @@ ICH M11 2.2. A table with one row per risk, its source and the measure against i
 SPIRIT-factorial items 6a and 8 [@kahan2023spirit]: the reasons for the factorial design, whether an interaction is expected, the type of design (here a full 2 x 2 design) and the framework of each comparison.
 :::
 <!-- end -->
+<!-- if: design == "within_person" -->
+[Why each participant can receive both treatments at the same time, one on each site: the disease affects both sites alike, and the treatment of one site does not act on the other, with the evidence for it, such as how much of the substance reaches the blood.] [Which sites are treated, and how they are chosen.]
+
+::: guidance
+CONSORT for within-person trials, item 3a [@pandis2017]: the reasons for the design and for the choice of the sites. The design suits a disease that affects two sites alike and treatments that act only where they are given. If the treatment of one site can act on the other (carry-across), the difference between the treatments is underestimated, and a parallel design is needed.
+:::
+<!-- end -->
 <!-- if: cluster -->
 [Why clusters and not participants are randomised, for example because the treatment is given to a whole cluster, or because participants of one cluster would influence each other.]
 <!-- end -->
@@ -197,6 +204,9 @@ Each participant is randomised to `r study$factors[[1]]$label` or its control an
 <!-- if: cluster -->
 Clusters and not participants are randomised: `r study$cluster`.
 <!-- end -->
+<!-- if: design == "within_person" -->
+Each participant receives both treatments at the same time, one on each of `r study$site_text`. Which treatment goes to which site is randomised.
+<!-- end -->
 <!-- if: goal -->
 There is no control group and no randomisation; the result is compared with a fixed rate, the performance goal.
 <!-- end -->
@@ -276,6 +286,12 @@ State which participants form stage 1, when stage 1 is complete, and what happen
 Participants must meet all of the following criteria:
 
 `r eligibility_list("inclusion")`
+<!-- if: design == "within_person" -->
+
+::: guidance
+CONSORT for within-person trials, item 4a [@pandis2017]: the criteria for the sites as well as for the participants, for example that both sites have a similar severity at baseline.
+:::
+<!-- end -->
 
 ### Exclusion criteria
 
@@ -335,6 +351,9 @@ The table reads `schedule.csv`, which opens in any spreadsheet program. Notes go
 ### Efficacy
 
 [Method, instrument, time and assessor of each efficacy variable. Training and calibration. For a questionnaire: version, language and scoring.]
+<!-- if: design == "within_person" -->
+[Each site is assessed separately, by an assessor who does not know which treatment it received.]
+<!-- end -->
 
 <!-- end -->
 <!-- if: tumour -->
@@ -423,6 +442,9 @@ Clusters are randomised in the ratio [1:1] [, stratified by size and region]. Al
 <!-- if: design == "crossover" -->
 Participants who meet all criteria are randomised in the ratio [1:1] to the treatment sequences.
 <!-- end -->
+<!-- if: design == "within_person" -->
+Participants who meet all criteria are randomised in the ratio 1:1 to the two allocations of the treatments to the two sites: the test product on the [left] site and the control on the [right] site, or the reverse.
+<!-- end -->
 <!-- if: design == "dose_escalation" -->
 Participants who meet all criteria are randomised within their cohort to the active dose or placebo in the ratio [3:1].
 <!-- end -->
@@ -445,6 +467,9 @@ ICH M11 6.7; SPIRIT 2025 items 21a to 23. If participants are recruited after th
 
 <!-- if: !bioequivalence -->
 [Who is blinded: participants, investigators, assessors, analysts.] [How the products are made to look, smell and taste alike.] The code of one participant may be opened in an emergency if the treatment has to be known for medical care. The investigator documents the time and the reason and informs the sponsor [within 24 hours], without giving the treatment.
+<!-- end -->
+<!-- if: design == "within_person" -->
+[The two tubes of a kit look alike and are marked only with their site, such as "left" and "right".]
 <!-- end -->
 <!-- if: bioequivalence -->
 The study is open-label: participants and staff of the unit know which product is given. [The bioanalytical laboratory does not know the sequences until the concentrations are final.] The trial statistician receives the randomisation list after the database lock.

@@ -10,7 +10,7 @@ short_title: "[Short title]"
 phase: "[Phase]"
 # end
 # if: design == "parallel"
-# parallel, crossover, dose_escalation or single_arm; a group sequential, adaptive or
+# parallel, crossover, within_person, dose_escalation or single_arm; a group sequential, adaptive or
 # dose-selection trial is a parallel one with the section interim: below, a factorial
 # trial one with the section factors:
 design: parallel
@@ -55,7 +55,7 @@ primary_endpoint: time_to_event   # continuous, binary or time_to_event
 # end
 # end
 # if: design == "crossover" && !bioequivalence
-design: crossover             # parallel, crossover, dose_escalation or single_arm
+design: crossover             # parallel, crossover, within_person, dose_escalation or single_arm
 # if: !noninferiority
 design_text: "[Randomised, double-blind, placebo-controlled, two-period cross-over trial]"
 # end
@@ -64,6 +64,20 @@ design_text: "[Randomised, double-blind, active-controlled, two-period cross-ove
 # end
 sequences: ["A then B", "B then A"]
 washout: "[Length of the washout period]"
+# end
+# if: design == "within_person"
+design: within_person         # parallel, crossover, within_person, dose_escalation or single_arm
+# if: !noninferiority
+design_text: "[Randomised, double-blind, vehicle-controlled, within-person (split-body) trial]"
+# end
+# if: noninferiority
+design_text: "[Randomised, double-blind, active-controlled, within-person (split-body) non-inferiority trial]"
+# end
+# The two sites of each participant, which get the two treatments at the same time
+sites: ["Left", "Right"]
+site_text: "[the two sites, for example two lesions of similar severity on the left and the right forearm]"   # printed in a sentence
+# The two allocations: the first puts the first arm on the first site
+sequences: ["[Test product] left, [control] right", "[Control] left, [test product] right"]
 # end
 # if: bioequivalence
 design: crossover             # a bioequivalence study is a cross-over with the section bioequivalence: below
@@ -81,11 +95,11 @@ comparison: noninferiority    # superiority, noninferiority or equivalence
 comparison: equivalence       # superiority, noninferiority or equivalence
 # end
 # if: design == "dose_escalation"
-design: dose_escalation       # parallel, crossover, dose_escalation or single_arm
+design: dose_escalation       # parallel, crossover, within_person, dose_escalation or single_arm
 design_text: "[Randomised, double-blind, placebo-controlled trial of single and multiple ascending doses]"
 # end
 # if: design == "single_arm"
-design: single_arm            # parallel, crossover, dose_escalation or single_arm
+design: single_arm            # parallel, crossover, within_person, dose_escalation or single_arm
 # if: tumour
 design_text: "[Open-label, single-arm trial with one treatment in ... cohorts, each with two stages]"
 primary_endpoint: tumour_response   # tumour_response or binary
@@ -641,6 +655,12 @@ sample_size:
 # if: design == "crossover"
   sd: "[standard deviation of the within-participant differences]"
 # end
+# if: design == "within_person"
+  # sd: the standard deviation at one site; correlation: between the two sites of a participant.
+  # Without correlation, sd is the standard deviation of the within-participant differences.
+  sd: "[standard deviation at one site]"
+  correlation: "[correlation between the two sites of a participant, for example 0.6]"
+# end
   unit: "[unit]"
 # end
 # if: endpoint == "binary" && comparative
@@ -872,7 +892,10 @@ analysis_sets:
 # if: bioequivalence
 statistics: "Cmax and AUC0-t are log-transformed and analysed by an analysis of variance with sequence, participant within sequence, period and formulation as fixed effects. The products are bioequivalent if the 90% confidence interval of the ratio of the geometric means, test to reference, lies inside 80.00% to 125.00% for both parameters."
 # end
-# if: design != "single_arm" && !factorial && !bioequivalence
+# if: design == "within_person"
+statistics: "[The change at each site is analysed by a mixed model with treatment, site and the baseline value of the site as fixed effects and the participant as a random effect; difference between the treatments within participants with its 95% confidence interval; how missing values at one or both sites are handled]"
+# end
+# if: design != "single_arm" && !factorial && !bioequivalence && design != "within_person"
 statistics: "[Primary analysis in one or two sentences: model, effect measure, confidence level, and how missing values are handled]"
 # end
 # if: factorial

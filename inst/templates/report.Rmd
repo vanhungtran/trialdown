@@ -38,7 +38,7 @@ randomised <- subset(adsl, RANDFL == "Y")
 # if: design == "single_arm" || cluster
 enrolled <- subset(adsl, ENRLFL == "Y")
 # end
-# if: design == "crossover"
+# if: design == "crossover" || design == "within_person"
 safety <- subset(adsl, SAFFL == "Y")
 # end
 # if: tumour
@@ -213,7 +213,10 @@ fig_schema()
 <!-- if: design == "crossover" -->
 [Reasons for the control, the design, the duration and the washout.]
 <!-- end -->
-<!-- if: design != "crossover" -->
+<!-- if: design == "within_person" -->
+[Reasons for the control, the design, the duration and the choice of the sites; why the treatment of one site did not act on the other.]
+<!-- end -->
+<!-- if: design != "crossover" && design != "within_person" -->
 [Reasons for the control, the design and the duration.]
 <!-- end -->
 <!-- end -->
@@ -399,8 +402,11 @@ fig_schema()
 <!-- end -->
 ## Disposition
 
-<!-- if: design != "single_arm" && !cluster -->
+<!-- if: design != "single_arm" && !cluster && design != "within_person" -->
 `r nrow(adsl)` participants were screened and `r nrow(randomised)` were randomised (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being randomised and for discontinuation, and any difference between the arms.]
+<!-- end -->
+<!-- if: design == "within_person" -->
+`r nrow(adsl)` participants were screened and `r nrow(randomised)` were randomised (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being randomised and for discontinuation, and any difference between the two allocations.]
 <!-- end -->
 <!-- if: cluster -->
 `r nrow(adsl)` participants were screened and `r nrow(enrolled)` were enrolled in `r length(unique(enrolled$CLUSTID))` clusters (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being enrolled and for discontinuation, and any difference between the arms.] [Clusters that were randomised and did not take part, or left the trial, with the reasons.]
@@ -412,22 +418,22 @@ fig_schema()
 `r nrow(adsl)` participants were screened, `r nrow(enrolled)` were enrolled and `r nrow(fas)` were treated (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being enrolled and for the end of treatment. For each cohort the date and the result of the decision after stage 1.]
 <!-- end -->
 
-<!-- if: design != "crossover" -->
+<!-- if: design != "crossover" && design != "within_person" -->
 ```{r fig-flow, fig.cap="Participant flow"}
 fig_flow(adsl, sets = sets)
 ```
 <!-- end -->
-<!-- if: design == "crossover" -->
+<!-- if: design == "crossover" || design == "within_person" -->
 ```{r fig-flow, fig.cap="Participant flow"}
 fig_flow(adsl, arm = "TRTSEQP", sets = sets)
 ```
 <!-- end -->
 
 ```{r disposition, tab.id="tbl-disposition", tab.cap="Disposition"}
-# if: design == "crossover"
+# if: design == "crossover" || design == "within_person"
 tlf_disposition(adsl, arm = "TRTSEQP")
 # end
-# if: design != "crossover"
+# if: design != "crossover" && design != "within_person"
 tlf_disposition(adsl)
 # end
 ```
@@ -441,7 +447,7 @@ The CONSORT extension for cluster randomised trials (Campbell 2012) asks for the
 ## Protocol deviations
 
 ```{r deviations, tab.id="tbl-deviations", tab.cap="Protocol deviations"}
-# if: design == "crossover"
+# if: design == "crossover" || design == "within_person"
 tlf_terms(d$addv, arm_n(randomised, "TRTSEQP"), class = "DVCAT", term = "DVTERM",
           arm = "TRTSEQP", any = "Any deviation", events = TRUE)
 # end
@@ -473,10 +479,10 @@ tlf_terms(d$addv, arm_n(enrolled, "TRT01P"), class = "DVCAT", term = "DVTERM",
 ## Data sets analysed
 
 ```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
-# if: design != "crossover"
+# if: design != "crossover" && design != "within_person"
 tlf_sets(adsl, sets)
 # end
-# if: design == "crossover"
+# if: design == "crossover" || design == "within_person"
 tlf_sets(adsl, sets, arm = "TRTSEQP")
 # end
 ```
@@ -492,7 +498,7 @@ tlf_baseline(sizes, vars = c("Participants per cluster" = "USUBJID"), arm = "TRT
 ## Demographic and baseline characteristics
 
 ```{r baseline, tab.id="tbl-baseline", tab.cap="Demographic and baseline characteristics"}
-# if: design == "crossover"
+# if: design == "crossover" || design == "within_person"
 tlf_baseline(randomised, arm = "TRTSEQP")
 # end
 # if: design %in% c("parallel", "dose_escalation") && !cluster
@@ -509,9 +515,18 @@ tlf_baseline(fas, arm = "TRT01A", vars = c(
 ))
 # end
 ```
+<!-- if: design == "within_person" -->
 
-<!-- if: design != "single_arm" -->
+```{r baseline-sites, tab.id="tbl-baseline-sites", tab.cap="Primary endpoint at baseline, by treatment of the site"}
+tlf_baseline(subset(d$adeff, AVISIT == "Baseline"), vars = c("Primary endpoint at baseline" = "BASE"), arm = "TRTP")
+```
+<!-- end -->
+
+<!-- if: design != "single_arm" && design != "within_person" -->
 [Differences between the arms that could matter for the interpretation. No tests are done.]
+<!-- end -->
+<!-- if: design == "within_person" -->
+[Differences between the two allocations, or between the sites of the two treatments at baseline, that could matter for the interpretation. No tests are done.]
 <!-- end -->
 <!-- if: cluster -->
 [Characteristics of the clusters, such as size, place and staff: a second table with one row per cluster in the data.]
@@ -524,21 +539,21 @@ tlf_baseline(fas, arm = "TRT01A", vars = c(
 <!-- end -->
 
 ```{r history, tab.id="tbl-history", tab.cap="Medical history"}
-# if: design == "crossover"
+# if: design == "crossover" || design == "within_person"
 tlf_terms(d$admh, arm_n(safety, "TRTSEQP"), class = "MHBODSYS", term = "MHDECOD",
           arm = "TRTSEQP", any = "Any medical history")
 # end
-# if: design != "crossover"
+# if: design != "crossover" && design != "within_person"
 tlf_terms(d$admh, N, class = "MHBODSYS", term = "MHDECOD", any = "Any medical history")
 # end
 ```
 
 ```{r conmed, tab.id="tbl-conmed", tab.cap="Concomitant medication"}
-# if: design == "crossover"
+# if: design == "crossover" || design == "within_person"
 tlf_terms(d$adcm, arm_n(safety, "TRTSEQP"), class = "CMCLAS", term = "CMDECOD",
           arm = "TRTSEQP", any = "Any concomitant medication")
 # end
-# if: design != "crossover"
+# if: design != "crossover" && design != "within_person"
 tlf_terms(d$adcm, N, class = "CMCLAS", term = "CMDECOD", any = "Any concomitant medication")
 # end
 ```
@@ -712,6 +727,28 @@ primary <- arm_means(fit, "TRTP")
 
 The primary analysis compares the change from the baseline of the period at `r time` with a linear mixed model. It includes `r nobs(fit)` periods of `r length(unique(eff$USUBJID[!is.na(eff$CHG)]))` participants.
 <!-- end -->
+<!-- if: design == "within_person" -->
+```{r primary-model, include=FALSE}
+library(nlme)
+visit <- "Week 4"                                    # primary time point
+eff <- subset(d$adeff, AVISIT == visit)
+eff$TRTP <- factor(eff$TRTP, arm_labels(study))
+eff$LOC <- factor(eff$LOC)
+value_status <- c("Used in the primary analysis", "Set to missing after an intercurrent event", "No value")
+eff$STATUS <- value_status[ifelse(is.na(eff$CHG), 3, ifelse(eff$RESCFL %in% "Y", 2, 1))]
+eff$CHG[eff$RESCFL %in% "Y"] <- NA                   # hypothetical strategy for rescue medication
+# The random effect of the participant joins the two sites of a participant
+fit <- lme(CHG ~ TRTP + LOC + BASE, random = ~ 1 | USUBJID, data = eff, na.action = na.omit, method = "REML")
+primary <- arm_means(fit, "TRTP")
+# Participants with a value at both sites: the change under the test product and under the control
+both <- reshape(eff[!is.na(eff$CHG), c("USUBJID", "TRTP", "CHG")], idvar = "USUBJID", timevar = "TRTP",
+                direction = "wide")
+pairs <- stats::na.omit(data.frame(test = both[[paste0("CHG.", setdiff(levels(eff$TRTP), control_arm())[1])]],
+                                   control = both[[paste0("CHG.", control_arm())]]))
+```
+
+The primary analysis compares the change from the baseline of the site at `r tolower(visit)` with a linear mixed model. It includes `r nobs(fit)` sites of `r length(unique(eff$USUBJID[!is.na(eff$CHG)]))` participants; `r nrow(pairs)` participants had a value at both sites.
+<!-- end -->
 <!-- if: endpoint == "binary" && comparative -->
 ```{r primary-model, include=FALSE}
 # if: cluster
@@ -802,6 +839,9 @@ model <- "Linear mixed model with treatment and baseline value as fixed effects 
 # if: design == "crossover"
 model <- "Linear mixed model with treatment, period, sequence, period baseline and the participant's mean baseline as fixed effects and participant as random effect."
 # end
+# if: design == "within_person"
+model <- "Linear mixed model with treatment, site and the baseline value of the site as fixed effects and participant as random effect."
+# end
 # if: endpoint == "binary" && multicentre
 model <- "Logistic regression with treatment, centre and baseline value, standardised to all participants."
 # end
@@ -845,6 +885,12 @@ tlf_effect(primary$means, primary$contrasts, digits = 3, notes = c(model, severa
 # end
 # if: design == "crossover" && noninferiority
 tlf_effect(primary$means, primary$contrasts, digits = 3, margin = margin, notes = c(model, several))
+# end
+# if: design == "within_person" && !noninferiority
+tlf_effect(primary$means, primary$contrasts, notes = c(model, several))
+# end
+# if: design == "within_person" && noninferiority
+tlf_effect(primary$means, primary$contrasts, margin = margin, notes = c(model, several))
 # end
 # if: endpoint == "binary" && !noninferiority && interim == "none"
 tlf_effect(primary$means, primary$contrasts, percent = TRUE, notes = c(model, several))
@@ -995,7 +1041,7 @@ fig_residuals(fit)
 ```
 <!-- end -->
 <!-- end -->
-<!-- if: design == "parallel" && endpoint == "continuous" -->
+<!-- if: (design == "parallel" || design == "within_person") && endpoint == "continuous" -->
 
 ```{r visits, tab.id="tbl-visits", tab.cap="Primary endpoint by visit"}
 tlf_visits(d$adeff)
@@ -1028,6 +1074,19 @@ tlf_table(data.frame(Sequence = cell$TRTSEQP, Period = cell$APERIOD, Treatment =
                      Mean = fmt_num(cell$CHG[, 1], 3), n = cell$CHG[, 2])[order(cell$TRTSEQP, cell$APERIOD), ],
           widths = c(2.6, 0.8, 1.4, 1, 0.7))
 ```
+<!-- end -->
+<!-- if: design == "within_person" -->
+
+```{r pairs, tab.id="tbl-pairs", tab.cap="Primary endpoint: differences between the two sites of each participant"}
+d_pairs <- pairs$test - pairs$control
+tlf_table(data.frame(
+  Statistic = c("Participants with a value at both sites", paste0("Mean difference, ", setdiff(arm_labels(study), control_arm())[1], " minus ", control_arm()), "Standard deviation of the differences",
+                "Correlation between the two sites"),
+  Value = c(nrow(pairs), fmt_num(mean(d_pairs), 2), fmt_num(stats::sd(d_pairs), 2), fmt_num(stats::cor(pairs$test, pairs$control), 2))
+), widths = c(4.6, 1.4))
+```
+
+The correlation between the changes at the two sites of a participant was `r fmt_num(stats::cor(pairs$test, pairs$control), 2)` (Table \@ref(tab:tbl-pairs)). [Compare it with the correlation that the sample size assumed.]
 <!-- end -->
 <!-- if: endpoint == "binary" && comparative -->
 
@@ -1549,6 +1608,34 @@ fig_forest(models, group = "arm", margin = margin, xlab = "Difference in mean ch
 ```
 <!-- end -->
 
+<!-- if: design == "within_person" -->
+```{r sensitivity-models, include=FALSE}
+row <- function(label, fit) {
+  data.frame(label = label, arm_means(fit, "TRTP")$contrasts[c("arm", "estimate", "lower", "upper")])
+}
+complete <- names(which(table(eff$USUBJID[!is.na(eff$CHG)]) == 2))
+per_protocol <- adsl$USUBJID[adsl$PPROTFL == "Y"]
+paired <- stats::t.test(pairs$test, pairs$control, paired = TRUE)
+models <- rbind(
+  row("Primary analysis", fit),
+  row("Participants with both sites", update(fit, data = subset(eff, USUBJID %in% complete))),
+  data.frame(label = "Paired t-test", arm = primary$contrasts$arm[1], estimate = unname(paired$estimate),
+             lower = paired$conf.int[1], upper = paired$conf.int[2]),
+  row("Without the baseline of the site", update(fit, fixed = CHG ~ TRTP + LOC)),
+  row("Per-protocol set", update(fit, data = subset(eff, USUBJID %in% per_protocol)))
+)
+```
+
+```{r fig-forest, fig.cap="Treatment difference in the planned analyses"}
+# if: !noninferiority
+fig_forest(models, group = "arm", xlab = "Difference in mean change from baseline (95% CI)")
+# end
+# if: noninferiority
+fig_forest(models, group = "arm", margin = margin, xlab = "Difference in mean change from baseline (95% CI)")
+# end
+```
+<!-- end -->
+
 <!-- if: (comparative || goal) && report == "csr" -->
 ### Secondary endpoints
 
@@ -1781,8 +1868,11 @@ tlf_baseline(exposure, arm = "TRTA", vars = c(
 
 ## Adverse events
 
-<!-- if: design != "single_arm" -->
+<!-- if: design != "single_arm" && design != "within_person" -->
 The tables count events that began after the first dose. [Summary in a few sentences: how many participants had an event, the most frequent events, and differences between the arms.]
+<!-- end -->
+<!-- if: design == "within_person" -->
+The tables count events that began after the first dose. [Summary in a few sentences: how many participants had an event, the most frequent events, and differences between the treatments in the events at the treated sites.]
 <!-- end -->
 <!-- if: goal -->
 The tables count events that began after the first dose. [Summary in a few sentences: how many participants had an event, a severe or serious event and a related event, and the most frequent events.]
@@ -1791,7 +1881,30 @@ The tables count events that began after the first dose. [Summary in a few sente
 The tables count events that began after the first dose. [Summary in a few sentences: how many participants had an event, an event of grade 3 or higher and a related event, and the most frequent events.]
 <!-- end -->
 
-<!-- if: !tumour -->
+<!-- if: design == "within_person" -->
+Events at a treated site count for the treatment of that site (Table \@ref(tab:tbl-ae-site)). The other tables count participants by allocation, because their events cannot be assigned to one treatment.
+
+```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events, by participant"}
+tlf_ae_overview(teae, arm_n(safety, "TRTSEQP"), arm = "TRTSEQP")
+```
+
+```{r ae-terms, tab.id="tbl-ae-terms", tab.cap="Adverse events by system organ class and preferred term, by participant"}
+tlf_ae_terms(teae, arm_n(safety, "TRTSEQP"), arm = "TRTSEQP")
+```
+
+```{r ae-severity, tab.id="tbl-ae-severity", tab.cap="Adverse events by system organ class, preferred term and highest severity, by participant"}
+tlf_ae_terms(teae, arm_n(safety, "TRTSEQP"), arm = "TRTSEQP", severity = "AESEV", events = FALSE)
+```
+
+```{r ae-related, tab.id="tbl-ae-related", tab.cap="Adverse events related to treatment, by participant"}
+tlf_ae_terms(subset(teae, AEREL == "RELATED"), arm_n(safety, "TRTSEQP"), arm = "TRTSEQP", any = "Any related adverse event")
+```
+
+```{r ae-site, tab.id="tbl-ae-site", tab.cap="Adverse events at the treated sites, by treatment of the site"}
+tlf_ae_terms(subset(teae, !is.na(AELOC)), N, any = "Any event at a treated site")
+```
+<!-- end -->
+<!-- if: !tumour && design != "within_person" -->
 ```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events"}
 tlf_ae_overview(teae, N)
 ```
@@ -1846,7 +1959,11 @@ tlf_terms(subset(fas, DTHFL == "Y"), N, class = "LDDTHGR1", term = "DTHCAUS", ar
 <!-- end -->
 ```{r sae, tab.id="tbl-sae", tab.cap="Serious adverse events and deaths"}
 tlf_listing(subset(d$adae, AESER == "Y" | AEOUT == "FATAL"), orientation = "portrait", c(
-# if: design != "single_arm"
+# if: design == "within_person"
+  "Participant" = "USUBJID", "Allocation" = "TRTSEQP", "Site" = "AELOC", "Preferred term" = "AEDECOD",
+  "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Severity" = "AESEV", "Related" = "AEREL",
+# end
+# if: design != "single_arm" && design != "within_person"
   "Participant" = "USUBJID", "Treatment" = "TRTA", "Preferred term" = "AEDECOD",
   "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Severity" = "AESEV", "Related" = "AEREL",
 # end
@@ -1873,10 +1990,10 @@ tlf_listing(subset(d$adae, AESER == "Y" | AEOUT == "FATAL"), orientation = "port
 
 <!-- end -->
 ```{r lab, tab.id="tbl-lab", tab.cap="Laboratory values at baseline and at the last visit"}
-# if: design == "crossover"
+# if: design == "crossover" || design == "within_person"
 tlf_change(d$adlb, arm = "TRTSEQP")
 # end
-# if: design != "crossover"
+# if: design != "crossover" && design != "within_person"
 tlf_change(d$adlb)
 # end
 ```
@@ -1892,10 +2009,10 @@ tlf_shift(subset(d$adlb, PARAMCD == "ALT" & WORSTFL == "Y"), base = "BTOXGR", po
 <!-- if: !tumour -->
 ```{r lab-shift, tab.id="tbl-lab-shift", tab.cap="Alanine aminotransferase against the reference range"}
 last <- tail(levels(d$adlb$AVISIT), 1)
-# if: design == "crossover"
+# if: design == "crossover" || design == "within_person"
 tlf_shift(subset(d$adlb, PARAMCD == "ALT" & AVISIT == last), arm = "TRTSEQP")
 # end
-# if: design != "crossover"
+# if: design != "crossover" && design != "within_person"
 tlf_shift(subset(d$adlb, PARAMCD == "ALT" & AVISIT == last))
 # end
 ```
@@ -1914,7 +2031,12 @@ Repeat the shift table for each parameter of interest (ICH E3 12.4.2).
 
 <!-- end -->
 ```{r vitals, tab.id="tbl-vitals", tab.cap="Vital signs"}
+# if: design == "within_person"
+tlf_change(d$advs, arm = "TRTSEQP")
+# end
+# if: design != "within_person"
 tlf_change(d$advs)
+# end
 ```
 <!-- if: tumour -->
 
@@ -2079,6 +2201,9 @@ tlf_listing(subset(enrolled, EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c(
 # if: design == "crossover"
   "Sequence" = "TRTSEQP",
 # end
+# if: design == "within_person"
+  "Allocation" = "TRTSEQP",
+# end
 # if: design %in% c("parallel", "dose_escalation")
   "Treatment" = "TRT01P",
 # end
@@ -2089,7 +2214,12 @@ tlf_listing(subset(enrolled, EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c(
 <!-- end -->
 ```{r listing-ae, tab.id="tbl-listing-ae", tab.cap="Adverse events"}
 tlf_listing(d$adae, sort_by = c("USUBJID", "ASTDY"), c(
-# if: design != "single_arm"
+# if: design == "within_person"
+  "Participant" = "USUBJID", "Allocation" = "TRTSEQP", "Site" = "AELOC", "System organ class" = "AEBODSYS",
+  "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
+  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",
+# end
+# if: design != "single_arm" && design != "within_person"
   "Participant" = "USUBJID", "Treatment" = "TRTA", "System organ class" = "AEBODSYS",
   "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
   "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",
