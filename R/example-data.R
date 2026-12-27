@@ -32,8 +32,9 @@
 #' participants who started the open run-in (`ENRLFL`) and the reason why one of them was
 #' not randomised (`RUNREAS`); `share_randomised` of `sample_size:` gives their number.
 #' `adtte` has the time from randomisation to relapse in weeks, in a randomised period of
-#' 36 weeks, and `adae` the events of the run-in and of the randomised period, told apart by
-#' `APHASE`.
+#' 36 weeks; with a binary endpoint, `adeff` has instead the maintained response (no relapse
+#' from randomisation up to the visit) at weeks 4, 12, 24 and 36. `adae` has the events of
+#' the run-in and of the randomised period, told apart by `APHASE`.
 #'
 #' The data follow `primary_endpoint:` in the study file. If it is `binary`, `adeff` has
 #' the response as `"Y"` or `"N"` in `AVALC` and as 1 or 0 in `AVAL`. If it is
@@ -93,7 +94,7 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
   if (design == "parallel") {
     type <- primary_type(study)
     out[[if (type == "time_to_event") "adtte" else "adeff"]] <-
-      switch(type, continuous = sim_parallel, binary = sim_responses,
+      switch(type, continuous = sim_parallel, binary = if (is_withdrawal(study)) sim_maintained else sim_responses,
              time_to_event = if (is_withdrawal(study)) sim_relapse else sim_times)(adsl, study)
   }
   treated <- adtrt[adtrt$TRTA != "", ]

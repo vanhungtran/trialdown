@@ -571,7 +571,7 @@ objectives:
     endpoint: "[Time from randomisation to the first relapse, with the definition of a relapse and who confirms it]"
 # end
 # if: endpoint == "binary"
-    endpoint: "[Relapse by week ... after randomisation (yes or no), with the definition of a relapse and who confirms it]"
+    endpoint: "[Maintained response: no relapse from randomisation up to week ... (yes or no), with the definition of a relapse and who confirms it]"
 # end
     estimand:
       population: "[Participants who respond to and tolerate the test product in the open run-in, as defined by the criterion for randomisation]"
@@ -581,8 +581,8 @@ objectives:
       summary: "[Hazard ratio of the test product to placebo]"
 # end
 # if: endpoint == "binary"
-      variable: "[Relapse by week ... after randomisation (yes or no)]"
-      summary: "[Difference between the arms in the proportion of participants with a relapse]"
+      variable: "[Maintained response: no relapse from randomisation up to week ... (yes or no)]"
+      summary: "[Difference between the arms in the proportion of participants who maintain the response]"
 # end
       intercurrent_events:
         - event: "[Discontinuation of the randomised treatment without a relapse]"
@@ -1089,7 +1089,7 @@ statistics: "The sensitivity and the specificity of each index test are estimate
 statistics: "[The time from randomisation to the first relapse is compared between the arms by a log-rank test; hazard ratio from a Cox model with its 95% confidence interval; participants without a relapse are censored at their last assessment]"
 # end
 # if: withdrawal && endpoint == "binary"
-statistics: "[The proportions of participants with a relapse by week ... are compared between the arms, with the difference and its 95% confidence interval; participants who leave early without a relapse count as having one]"
+statistics: "[The proportions of participants who maintain the response up to week ... are compared between the arms, with the difference and its 95% confidence interval; participants who leave early without a relapse count as not maintaining it]"
 # end
 # if: design != "single_arm" && !factorial && !bioequivalence && design != "within_person" && !diagnostic && !withdrawal
 statistics: "[Primary analysis in one or two sentences: model, effect measure, confidence level, and how missing values are handled]"

@@ -40,6 +40,12 @@ margin <- sample_size()$margin
 # Equivalence range from study.yml: lower and upper limit
 margin <- with(sample_size(), c(lower, upper))
 # end
+# if: withdrawal
+
+# The open run-in as one group, for its tables
+run_in_study <- study
+run_in_study$arms <- list(list(id = "RUNIN", label = "Run-in"))
+# end
 ```
 
 ```{r cover}
@@ -169,6 +175,9 @@ The trial is to show that the test product is not inferior to the control. Secti
 <!-- end -->
 <!-- if: equivalence -->
 The trial is to show that the test product is equivalent to the control. Section \@ref(primary) gives the equivalence range.
+<!-- end -->
+<!-- if: withdrawal -->
+The trial is a randomised withdrawal. In the open run-in all participants take `r study$run_in$treatment` for `r study$run_in$duration`. Participants who meet the criterion for randomisation at its end (`r study$run_in$criterion`) are randomised in the ratio 1:1 to continue the test product or to switch to placebo, double-blind, and are followed until a relapse or the end of the randomised period. The others end the trial after the run-in. The design is a form of enrichment [@fda2019]: it estimates the effect of continuing the test product in participants who responded to it, not the effect of starting it.
 <!-- end -->
 <!-- if: factorial -->
 The trial has a 2 x 2 factorial design: each participant is randomised to `r study$factors[[1]]$label` or its control and, at the same time, to `r study$factors[[2]]$label` or its control, so that the four arms are the four combinations. Each treatment is compared with its control at the margins of the 2 x 2 table, in all participants.
@@ -371,6 +380,9 @@ analysis_sets_table()
 <!-- if: !goal && !bioequivalence -->
 The membership of each participant is decided in a blinded review of the data before the database lock and is documented with the reasons for each exclusion.
 <!-- end -->
+<!-- if: withdrawal -->
+The run-in set describes the run-in and its safety. The efficacy analyses use only randomised participants, because the run-in selects the population of the estimand (ICH E9(R1), A.4).
+<!-- end -->
 <!-- if: bioequivalence -->
 Periods and participants are left out of the pharmacokinetic set only by the rules of section \@ref(be-exclusions). Each exclusion is documented with its reason before the database lock; an exclusion for a reason that does not depend on the concentrations, such as vomiting, is documented before the bioanalysis.
 <!-- end -->
@@ -547,16 +559,29 @@ A participant for whom no event was recorded is censored on the last day on whic
 ```{r censoring, tab.id="tbl-censoring", tab.cap="Events and censoring for the primary endpoint"}
 text_table(widths = c(3.1, 1.4, 2), "
 Situation | Result | Date
+# if: !withdrawal
 [Event as defined in the protocol] | Event | [Date of the event]
 [Death from another cause] | [Event or censored] | Date of death
 [Start of another treatment for the disease] | [Not censored, or censored] | [Last assessment before it]
 No event up to the end of the follow-up | Censored | Last assessment
+# end
+# if: withdrawal
+[Relapse as defined in the protocol] | Event | [Date of the relapse]
+[Rescue medication before a relapse] | Event | [Day of the first dose of rescue medication]
+Discontinuation of the randomised treatment without a relapse | Not censored: the follow-up continues | -
+No relapse up to the end of the randomised period | Censored | Last assessment
+# end
 Withdrawal of consent or loss to follow-up | Censored | Last assessment
 No assessment after randomisation | Censored | Day of randomisation
 ")
 ```
 
+<!-- if: !withdrawal -->
 The time is the date of the table minus the date of randomisation plus 1 day, divided by 30.4375 to give months. [Rule for a date that is known only in part.]
+<!-- end -->
+<!-- if: withdrawal -->
+The time is the date of the table minus the date of randomisation plus 1 day, divided by 7 to give weeks. [Rule for a date that is known only in part.]
+<!-- end -->
 <!-- end -->
 
 <!-- if: bioequivalence -->
@@ -722,7 +747,14 @@ Participants on placebo are pooled over the cohorts.
 
 ## Disposition
 
-<!-- if: !cluster && !goal -->
+<!-- if: withdrawal -->
+The numbers of participants screened, not starting the run-in, starting it, not randomised after it, randomised, treated, completed and discontinued are given with the reasons (Table \@ref(tab:tbl-shell-disposition)). The proportion of the participants who started the run-in who met the criterion for randomisation is given with its exact 95% confidence interval (Clopper-Pearson). A flow diagram follows CONSORT 2025, with a box for the run-in.
+
+::: guidance
+ICH E3 10.1; CONSORT 2025 items 22a and 22b; Gamble 2017 items 21, 23 and 24. Give the numbers, reasons and characteristics of the participants whom the run-in left out: they show to whom the result applies.
+:::
+<!-- end -->
+<!-- if: !cluster && !goal && !withdrawal -->
 The numbers of participants screened, not randomised, randomised, treated, completed and discontinued are given with the reasons (Table \@ref(tab:tbl-shell-disposition)). A flow diagram follows CONSORT 2025.
 
 ::: guidance
@@ -758,7 +790,10 @@ Important deviations are summarised by category and treatment and are listed.
 
 ## Demographic and baseline characteristics
 
-<!-- if: design != "dose_escalation" && !bioequivalence -->
+<!-- if: withdrawal -->
+Age, sex, [race], height, weight, body mass index and [disease characteristics] are summarised for the run-in set at the start of the run-in (Table \@ref(tab:tbl-shell-baseline-run-in)), and by treatment for the full analysis set at randomisation (Table \@ref(tab:tbl-shell-baseline)). No tests are done.
+<!-- end -->
+<!-- if: design != "dose_escalation" && !bioequivalence && !withdrawal -->
 Age, sex, [race], height, weight, body mass index and [disease characteristics] are summarised for the [full analysis set] (Table \@ref(tab:tbl-shell-baseline)). No tests are done.
 <!-- end -->
 <!-- if: bioequivalence -->
@@ -848,6 +883,9 @@ The number of successes that meets the goal is stated with the sample size, if a
 :::
 <!-- end -->
 <!-- if: endpoint == "binary" && comparative && !cluster -->
+<!-- if: withdrawal -->
+A participant has a response at a visit if there was no relapse from randomisation up to that visit: a response that is lost does not come back.
+<!-- end -->
 The proportion of participants with a response at [the primary time point] is compared between treatments by logistic regression with treatment, [the stratification factors] and the baseline value as covariates. The model gives for each participant of the full analysis set the probability of a response under either treatment. The means of these probabilities are the proportions under the test product and under the control (standardisation). The result is the difference between them with its 95% confidence interval (CI). The ratio of the two proportions is given as well, with an interval calculated on the logarithmic scale.
 <!-- if: !noninferiority && interim == "none" -->
 The null hypothesis is rejected if the two-sided p-value is below 0.05.
@@ -878,7 +916,12 @@ The time to the event is compared between treatments by a two-sided log-rank tes
 <!-- if: noninferiority -->
 The hazard ratio (HR) of the test product to the control is estimated with its two-sided 95% confidence interval (CI) by a Cox proportional hazards model with treatment as covariate, stratified by [the stratification factors]; ties are handled by the method of Efron and the interval is that of Wald. The confidence interval is compared with the margin.
 <!-- end -->
+<!-- if: !withdrawal -->
 The proportions without an event are estimated by the Kaplan-Meier method [@kaplan1958] and shown as curves with the numbers at risk. The proportions at [6 and 12 months] and the quartiles of the time to the event are given with confidence intervals; those of the quartiles follow Brookmeyer and Crowley [@brookmeyer1982] on the log-log scale.
+<!-- end -->
+<!-- if: withdrawal -->
+The proportions without a relapse are estimated by the Kaplan-Meier method [@kaplan1958] and shown as curves with the numbers at risk. The proportions at [12, 24 and 36 weeks] and the quartiles of the time to relapse are given with confidence intervals; those of the quartiles follow Brookmeyer and Crowley [@brookmeyer1982] on the log-log scale.
+<!-- end -->
 
 ::: guidance
 The analysis is done when the number of events of the sample size has been observed; say here what happens if the events come more slowly than expected. If another event makes the event of interest impossible, for example death from another cause, name the strategy in the estimand: a Kaplan-Meier curve that censors such participants estimates a proportion in a world without the other event, and the cumulative incidence function is then the better description (Gamble 2017 items 27a to 27d).
@@ -1034,6 +1077,10 @@ Sensitivity analyses address the same estimand under other assumptions about cen
 
 1. Participants on the test product who left the trial early count as having had the event on the day on which they left. [If the conclusion changes, only a part of them, chosen at random, has the event, and this part is increased in steps.]
 2. The analysis is repeated without strata.
+<!-- if: withdrawal -->
+3. A discontinuation of the randomised treatment for lack of efficacy or for an adverse event counts as a relapse on that day.
+4. [Relapses as the investigator judged them, without the confirmation by the committee.]
+<!-- end -->
 
 <!-- end -->
 <!-- if: endpoint == "continuous" && cluster -->
@@ -1284,6 +1331,10 @@ An event is assigned to the treatment received last before its onset. An event t
 An event at a treated site, such as a reaction where the product was applied, is assigned to the treatment of that site; these events are summarised by treatment, with the sites as denominator (Table \@ref(tab:tbl-shell-ae-site)). All other events cannot be assigned to one treatment and are summarised by participant and allocation [@pandis2017].
 
 <!-- end -->
+<!-- if: withdrawal -->
+An event belongs to the phase in which it began. The events of the run-in are summarised for the run-in set (Table \@ref(tab:tbl-shell-ae-run-in)); those of the randomised period by treatment in the safety set. Events that began in the first [4 weeks] after randomisation are also summarised by treatment, as possible effects of stopping the test product.
+
+<!-- end -->
 The number and percentage of participants with at least one event, and the number of events, are given for:
 
 - all TEAEs, related TEAEs, severe TEAEs, serious adverse events (SAEs), TEAEs that led to discontinuation of treatment, and deaths (Table \@ref(tab:tbl-shell-ae-overview));
@@ -1447,7 +1498,13 @@ Table 14.1.2 | Analysis sets | Randomised
 Table 14.1.2 | Analysis sets | Enrolled
 # end
 Table 14.1.3 | Important protocol deviations | FAS
+# if: !withdrawal
 Table 14.1.4 | Demographic and baseline characteristics | FAS
+# end
+# if: withdrawal
+Table 14.1.4.1 | Demographic and baseline characteristics at the start of the run-in | Run-in set
+Table 14.1.4.2 | Demographic and baseline characteristics at randomisation | FAS
+# end
 Table 14.1.5 | Medical history | Safety set
 Table 14.1.6 | Concomitant medication | Safety set
 Table 14.1.7 | Exposure and compliance | Safety set
@@ -1468,7 +1525,12 @@ Table 14.2.2 | Primary endpoint: proportions by visit | FAS
 # end
 # if: endpoint == "time_to_event"
 Table 14.2.2 | Primary endpoint: events, reasons for censoring and Kaplan-Meier estimates | FAS
+# if: !withdrawal
 Table 14.2.3 | Primary endpoint: mean time without an event within the first [12 months] | FAS
+# end
+# if: withdrawal
+Table 14.2.3 | Primary endpoint: mean time without a relapse within the first [36 weeks] | FAS
+# end
 # end
 # if: design == "crossover"
 Table 14.2.2 | Primary endpoint: values by time after the dose, and means by sequence and period | FAS
@@ -1507,12 +1569,18 @@ Table 14.2.12 | Primary endpoint: estimates of the selected dose | FAS
 Table 14.2.10 | Primary endpoint: model means of the four arms and of the margins | FAS
 Figure 14.2.11 | Primary endpoint: effect of each treatment in all participants and within the levels of the other | FAS
 # end
+# if: withdrawal
+Table 14.3.1.0 | Overview of adverse events of the run-in | Run-in set
+# end
 Table 14.3.1.1 | Overview of adverse events | Safety set
 Table 14.3.1.2 | Adverse events by SOC and PT | Safety set
 Table 14.3.1.3 | Adverse events by SOC, PT and severity | Safety set
 Table 14.3.1.4 | Related adverse events by SOC and PT | Safety set
 # if: design == "within_person"
 Table 14.3.1.5 | Adverse events at the treated sites by treatment | Safety set
+# end
+# if: withdrawal
+Table 14.3.1.5 | Overview of adverse events that began in the first [4 weeks] after randomisation | Safety set
 # end
 Table 14.3.2 | Deaths, other serious adverse events, and events that led to discontinuation | Safety set
 Table 14.3.4 | Laboratory values: change from baseline, and shifts | Safety set
@@ -1678,6 +1746,13 @@ tlf_baseline()
 # end
 ```
 
+<!-- if: withdrawal -->
+```{r shell-baseline-run-in, tab.id="tbl-shell-baseline-run-in", tab.cap="Shell: demographic and baseline characteristics at the start of the run-in"}
+tlf_baseline(study = run_in_study)
+```
+
+<!-- end -->
+
 ```{r shell-conmed, tab.id="tbl-shell-conmed", tab.cap="Shell: concomitant medication"}
 # if: design == "crossover" || design == "within_person"
 tlf_terms(any = "Any concomitant medication", arm = "TRTSEQP", shell_labels = c("ATC class", "Substance"))
@@ -1833,11 +1908,22 @@ tlf_rates(analyses = c("Visit 2" = "V2", "Visit 3" = "V3"), label = "With a succ
 <!-- end -->
 <!-- if: endpoint == "time_to_event" -->
 ```{r shell-times, tab.id="tbl-shell-times", tab.cap="Shell: events, reasons for censoring and Kaplan-Meier estimates"}
+# if: !withdrawal
 tlf_survival(shell_events = NULL, shell_censored = c("End of the trial", "Lost to follow-up", "Withdrawal of consent"))
+# end
+# if: withdrawal
+tlf_survival(times = c(12, 24, 36), unit = "weeks", shell_events = NULL,
+             shell_censored = c("End of the randomised period", "Lost to follow-up", "Withdrawal of consent"))
+# end
 ```
 
 ```{r shell-rmst, tab.id="tbl-shell-rmst", tab.cap="Shell: restricted mean time without an event"}
+# if: !withdrawal
 tlf_effect(digits = 1, label = "Mean time without an event (months)", test = FALSE)
+# end
+# if: withdrawal
+tlf_effect(digits = 1, label = "Mean time without a relapse (weeks)", test = FALSE)
+# end
 ```
 
 <!-- end -->
@@ -1875,6 +1961,13 @@ tlf_be_anova()
 ```{r shell-ae-overview, tab.id="tbl-shell-ae-overview", tab.cap="Shell: overview of adverse events"}
 tlf_ae_overview()
 ```
+
+<!-- if: withdrawal -->
+```{r shell-ae-run-in, tab.id="tbl-shell-ae-run-in", tab.cap="Shell: overview of adverse events of the run-in"}
+tlf_ae_overview(study = run_in_study)
+```
+
+<!-- end -->
 
 ```{r shell-ae-terms, tab.id="tbl-shell-ae-terms", tab.cap="Shell: adverse events by system organ class and preferred term"}
 tlf_ae_terms()
@@ -1956,7 +2049,12 @@ fig_flow(sets = sets)
 
 <!-- if: endpoint == "time_to_event" -->
 ```{r fig-shell-survival, fig.cap="Shell: Kaplan-Meier curves of the primary endpoint"}
+# if: !withdrawal
 fig_survival(xlab = "Months after randomisation")
+# end
+# if: withdrawal
+fig_survival(xlab = "Weeks after randomisation")
+# end
 ```
 
 <!-- end -->

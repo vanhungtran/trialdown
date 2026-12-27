@@ -1,4 +1,4 @@
-# if: design == "parallel" || goal
+# if: (design == "parallel" || goal) && !withdrawal
 Activity,Screening,Day 1,Week 4,Week 8,Week 12,Follow-up
 Visit number,1,2,3,4,5,6
 Eligibility and consent,,,,,,
@@ -29,6 +29,30 @@ Vital signs,X,X,X,X,X,X
 Clinical laboratory,X,,X,,X,
 Pregnancy test (if applicable),X,X,,,X,
 Adverse events,X,X,X,X,X,X
+# end
+# if: withdrawal
+Activity,Screening,Run-in day 1,Run-in weeks 4 and 8,End of run-in,Week 4,Weeks 8 to 32,Week 36,Follow-up
+Visit number,1,2,3-4,5,6,7-13,14,15
+Eligibility and consent,,,,,,,,
+Informed consent,X,,,,,,,
+Inclusion and exclusion criteria,X,X,,,,,,
+Demographic data and medical history,X,,,,,,,
+Prior and concomitant medication,X,X,X,X,X,X,X,X
+Criterion for randomisation,,,,X,,,,
+Randomisation,,,,X,,,,
+Treatment,,,,,,,,
+Dispensing of the open test product,,X,X,,,,,
+Dispensing of the blinded investigational product,,,,X,X,X,,
+Return and count of investigational product,,,X,X,X,X,X,
+Efficacy,,,,,,,,
+[Disease activity score],X,X,X,X,X,X,X,
+Assessment of relapse (primary endpoint),,,,,X,X,X,
+Safety,,,,,,,,
+Physical examination,X,,,X,,,X,
+Vital signs,X,X,X,X,X,X,X,X
+Clinical laboratory,X,,X,X,X,,X,
+Pregnancy test (if applicable),X,X,,X,,,X,
+Adverse events,X,X,X,X,X,X,X,X
 # end
 # if: design == "crossover" && !bioequivalence
 Activity,Screening,Period 1 baseline,Period 1 treatment,Washout,Period 2 baseline,Period 2 treatment,Follow-up

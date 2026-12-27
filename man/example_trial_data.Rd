@@ -49,8 +49,9 @@ A randomised withdrawal (a \verb{run_in:} section in the study file) has in \cod
 participants who started the open run-in (\code{ENRLFL}) and the reason why one of them was
 not randomised (\code{RUNREAS}); \code{share_randomised} of \verb{sample_size:} gives their number.
 \code{adtte} has the time from randomisation to relapse in weeks, in a randomised period of
-36 weeks, and \code{adae} the events of the run-in and of the randomised period, told apart by
-\code{APHASE}.
+36 weeks; with a binary endpoint, \code{adeff} has instead the maintained response (no relapse
+from randomisation up to the visit) at weeks 4, 12, 24 and 36. \code{adae} has the events of
+the run-in and of the randomised period, told apart by \code{APHASE}.
 
 The data follow \verb{primary_endpoint:} in the study file. If it is \code{binary}, \code{adeff} has
 the response as \code{"Y"} or \code{"N"} in \code{AVALC} and as 1 or 0 in \code{AVAL}. If it is

@@ -67,27 +67,54 @@ run_in_flags <- function(adsl, status) {
 }
 
 # Time from randomisation to relapse, in weeks. The randomised period lasts 36 weeks, and
-# event_control of sample_size: is the proportion of the control arm with a relapse in it
-sim_relapse <- function(adsl, study) {
+# event_control of sample_size: is the proportion of the control arm with a relapse in it.
+# hr and share, if given, take the place of those of sample_size:.
+sim_relapse <- function(adsl, study, hr = NULL, share = NULL) {
   d <- adsl[adsl$FASFL == "Y", ]
   s <- tryCatch(sample_size(study), error = function(e) list())
-  hr <- s$hazard_ratio %||% NA
-  share <- s$event_control %||% NA
+  hr <- hr %||% s$hazard_ratio %||% NA
+  share <- share %||% s$event_control %||% NA
   if (is.na(hr)) hr <- 0.4
   if (is.na(share)) share <- 0.6
   weeks <- 36
   n <- nrow(d)
-  stratum <- ifelse(d$STRAT1R == "Stratum 2", 1.5, 1) / 1.2
+  # Relapse 1.5 times as likely in stratum 2; without strata no such factor
+  stratum <- if (is.null(d$STRAT1R)) rep(1, n) else ifelse(d$STRAT1R == "Stratum 2", 1.5, 1) / 1.2
   hazard <- -log(1 - share) / weeks * ifelse(d$TRT01P == control_arm(study), 1, hr) * stratum
   event <- stats::rexp(n, hazard)
   gone <- ifelse(is.na(d$DCSREAS), Inf, stats::runif(n, 1, 0.9 * weeks))
   gone[d$SAFFL != "Y"] <- 0
   time <- pmin(event, gone, weeks)
-  out <- data.frame(USUBJID = d$USUBJID, SITEID = d$SITEID, STRAT1R = d$STRAT1R, TRTP = d$TRT01P, PARAMCD = "PRIM",
+  out <- data.frame(USUBJID = d$USUBJID, SITEID = d$SITEID, STRAT1R = d$STRAT1R %||% NA, TRTP = d$TRT01P, PARAMCD = "PRIM",
                     PARAM = "Time to relapse (weeks)", AVAL = round(time, 1), CNSR = ifelse(event == time, 0, 1),
                     EVNTDESC = ifelse(event == time, "Relapse",
                                       ifelse(gone == time, d$DCSREAS, "End of the randomised period")))
+  if (is.null(d$STRAT1R)) out$STRAT1R <- NULL
   out <- out[order(out$USUBJID), ]
+  rownames(out) <- NULL
+  out
+}
+
+# Maintained response at weeks 4, 12, 24 and 36: no relapse from randomisation up to the
+# visit, from the relapse times of sim_relapse(). p_test and p_control of sample_size: are
+# the proportions without a relapse at week 36. A participant who left before a visit
+# without a relapse has no value there.
+sim_maintained <- function(adsl, study) {
+  s <- tryCatch(sample_size(study), error = function(e) list())
+  p <- as.numeric(c(s$p_test %||% NA, s$p_control %||% NA))
+  if (anyNA(p) || any(p <= 0 | p >= 1)) p <- c(0.65, 0.35)
+  times <- sim_relapse(adsl, study, hr = log(p[1]) / log(p[2]), share = 1 - p[2])
+  base <- round(pmin(21, pmax(7, stats::rnorm(nrow(times), 14, 3.5))), 1)
+  weeks <- c(4, 12, 24, 36)
+  out <- do.call(rbind, lapply(weeks, function(w) {
+    y <- ifelse(times$CNSR == 0 & times$AVAL <= w, 0, ifelse(times$AVAL < w, NA, 1))
+    data.frame(USUBJID = times$USUBJID, SITEID = times$SITEID, TRTP = times$TRTP, PARAMCD = "PRIM",
+               PARAM = "Maintained response", AVISITN = w, AVISIT = paste("Week", w),
+               AVAL = y, AVALC = ifelse(y == 1, "Y", "N"), BASE = base, RESCFL = "N")
+  }))
+  out$AVISIT <- factor(out$AVISIT, paste("Week", weeks))
+  out$CLUSTID <- adsl$CLUSTID[match(out$USUBJID, adsl$USUBJID)]
+  out <- out[order(out$USUBJID, out$AVISITN), ]
   rownames(out) <- NULL
   out
 }

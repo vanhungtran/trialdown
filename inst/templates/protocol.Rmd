@@ -111,6 +111,13 @@ ICH M11 2.2. A table with one row per risk, its source and the measure against i
 SPIRIT-factorial items 6a and 8 [@kahan2023spirit]: the reasons for the factorial design, whether an interaction is expected, the type of design (here a full 2 x 2 design) and the framework of each comparison.
 :::
 <!-- end -->
+<!-- if: withdrawal -->
+[Why only participants who respond to the test product in an open run-in are randomised: for example, to show that the effect is maintained while few participants take placebo, and only for a short time.] [Why stopping the test product is acceptable: the disease comes back slowly, can be treated again, and its return is not dangerous.] [Why the effects of stopping the drug can be told from a relapse: for example, the drug has no known withdrawal or rebound effects, or it is tapered.]
+
+::: guidance
+A randomised withdrawal is a form of enrichment. The FDA guidance on enrichment, section V.C.4, describes it as randomising apparent responders to continued drug or placebo [@fda2019]. ICH E10, 2.1.5.2.4, warns that withdrawal effects can look like a relapse, that tolerance can make the drug look effective, and that the effect in participants selected by their response can be larger than in an unselected population. ICH E9(R1), A.4: a run-in can select the population of the estimand, and whether it does so has to be stated.
+:::
+<!-- end -->
 <!-- if: design == "within_person" -->
 [Why each participant can receive both treatments at the same time, one on each site: the disease affects both sites alike, and the treatment of one site does not act on the other, with the evidence for it, such as how much of the substance reaches the blood.] [Which sites are treated, and how they are chosen.]
 
@@ -200,6 +207,9 @@ ICH M11 3; SPIRIT 2025 items 10 and 16.
 `r study$design_text`.
 <!-- if: factorial -->
 Each participant is randomised to `r study$factors[[1]]$label` or its control and, at the same time, to `r study$factors[[2]]$label` or its control, so that each of the four arms receives one combination of the two (Table \@ref(tab:tbl-arms)). The two main comparisons are made at the margins of the 2 x 2 table: all participants who receive `r study$factors[[1]]$label` against all who receive its control, and all who receive `r study$factors[[2]]$label` against all who receive its control.
+<!-- end -->
+<!-- if: withdrawal -->
+The trial has two periods. In the open run-in all participants take `r study$run_in$treatment` for `r study$run_in$duration`. Participants who meet the criterion for randomisation at the end of the run-in (`r study$run_in$criterion`) are randomised in the ratio 1:1 to continue the test product or to switch to placebo, double-blind. The randomised period lasts [up to ... weeks] and ends early at a relapse. Participants who do not meet the criterion end the trial after the run-in [or: other route, such as an extension].
 <!-- end -->
 <!-- if: cluster -->
 Clusters and not participants are randomised: `r study$cluster`.
@@ -351,6 +361,9 @@ The table reads `schedule.csv`, which opens in any spreadsheet program. Notes go
 ### Efficacy
 
 [Method, instrument, time and assessor of each efficacy variable. Training and calibration. For a questionnaire: version, language and scoring.]
+<!-- if: withdrawal -->
+[Definition of a relapse, the visits at which it is assessed, an unscheduled visit when a participant feels the disease return, and who confirms a relapse, such as a committee that does not know the treatment.] [Assessments at the end of the run-in that decide on randomisation.]
+<!-- end -->
 <!-- if: design == "within_person" -->
 [Each site is assessed separately, by an assessor who does not know which treatment it received.]
 <!-- end -->
@@ -426,8 +439,11 @@ The investigator keeps records of all products received, dispensed, returned and
 <!-- if: design != "single_arm" -->
 ## Randomisation {#randomisation}
 
-<!-- if: design == "parallel" && !cluster && !factorial -->
+<!-- if: design == "parallel" && !cluster && !factorial && !withdrawal -->
 Participants who meet all criteria are randomised in the ratio [1:1] [, stratified by ...].
+<!-- end -->
+<!-- if: withdrawal -->
+Only participants who meet the criterion for randomisation at the end of the run-in are randomised, at the visit that ends it, in the ratio 1:1 [, stratified by ...]. Participants who started the run-in keep their participant number.
 <!-- end -->
 <!-- if: factorial -->
 Participants who meet all criteria are randomised to the four arms in the ratio 1:1:1:1 [, stratified by ...], and so to each treatment or its control in the ratio 1:1. Both treatments are allocated at the same time.
@@ -470,6 +486,9 @@ ICH M11 6.7; SPIRIT 2025 items 21a to 23. If participants are recruited after th
 <!-- end -->
 <!-- if: design == "within_person" -->
 [The two tubes of a kit look alike and are marked only with their site, such as "left" and "right".]
+<!-- end -->
+<!-- if: withdrawal -->
+The run-in is open. From randomisation on, the placebo looks like the test product, so that neither the participant nor the investigator knows whether the drug was stopped. [Whether the dose is tapered before the switch, and how, so that effects of stopping are not taken for a relapse.]
 <!-- end -->
 <!-- if: bioequivalence -->
 The study is open-label: participants and staff of the unit know which product is given. [The bioanalytical laboratory does not know the sequences until the concentrations are final.] The trial statistician receives the randomisation list after the database lock.
@@ -548,6 +567,9 @@ All medication taken from [30 days] before screening to the end of the trial is 
 ## Rescue medication
 
 [Substance, dose, when it may be used, and whether assessments continue afterwards.]
+<!-- if: withdrawal -->
+[A relapse ends the randomised treatment of the participant, who then receives (for example) open treatment with the test product or the usual care. Rescue medication before a relapse counts as a relapse.]
+<!-- end -->
 
 ::: guidance
 ICH M11 6.9.2 and 6.10; SPIRIT 2025 item 15d. The handling of rescue medication has to agree with the estimand.
@@ -565,6 +587,9 @@ ICH M11 6.9.2 and 6.10. The start of a new anticancer therapy decides which asse
 
 # Completion, discontinuation and withdrawal {#withdrawal}
 
+<!-- if: withdrawal -->
+Participants who do not meet the criterion for randomisation at the end of the run-in, or who stop the test product during it, end the trial [with a follow-up visit after ... days]; they belong to the run-in set.
+<!-- end -->
 <!-- if: !tumour && !bioequivalence -->
 A participant completes the trial with the last planned visit. Two situations are kept apart:
 
@@ -813,10 +838,16 @@ A participant without a value at the primary time point counts as having [no res
 <!-- if: endpoint == "time_to_event" -->
 A participant without an event is censored at the last assessment. The primary analysis assumes that the risk of an event afterwards is the same as that of the participants who stay in the trial; sensitivity analyses examine other assumptions.
 <!-- end -->
+<!-- if: withdrawal -->
+The population of the estimand is the participants who respond to and tolerate the test product in the run-in, as the criterion for randomisation defines them; the result applies to them and not to all patients with the disease (ICH E9(R1), A.4).
+<!-- end -->
 
 ## Secondary analyses
 
 [Effect measure and method for each secondary endpoint, and which of the tests are confirmatory, with the procedure for multiplicity.] [Subgroups.]
+<!-- if: withdrawal -->
+The response in the run-in is described by the proportion of the participants who started it who meet the criterion for randomisation, with its 95% confidence interval, and the reasons of the others.
+<!-- end -->
 <!-- end -->
 <!-- if: goal -->
 ## Primary analysis
@@ -866,8 +897,11 @@ ICH M13A 2.2.1, 2.2.3 and 2.2.4: the model is fixed in advance, a test for carry
 <!-- if: goal -->
 Adverse events are summarised with the number and percentage of participants and the number of events. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done.
 <!-- end -->
-<!-- if: design != "single_arm" && design != "within_person" -->
+<!-- if: design != "single_arm" && design != "within_person" && !withdrawal -->
 Adverse events are summarised by treatment with the number and percentage of participants and the number of events. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done.
+<!-- end -->
+<!-- if: withdrawal -->
+Adverse events of the run-in are summarised for the run-in set, and those of the randomised period by treatment in the safety set, with the number and percentage of participants and the number of events. Events in the first [4 weeks] after randomisation are also shown by treatment, because effects of stopping the test product would appear then. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done.
 <!-- end -->
 <!-- if: design == "within_person" -->
 Adverse events at a treated site are summarised by the treatment of that site, with the number and percentage of participants and the number of events. All other adverse events, laboratory values and vital signs cannot be assigned to one treatment; they are summarised by allocation, laboratory values and vital signs by visit with the change from baseline. No tests are done.

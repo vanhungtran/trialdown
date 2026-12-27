@@ -42,12 +42,12 @@ test_that("create_trial() writes the run-in, the arms and the estimand of a rand
   expect_length(primary, 1)
   expect_match(primary[[1]]$estimand$population, "run-in")
   expect_match(paste(capture.output(print(s)), collapse = " "), "randomised withdrawal")
-  # The binary endpoint: relapse by a fixed time
+  # The binary endpoint: maintained response, no relapse up to a fixed time
   dir2 <- file.path(withr::local_tempdir(), "rw2")
   suppressMessages(create_trial(dir2, "withdrawal", endpoint = "binary", documents = "sap"))
   s2 <- read_study(file.path(dir2, "study.yml"))
   expect_identical(s2$primary_endpoint, "binary")
-  expect_match(Filter(function(o) identical(o$type, "primary"), s2$objectives)[[1]]$endpoint, "Relapse by week")
+  expect_match(Filter(function(o) identical(o$type, "primary"), s2$objectives)[[1]]$endpoint, "Maintained response: no relapse")
 })
 
 test_that("the sample size of a randomised withdrawal counts events, randomised and run-in", {
@@ -108,13 +108,24 @@ test_that("the simulated data of a randomised withdrawal have the run-in", {
   # Only those who left the run-in because of an adverse event have one that stopped the drug
   stop_run <- unique(e$USUBJID[e$APHASE == "Run-in" & e$AEACN == "DRUG WITHDRAWN"])
   expect_setequal(stop_run, a$USUBJID[a$RUNREAS %in% "Adverse event"])
-  # The binary endpoint: a relapse by a fixed time, from the proportions of sample_size:
-  b <- rw_study(primary_endpoint = "binary", sample_size = list(type = "binary", p_control = 0.6, p_test = 0.25,
+  # The binary endpoint: maintained response, from the proportions of sample_size: at week 36
+  b <- rw_study(primary_endpoint = "binary", sample_size = list(type = "binary", p_control = 0.4, p_test = 0.75,
                                                                 alpha = 0.05, power = 0.9, dropout = 0, share_randomised = 0.5))
   db <- example_trial_data(b, seed = 1)
   expect_null(db$adtte)
   expect_true(all(c("ENRLFL", "RUNREAS") %in% names(db$adsl)))
   expect_identical(sum(db$adsl$ENRLFL == "Y"), as.integer(round(sum(db$adsl$RANDFL == "Y") / 0.5)))
+  e <- db$adeff
+  expect_identical(sort(unique(e$AVISITN)), c(4, 12, 24, 36))
+  expect_true(all(e$PARAM == "Maintained response"))
+  expect_setequal(unique(e$USUBJID), db$adsl$USUBJID[db$adsl$FASFL == "Y"])
+  # A response that is lost does not come back
+  kept <- tapply(e$AVAL, e$USUBJID, function(v) { v <- v[!is.na(v)]; all(diff(v) <= 0) })
+  expect_true(all(kept))
+  # More responses kept under the test product than under placebo at week 36
+  last <- e[e$AVISITN == 36, ]
+  rate <- tapply(last$AVAL, last$TRTP == control_arm(b), mean, na.rm = TRUE)
+  expect_gt(rate[["FALSE"]], rate[["TRUE"]])
 })
 
 test_that("the disposition and the flow count the run-in", {

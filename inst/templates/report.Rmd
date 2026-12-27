@@ -44,6 +44,17 @@ safety <- subset(adsl, SAFFL == "Y")
 # if: tumour
 fas <- subset(adsl, FASFL == "Y")
 # end
+# if: withdrawal
+
+# The open run-in as one group: the participants who started it, and the share of
+# them who met the criterion for randomisation, in percent, with its exact
+# (Clopper-Pearson) 95% confidence interval
+run_in_study <- study
+run_in_study$arms <- list(list(id = "RUNIN", label = "Run-in"))
+run_in <- subset(adsl, ENRLFL == "Y")
+run_in$RUNIN <- "Run-in"
+share <- 100 * c(nrow(randomised) / nrow(run_in), binom.test(nrow(randomised), nrow(run_in))$conf.int)
+# end
 # if: design != "single_arm"
 
 # Participants per treatment received: the denominators of the safety tables
@@ -67,6 +78,12 @@ teae$AESEV[is.na(teae$AESEV)] <- "SEVERE"
 # end
 # if: tumour
 teae$AETOXGR[is.na(teae$AETOXGR)] <- "3"
+# end
+# if: withdrawal
+
+# Events by the phase in which they began: the open run-in or the randomised period
+teae_run_in <- subset(teae, APHASE == "Run-in")
+teae <- subset(teae, APHASE == "Randomised period")
 # end
 
 # Columns of adsl that flag the analysis sets
@@ -219,6 +236,9 @@ fig_schema()
 <!-- if: design != "crossover" && design != "within_person" -->
 [Reasons for the control, the design and the duration.]
 <!-- end -->
+<!-- end -->
+<!-- if: withdrawal -->
+The randomised withdrawal is a form of enrichment [@fda2019]: only participants who met the criterion for randomisation at the end of the open run-in were randomised, so the trial estimates the effect of continuing the test product in participants who responded to it (ICH E9(R1), A.4). [Why the run-in had this length and this criterion, and how effects of stopping the test product, such as a rebound, were looked for (ICH E10, 2.1.5.2.4).]
 <!-- end -->
 <!-- if: cluster -->
 [Why clusters and not participants were randomised.]
@@ -402,8 +422,11 @@ fig_schema()
 <!-- end -->
 ## Disposition
 
-<!-- if: design != "single_arm" && !cluster && design != "within_person" -->
+<!-- if: design != "single_arm" && !cluster && design != "within_person" && !withdrawal -->
 `r nrow(adsl)` participants were screened and `r nrow(randomised)` were randomised (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being randomised and for discontinuation, and any difference between the arms.]
+<!-- end -->
+<!-- if: withdrawal -->
+`r nrow(adsl)` participants were screened and `r nrow(run_in)` started the open run-in (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). `r nrow(randomised)` of them met the criterion for randomisation and were randomised: `r fmt_num(share[1], 1)`% (exact 95% confidence interval `r fmt_num(share[2], 1)`% to `r fmt_num(share[3], 1)`%). [Main reasons for leaving the run-in and for discontinuation in the randomised period, and any difference between the arms.]
 <!-- end -->
 <!-- if: design == "within_person" -->
 `r nrow(adsl)` participants were screened and `r nrow(randomised)` were randomised (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). [Main reasons for not being randomised and for discontinuation, and any difference between the two allocations.]
@@ -497,6 +520,14 @@ tlf_baseline(sizes, vars = c("Participants per cluster" = "USUBJID"), arm = "TRT
 
 ## Demographic and baseline characteristics
 
+<!-- if: withdrawal -->
+The participants who started the open run-in are described at its start (Table \@ref(tab:tbl-baseline-run-in)), the randomised participants by arm (Table \@ref(tab:tbl-baseline)). [Differences between the participants who were randomised and those who were not: they show to whom the result applies.]
+
+```{r baseline-run-in, tab.id="tbl-baseline-run-in", tab.cap="Demographic and baseline characteristics at the start of the run-in"}
+tlf_baseline(run_in, arm = "RUNIN", study = run_in_study)
+```
+
+<!-- end -->
 ```{r baseline, tab.id="tbl-baseline", tab.cap="Demographic and baseline characteristics"}
 # if: design == "crossover" || design == "within_person"
 tlf_baseline(randomised, arm = "TRTSEQP")
@@ -754,7 +785,12 @@ The primary analysis compares the change from the baseline of the site at `r tol
 # if: cluster
 library(nlme)
 # end
+# if: !withdrawal
 visit <- "Week 12"                                   # primary time point
+# end
+# if: withdrawal
+visit <- "Week 36"                                   # primary time point: end of the randomised period
+# end
 eff <- subset(d$adeff, AVISIT == visit)
 eff$TRTP <- factor(eff$TRTP, arm_labels(study))
 value_status <- c("Value recorded", "No response because of an intercurrent event", "No value, counted as no response")
@@ -785,6 +821,9 @@ icc <- variances[1] / sum(variances)
 # end
 ```
 
+<!-- if: withdrawal -->
+A participant has a response at a visit if there was no relapse from randomisation up to that visit.
+<!-- end -->
 <!-- if: !cluster -->
 The primary analysis compares the proportions of participants with a response at `r tolower(visit)` by logistic regression with standardisation. It includes `r nobs(fit)` of `r nrow(eff)` participants of the full analysis set. Participants without a value and those with an intercurrent event with the composite variable strategy count as having no response.
 <!-- end -->
@@ -1122,20 +1161,39 @@ fig_profile(transform(course, RESPONSE = as.numeric(RESPONSE == "Y")), value = "
 <!-- if: endpoint == "time_to_event" -->
 
 ```{r times, tab.id="tbl-times", tab.cap="Primary endpoint: events, reasons for censoring and Kaplan-Meier estimates"}
+# if: !withdrawal
 tlf_survival(eff, arm = "TRTP", times = c(6, 12))
+# end
+# if: withdrawal
+tlf_survival(eff, arm = "TRTP", times = c(12, 24, 36), unit = "weeks")
+# end
 ```
 
 ```{r fig-survival, fig.cap="Primary endpoint: Kaplan-Meier curves"}
+# if: !withdrawal
 fig_survival(eff, arm = "TRTP", xlab = "Months after randomisation")
+# end
+# if: withdrawal
+fig_survival(eff, arm = "TRTP", xlab = "Weeks after randomisation")
+# end
 ```
 
 [What the curves and the scaled Schoenfeld residuals say about proportional hazards.] The test of the residuals has a p-value of `r fmt_p(cox.zph(fit)$table["TRTP", "p"])`. The mean time without an event needs no assumption on the hazards.
 
+<!-- if: !withdrawal -->
 ```{r mean-time, tab.id="tbl-mean-time", tab.cap="Primary endpoint: mean time without an event within the first 12 months"}
 area <- arm_means(survfit(Surv(AVAL, CNSR == 0) ~ TRTP, data = eff), "TRTP", tau = 12)
 tlf_effect(area$means, area$contrasts, digits = 1, label = "Mean time without an event (months)", test = FALSE,
            notes = "Area under the Kaplan-Meier curve up to 12 months, without strata.")
 ```
+<!-- end -->
+<!-- if: withdrawal -->
+```{r mean-time, tab.id="tbl-mean-time", tab.cap="Primary endpoint: mean time without a relapse within the first 36 weeks"}
+area <- arm_means(survfit(Surv(AVAL, CNSR == 0) ~ TRTP, data = eff), "TRTP", tau = 36)
+tlf_effect(area$means, area$contrasts, digits = 1, label = "Mean time without a relapse (weeks)", test = FALSE,
+           notes = "Area under the Kaplan-Meier curve up to 36 weeks, without strata.")
+```
+<!-- end -->
 <!-- end -->
 
 <!-- if: design != "dose_escalation" && report == "csr" -->
@@ -1868,8 +1926,15 @@ tlf_baseline(exposure, arm = "TRTA", vars = c(
 
 ## Adverse events
 
-<!-- if: design != "single_arm" && design != "within_person" -->
+<!-- if: design != "single_arm" && design != "within_person" && !withdrawal -->
 The tables count events that began after the first dose. [Summary in a few sentences: how many participants had an event, the most frequent events, and differences between the arms.]
+<!-- end -->
+<!-- if: withdrawal -->
+Each event counts in the phase in which it began: the open run-in (Table \@ref(tab:tbl-ae-run-in)) or the randomised period, by arm. Events that began in the first 4 weeks after randomisation are also shown apart (Table \@ref(tab:tbl-ae-early)): in the placebo arm they may follow the stop of the test product. In the listings, the days of the run-in count from its first day and those of the randomised period from randomisation. [Summary in a few sentences: how many participants had an event in each phase, the most frequent events, and differences between the arms.]
+
+```{r ae-run-in, tab.id="tbl-ae-run-in", tab.cap="Overview of adverse events of the run-in"}
+tlf_ae_overview(teae_run_in, arm_n(run_in, "RUNIN", study = run_in_study), study = run_in_study)
+```
 <!-- end -->
 <!-- if: design == "within_person" -->
 The tables count events that began after the first dose. [Summary in a few sentences: how many participants had an event, the most frequent events, and differences between the treatments in the events at the treated sites.]
@@ -1919,6 +1984,12 @@ tlf_ae_terms(teae, N, severity = "AESEV", events = FALSE)
 
 ```{r ae-related, tab.id="tbl-ae-related", tab.cap="Adverse events related to treatment"}
 tlf_ae_terms(subset(teae, AEREL == "RELATED"), N, any = "Any related adverse event")
+```
+<!-- end -->
+<!-- if: withdrawal -->
+
+```{r ae-early, tab.id="tbl-ae-early", tab.cap="Overview of adverse events that began in the first 4 weeks after randomisation"}
+tlf_ae_overview(subset(teae, ASTDY <= 28), N)
 ```
 <!-- end -->
 <!-- if: tumour -->
