@@ -75,9 +75,11 @@ test_that("adtrt is made from adsl, but not in a cross-over trial", {
   expect_null(read_trial_data(list(adsl = adsl))$adtrt)
 })
 
+# The finished examples, from the list of example_study(), so that a new one is tested too
+examples <- eval(formals(example_study)$design)
+
 test_that("the check says nothing on the simulated data", {
-  for (design in c("parallel", "crossover", "within_person", "dose_escalation", "single_arm", "adaptive", "dose_selection",
-                   "factorial", "bioequivalence", "equivalence")) {
+  for (design in examples) {
     study <- read_study(example_study(design))
     d <- example_trial_data(study)
     expect_no_warning(said <- check_trial_data(d))
@@ -137,15 +139,12 @@ test_that("the check names codes that are not counted, and recode answers it", {
 
 test_that("the report runs with the listed columns only", {
   skip_if_not_installed("nlme")
-  # The example of each design, and the arguments of create_trial() that give its template
-  cases <- list(parallel = list(design = "parallel"), crossover = list(design = "crossover"),
-                within_person = list(design = "within_person"), dose_escalation = list(design = "dose_escalation"),
-                single_arm = list(design = "single_arm"), adaptive = list(design = "adaptive"),
-                dose_selection = list(design = "dose_selection"), factorial = list(design = "factorial"),
-                bioequivalence = list(design = "bioequivalence"),
-                equivalence = list(design = "parallel", comparison = "equivalence"),
-                binary = list(design = "parallel", endpoint = "binary"),
-                time_to_event = list(design = "parallel", endpoint = "time_to_event"))
+  # The arguments of create_trial() that give the template of each finished example, and
+  # the endpoints that have no finished example
+  cases <- c(lapply(setNames(examples, examples), function(x) {
+    if (x == "equivalence") list(design = "parallel", comparison = "equivalence") else list(design = x)
+  }), list(binary = list(design = "parallel", endpoint = "binary"),
+           time_to_event = list(design = "parallel", endpoint = "time_to_event")))
   # Endpoints without a finished example keep the study file of the template, with numbers for the sample size
   sizes <- list(binary = list(p_test = 0.5, p_control = 0.3, power = 0.9),
                 time_to_event = list(hazard_ratio = 0.65, event_control = 0.5, power = 0.9, dropout = 0.1))
