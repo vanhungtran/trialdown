@@ -47,3 +47,29 @@ test_that("its sample size is that of a paired t-test with the correlation betwe
   expect_match(sample_size_text(study), "standard deviation of the within-participant differences is 2.5 points", fixed = TRUE)
   expect_error(sample_size(within_study(correlation = -1)), "between -1 and 1")
 })
+
+test_that("its simulated data have both sites of each participant, correlated", {
+  study <- within_study()
+  d <- example_trial_data(study, seed = 11)
+  alloc <- within_allocations(study)
+  expect_identical(alloc$sites, c("Left", "Right"))
+  expect_setequal(unique(stats::na.omit(d$adsl$TRTSEQP)), alloc$label)
+  # One treatment record per site, both arms in every participant
+  expect_true(all(table(d$adtrt$USUBJID) == 2))
+  expect_true(all(tapply(d$adtrt$TRTP, d$adtrt$USUBJID, function(x) length(unique(x))) == 2))
+  last <- subset(d$adeff, AVISIT == "Week 4")
+  wide <- reshape(last[c("USUBJID", "TRTP", "CHG")], idvar = "USUBJID", timevar = "TRTP", direction = "wide")
+  wide <- stats::na.omit(wide)
+  expect_gt(nrow(wide), 20)
+  expect_gt(stats::cor(wide[[2]], wide[[3]]), 0.2)
+  # The adverse events: reactions at a site carry the site and its treatment
+  expect_true(all(c("TRTSEQP", "AELOC") %in% names(d$adae)))
+  at <- startsWith(d$adae$AEDECOD, "Application site")
+  expect_true(all(d$adae$AELOC[at] %in% alloc$sites))
+  expect_true(all(is.na(d$adae$TRTA[!at])))
+  expect_true(all(d$adae$TRTA[at] %in% arm_labels(study)))
+  # Both sites are treated on the same days
+  expect_true(all(tapply(d$adex$TRTDURD, d$adex$USUBJID, function(x) length(unique(x))) == 1))
+  expect_no_warning(said <- check_trial_data(d, study))
+  expect_identical(said, character())
+})

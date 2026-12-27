@@ -154,6 +154,19 @@ arm_ids <- function(study = current_study()) {
 is_single <- function(study) identical(study$design, "single_arm")
 # Two treatments at the same time on two body sites (or eyes, or lesions) of each participant
 is_within_person <- function(study) identical(study$design, "within_person")
+# Its two sites (sites: in study.yml, first and second) and the two allocations (sequences:):
+# the first allocation has the first arm on the first site, the second the second arm
+within_allocations <- function(study) {
+  arms <- arm_labels(study)[1:2]
+  sites <- as.character(unlist(study$sites))
+  if (length(sites) != 2 || any(is_placeholder(sites))) sites <- c("Left", "Right")
+  labels <- as.character(unlist(study$sequences))
+  if (length(labels) != 2 || any(is_placeholder(labels))) {
+    labels <- c(paste0(arms[1], " ", tolower(sites[1]), ", ", arms[2], " ", tolower(sites[2])),
+                paste0(arms[2], " ", tolower(sites[1]), ", ", arms[1], " ", tolower(sites[2])))
+  }
+  list(sites = sites, label = labels, first = arms, second = rev(arms))
+}
 
 # Kind of the primary endpoint. Files from before version 0.2 have no entry for it.
 endpoint_types <- list(parallel = c("continuous", "binary", "time_to_event"), crossover = "continuous", within_person = "continuous",

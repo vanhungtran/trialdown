@@ -46,7 +46,7 @@ read_trial_data <- function(path = "data", recode = NULL, study = current_study(
   d <- if (is.list(path) && !is.data.frame(path)) path else read_folder(path)
   names(d) <- tolower(names(d))
   d <- Map(tidy_data, d, names(d), MoreArgs = list(recode = recode))
-  if (is.null(d$adtrt) && !identical(study$design, "crossover") && !is.null(d$adsl$TRT01A)) {
+  if (is.null(d$adtrt) && !identical(study$design, "crossover") && !is_within_person(study) && !is.null(d$adsl$TRT01A)) {
     treated <- d$adsl$SAFFL %in% "Y"
     d$adtrt <- data.frame(USUBJID = d$adsl$USUBJID[treated], TRTA = d$adsl$TRT01A[treated])
   }
@@ -136,7 +136,9 @@ needed_columns <- function(study = current_study()) {
   type <- if (design == "dose_escalation" || be) "none" else primary_type(study)
   cluster <- is_cluster(study)
   tumour <- is_tumour(study)
-  cross <- design == "crossover"
+  within <- design == "within_person"
+  # Participants of a within-person trial get both treatments, like those of a cross-over
+  cross <- design == "crossover" || within
   names_of <- vapply(study$analysis_sets, function(s) as.character(s$name %||% ""), "")
   pk <- any(grepl("pharmacokinetic", names_of, ignore.case = TRUE))
   # In a cross-over trial these tables are by treatment sequence
@@ -150,14 +152,15 @@ needed_columns <- function(study = current_study()) {
              if (design != "dose_escalation" && !tumour && !be) "PPROTFL", "SAFFL", if (pk) "PKFL",
              if (tumour) "DCTREAS" else "EOSSTT", "DCSREAS", if (tumour) c("DTHFL", "DTHCAUS", "LDDTHGR1")),
     adtrt = c("USUBJID", "TRTA"),
-    adeff = if (cross && !be) c("USUBJID", "TRTSEQP", "APERIOD", "TRTP", "ATPTN", "ATPT", "BASE", "AVAL", "CHG", "RESCFL") else
+    adeff = if (within) c("USUBJID", "TRTSEQP", "LOC", "TRTP", visits, "BASE", "AVAL", "CHG", "RESCFL") else
+      if (cross && !be) c("USUBJID", "TRTSEQP", "APERIOD", "TRTP", "ATPTN", "ATPT", "BASE", "AVAL", "CHG", "RESCFL") else
       if (type %in% c("continuous", "binary")) c("USUBJID", "SITEID", if (cluster) "CLUSTID", "TRTP", visits, "BASE", "AVAL",
                                                  if (type == "binary") "AVALC" else "CHG", "RESCFL"),
     adrs = if (tumour) c("USUBJID", "TRT01A", "STAGE", "AVALC", "PCHGBEST", "DCRFL"),
     adtte = if (tumour) c("USUBJID", "TRT01A", "PARAMCD", "AVAL", "CNSR", "EVNTDESC") else
       if (type == "time_to_event") c("USUBJID", "SITEID", "STRAT1R", "TRTP", "AVAL", "CNSR", "EVNTDESC"),
     admark = if (tumour) c("USUBJID", "AVAL", "EVENT"),
-    adae = c("USUBJID", "TRTA", "AEBODSYS", "AEDECOD", "ASTDY", "AENDY", if (tumour) "AETOXGR" else "AESEV",
+    adae = c("USUBJID", "TRTA", if (within) c("TRTSEQP", "AELOC"), "AEBODSYS", "AEDECOD", "ASTDY", "AENDY", if (tumour) "AETOXGR" else "AESEV",
              "AEREL", "AESER", "AEACN", "AEOUT", "TRTEMFL"),
     adlb = c("USUBJID", group, "PARAMCD", "PARAM", visits, "AVAL", "CHG",
              if (tumour) c("BTOXGR", "ATOXGR", "WORSTFL") else c("BNRIND", "ANRIND")),

@@ -69,22 +69,30 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
   out <- list(adsl = adsl, adtrt = adtrt)
   be <- is_bioequivalence(study)
   if (design == "crossover" && !be) out$adeff <- sim_crossover(adtrt, study)
+  if (design == "within_person") out$adeff <- sim_within(adtrt, study, adsl)
   if (design == "parallel") {
     type <- primary_type(study)
     out[[if (type == "time_to_event") "adtte" else "adeff"]] <-
       switch(type, continuous = sim_parallel, binary = sim_responses, time_to_event = sim_times)(adsl, study)
   }
   treated <- adtrt[adtrt$TRTA != "", ]
+  # In a within-person trial the two treated sites of a participant are one record each; the
+  # data of the participant come once
+  people <- if (design == "within_person") treated[!duplicated(treated$USUBJID), ] else treated
   out <- c(out, list(
-    adae = sim_events(treated, adsl, design, control_arm(study),
+    adae = sim_events(people, adsl, design, control_arm(study),
                       device = identical(study$product_type, "device"), gap = if (be) washout_days(study) else 10),
-    adlb = sim_lab(treated, design),
-    advs = sim_vitals(treated),
+    adlb = sim_lab(people, design),
+    advs = sim_vitals(people),
     adcm = sim_terms(adsl[adsl$SAFFL == "Y", ], treated, "CM"),
     admh = sim_terms(adsl[adsl$SAFFL == "Y", ], treated, "MH"),
     addv = sim_deviations(adsl[adsl$RANDFL == "Y", ], treated),
     adex = sim_exposure(treated, design)
   ), if (be) sim_be(treated, study) else sim_pk(treated, study))
+  if (design == "within_person") {
+    out$adae <- within_events(out$adae, adsl, study)
+    out$advs$TRTSEQP <- adsl$TRTSEQP[match(out$advs$USUBJID, adsl$USUBJID)]
+  }
   pk_ids <- out$adpc$USUBJID
   # In a study of bioequivalence the pharmacokinetic set needs Cmax and AUC0-t of both products.
   # Its healthy volunteers have no chronic disease that the protocol excludes and take only the
@@ -158,6 +166,12 @@ sim_participants <- function(study, design) {
     adsl$TRTSEQP[rand] <- blocks(seqs, sum(rand))
     first <- vapply(strsplit(adsl$TRTSEQP, "\\s+then\\s+"), `[`, "", 1)
     adsl$TRT01P <- as.character(as_arm(first, study))
+  } else if (design == "within_person") {
+    # Each participant gets one of the two allocations of the treatments to the two sites
+    alloc <- within_allocations(study)
+    adsl$TRTSEQP <- NA_character_
+    adsl$TRTSEQP[rand] <- blocks(alloc$label, sum(rand))
+    adsl$TRT01P <- alloc$first[match(adsl$TRTSEQP, alloc$label)]
   } else if (design == "dose_escalation") {
     control <- control_arm(study)
     doses <- setdiff(arms, control)
@@ -240,6 +254,16 @@ blocks <- function(x, n) {
 
 sim_treatments <- function(adsl, study, design) {
   d <- adsl[adsl$RANDFL == "Y", ]
+  if (design == "within_person") {
+    # One record for each of the two sites, treated at the same time
+    alloc <- within_allocations(study)
+    k <- match(d$TRTSEQP, alloc$label)
+    out <- data.frame(USUBJID = rep(d$USUBJID, each = 2), SITEID = rep(d$SITEID, each = 2),
+                      TRTSEQP = rep(d$TRTSEQP, each = 2), APERIOD = 1L, LOC = rep(alloc$sites, nrow(d)),
+                      TRTP = as.vector(rbind(alloc$first[k], alloc$second[k])))
+    out$TRTA <- ifelse(rep(d$SAFFL, each = 2) == "Y", out$TRTP, "")
+    return(out)
+  }
   if (design != "crossover") {
     return(data.frame(d[c("USUBJID", "SITEID")], APERIOD = 1L, TRTP = d$TRT01P,
                       TRTA = ifelse(d$SAFFL == "Y", d$TRT01P, ""), row.names = NULL))
@@ -366,6 +390,62 @@ sim_times <- function(adsl, study) {
 }
 
 runif_flag <- function(n, p) stats::runif(n) < p
+
+# Two sites of each participant: the correlation between them comes from an effect of the
+# participant, and the treatment acts on its own site only
+sim_within <- function(adtrt, study, adsl) {
+  s <- tryCatch(sample_size(study), error = function(e) list())
+  r <- s$correlation %||% NA
+  if (is.na(r)) r <- 0.6
+  delta <- s$delta %||% NA
+  sdev <- s$sd_site %||% if (is.na(s$sd %||% NA)) NA else s$sd / sqrt(2 * (1 - r))
+  if (is.na(delta) || is.na(sdev)) {
+    delta <- 1.5
+    sdev <- 2.5
+  }
+  control <- control_arm(study)
+  weeks <- c(0, 1, 2, 4)
+  ids <- unique(adtrt$USUBJID)
+  m <- nrow(adtrt)
+  at <- match(adtrt$USUBJID, ids)
+  base <- round(pmax(1, rnorm(length(ids), 4 * sdev, 0.6 * sdev)[at] + rnorm(m, 0, 0.3 * sdev)), 1)
+  person <- rnorm(length(ids), 0, sqrt(r) * sdev)[at]
+  site <- rnorm(m, 0, sqrt(1 - r) * sdev)
+  active <- adtrt$TRTP != control
+  # Those who leave the trial miss the visits after their last one, at both sites
+  gone <- adsl$USUBJID[!is.na(adsl$DCSREAS) & adsl$RANDFL == "Y"]
+  last <- setNames(sample(1:3, length(gone), TRUE), gone)
+  out <- do.call(rbind, lapply(seq_along(weeks), function(v) {
+    share <- c(0, 0.45, 0.75, 1)[v]
+    chg <- share * (-1.2 * sdev - delta * active + person + site) + (v %in% 2:3) * rnorm(m, 0, 0.25 * sdev)
+    y <- round(pmax(0, base + chg), 1)
+    y[adtrt$USUBJID %in% gone & v > 1 & v > last[adtrt$USUBJID] + 1] <- NA
+    data.frame(adtrt[c("USUBJID", "TRTSEQP", "LOC", "TRTP")], PARAMCD = "PRIM", PARAM = "Primary endpoint",
+               AVISITN = weeks[v], AVISIT = if (v == 1) "Baseline" else paste("Week", weeks[v]),
+               AVAL = y, BASE = base, RESCFL = "N")
+  }))
+  out <- out[!is.na(out$AVAL), ]
+  out$AVISIT <- factor(out$AVISIT, c("Baseline", paste("Week", weeks[-1])))
+  out$CHG <- ifelse(out$AVISITN == 0, NA, round(out$AVAL - out$BASE, 2))
+  out <- out[order(out$USUBJID, out$LOC, out$AVISITN), ]
+  rownames(out) <- NULL
+  out
+}
+
+# Adverse events of a within-person trial: a reaction at a treated site belongs to that site
+# and its treatment, more often the active one; other events belong to the participant only
+within_events <- function(ae, adsl, study) {
+  alloc <- within_allocations(study)
+  ae$TRTSEQP <- adsl$TRTSEQP[match(ae$USUBJID, adsl$USUBJID)]
+  ae$TRTA <- NA_character_
+  ae$AELOC <- NA_character_
+  at <- startsWith(ae$AEDECOD, "Application site")
+  k <- match(ae$TRTSEQP[at], alloc$label)
+  first <- stats::runif(sum(at)) < ifelse(alloc$first[k] == control_arm(study), 0.35, 0.65)
+  ae$AELOC[at] <- ifelse(first, alloc$sites[1], alloc$sites[2])
+  ae$TRTA[at] <- ifelse(first, alloc$first[k], alloc$second[k])
+  ae
+}
 
 sim_crossover <- function(adtrt, study) {
   s <- tryCatch(sample_size(study), error = function(e) list())
@@ -506,7 +586,10 @@ sim_events <- function(treated, adsl, design, control, device, gap = 10) {
                 "Fatigue", "Application site pain", "Back pain", "Pruritus"),
     weight = c(16, 4, 14, 5, 7, 5, 6, 5, 5, 4)
   )
-  if (design != "parallel") {
+  # Short periods of a cross-over or of single doses; a within-person trial has the weeks of a
+  # parallel one
+  short <- !design %in% c("parallel", "within_person")
+  if (short) {
     terms$AEDECOD[terms$AEDECOD == "Application site pain"] <- "Asthenia"
   }
   # A participant who stopped because of an adverse event has one that says so
@@ -522,9 +605,9 @@ sim_events <- function(treated, adsl, design, control, device, gap = 10) {
                     AESER = ifelse(sev == "SEVERE" & runif_flag(m, 0.5), "Y", "N"), row.names = NULL)
   # Study day of the first dose of the period, and a few events before it. With a washout
   # shorter than 10 days the events of a period begin before the next dose.
-  start <- if (design == "parallel") 0 else gap * (treated$APERIOD[i] - 1)
-  day <- pick(if (design == "parallel") 1:70 else 1:8, m)
-  if (design != "parallel" && gap < 10) day <- ceiling(day * (gap - 2) / 8)
+  start <- if (!short) 0 else gap * (treated$APERIOD[i] - 1)
+  day <- pick(if (!short) 1:(if (design == "within_person") 28 else 70) else 1:8, m)
+  if (short && gap < 10) day <- ceiling(day * (gap - 2) / 8)
   out$ASTDY <- start + day
   early <- treated$APERIOD[i] == 1 & runif_flag(m, 0.05)
   out$ASTDY[early] <- -pick(1:7, sum(early))
@@ -546,7 +629,7 @@ sim_events <- function(treated, adsl, design, control, device, gap = 10) {
 }
 
 sim_lab <- function(treated, design) {
-  visits <- c("Baseline", switch(design, parallel = c("Week 4", "Week 12"),
+  visits <- c("Baseline", switch(design, parallel = c("Week 4", "Week 12"), within_person = c("Week 2", "Week 4"),
                                  single_arm = c("Cycle 2", "End of treatment"), c("Day 3", "Follow-up")))
   par <- data.frame(PARAMCD = c("ALT", "AST", "CREAT", "HGB"),
                     PARAM = c("Alanine aminotransferase (U/L)", "Aspartate aminotransferase (U/L)",
@@ -634,7 +717,16 @@ sim_deviations <- function(people, treated) {
 
 sim_exposure <- function(treated, design) {
   n <- nrow(treated)
-  days <- if (design == "parallel") pmin(84, round(ifelse(runif_flag(n, 0.9), rnorm(n, 83, 2), stats::runif(n, 10, 70)))) else rep(1, n)
-  data.frame(treated[c("USUBJID", "APERIOD", "TRTA")], TRTDURD = days,
-             COMPL = if (design == "parallel") round(pmin(105, rnorm(n, 94, 7)), 1) else 100, row.names = NULL)
+  long <- design %in% c("parallel", "within_person")
+  most <- if (design == "within_person") 28 else 84
+  days <- if (long) pmin(most, round(ifelse(runif_flag(n, 0.9), rnorm(n, most - 1, 2), stats::runif(n, if (design == "within_person") 5 else 10, most - 14)))) else rep(1, n)
+  compl <- if (long) round(pmin(105, rnorm(n, 94, 7)), 1) else rep(100, n)
+  # In a within-person trial both sites of a participant are treated on the same days
+  if (design == "within_person") {
+    first <- match(treated$USUBJID, treated$USUBJID)
+    days <- days[first]
+    compl <- compl[first]
+  }
+  data.frame(treated[intersect(c("USUBJID", "APERIOD", "LOC", "TRTA"), names(treated))], TRTDURD = days,
+             COMPL = compl, row.names = NULL)
 }
