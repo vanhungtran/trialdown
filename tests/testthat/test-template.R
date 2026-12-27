@@ -428,3 +428,16 @@ test_that("every reference that a template cites is in its references.bib", {
     expect_identical(setdiff(cited, keys), character(), info = label_of(i))
   }
 })
+
+test_that("the schedule of every combination is one table with the same number of columns in each row", {
+  master <- read_lines(pkg_file("templates", "schedule.csv"))
+  for (i in seq_len(nrow(combinations))) {
+    options <- do.call(template_options, combinations[i, ])
+    lines <- resolve_template(master, options)
+    lines <- lines[nzchar(trimws(lines))]
+    expect_gt(length(lines), 5)
+    expect_match(lines[1], "^Activity,", info = label_of(i))
+    fields <- utils::count.fields(textConnection(lines), sep = ",", quote = "\"", comment.char = "")
+    expect_equal(length(unique(fields)), 1, info = label_of(i))
+  }
+})
