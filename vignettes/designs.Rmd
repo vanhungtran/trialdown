@@ -126,6 +126,24 @@ writeLines(strwrap(sample_size_text(study)))
 
 The report prints the margin below the confidence interval and draws it in the forest plot. The guidance of the protocol asks for the reasons of the margin, and that of the plan for both analysis sets.
 
+## Equivalence
+
+```{r, eval = FALSE}
+create_trial("ABC-150", comparison = "equivalence")
+```
+
+An equivalence trial compares two arms in parallel groups with a continuous endpoint. Under `sample_size:` in `study.yml`, `margin: 2.5` stands for the equivalence range from -2.5 to 2.5, test product minus control; two numbers `[lower, upper]` give a range that is not symmetric. Each of the two one-sided tests has the level `alpha`, so `alpha: 0.025` asks for a 95% confidence interval inside the range:
+
+```{r}
+study <- read_study(example_study("parallel"))
+study$comparison <- "equivalence"
+study$sample_size <- list(type = "continuous", margin = 2.5, delta = 0, sd = 7.5, unit = "points",
+                          alpha = 0.025, power = 0.90, dropout = 0.10)
+writeLines(strwrap(sample_size_text(study)))
+```
+
+The guidance of the protocol asks for the reasons of the range and for the comparison of the control with earlier trials against placebo, on which the sensitivity of the trial rests. The primary analysis includes all randomised participants, the per-protocol set supports it, and missing values are imputed with means that depend on the arm. The tipping point analysis shifts the imputed values of the test product upwards and downwards; `tlf_tipping()` and `fig_forest()` take both limits of the range. The finished example (DEMO-10) compares a new with the current formulation of a cream.
+
 ## Clusters
 
 ```{r, eval = FALSE}
@@ -306,7 +324,7 @@ The protocol, the plan and the report follow the ICH guideline M13A (ICH 2024): 
 
 There is no template text for
 
-* equivalence trials with a clinical endpoint, and bioequivalence studies other than single doses of two products in a two-period cross-over: replicate designs, limits widened for highly variable drugs, studies at steady state;
+* equivalence trials with a binary endpoint, more than two arms, clusters or an interim analysis, and bioequivalence studies other than single doses of two products in a two-period cross-over: replicate designs, limits widened for highly variable drugs, studies at steady state;
 * counts and recurrent events as primary endpoint;
 * a binary endpoint or the time to an event in a cross-over trial, and the time to an event in a trial with clusters;
 * an interim analysis with the time to an event or non-inferiority, and one with more than two arms that does not select a single dose;
