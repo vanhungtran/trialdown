@@ -34,7 +34,7 @@ create_trial("my_trial", design = "parallel")
 render_trial("my_trial")
 ```
 
-There is a finished example for each `design`: `"parallel"`, `"crossover"`, `"dose_escalation"`, `"single_arm"`, `"adaptive"`, `"dose_selection"`, `"factorial"` and `"bioequivalence"`, and one for `comparison = "equivalence"`. Each one has a protocol, an analysis plan and a clinical study report with simulated data, and the code that makes every number.
+There is a finished example for each `design`: `"parallel"`, `"crossover"`, `"within_person"`, `"dose_escalation"`, `"single_arm"`, `"adaptive"`, `"dose_selection"`, `"factorial"` and `"bioequivalence"`, and one for `comparison = "equivalence"`. Each one has a protocol, an analysis plan and a clinical study report with simulated data, and the code that makes every number.
 
 ## Install
 
@@ -87,6 +87,7 @@ The files are ordinary R Markdown. Sections can be added, removed and put in ano
 | with the time to an event | `endpoint = "time_to_event"` | log-rank test, hazard ratio |
 | with randomised clusters | `cluster = TRUE` | mixed model, or comparison of the clusters |
 | Cross-over, two or more periods | `design = "crossover"` | mixed model with the baselines of the periods |
+| Two treatments at the same time on two body sites of each participant (split-body, split-face, split-mouth) | `design = "within_person"` | mixed model of the change at each site, with participant as random effect |
 | Parallel or cross-over, non-inferiority | `comparison = "noninferiority"` | confidence interval against a margin |
 | Two arms in parallel groups, equivalence with a continuous endpoint | `comparison = "equivalence"` | two one-sided tests: the 95% confidence interval of the difference lies inside the equivalence range |
 | Bioequivalence of a test and a reference product, single doses in a cross-over | `design = "bioequivalence"` | analysis of variance of the log Cmax and AUC0-t; 90% confidence interval of the ratio of the geometric means within 80.00% to 125.00% |
@@ -173,7 +174,7 @@ Existing analysis code, table styles and plot themes remain under your control.
 ## Limits
 
 * No authority has reviewed the templates. A statistician and a physician have to read each document before it is used.
-* Equivalence of a clinical endpoint is covered for two arms in parallel groups with a continuous endpoint, without clusters or an interim analysis. There is no template text for counts as primary endpoint and for stepped-wedge designs. A bioequivalence study is covered for single doses of a test and a reference product in a two-period cross-over; replicate designs, limits widened for highly variable drugs and studies at steady state are not. An interim analysis is covered for two arms in parallel groups, a test of superiority and a continuous or binary endpoint, and the selection of one of several doses of a drug for a test of superiority with a continuous endpoint. A factorial trial is covered with two treatments in a 2 x 2 design, for a drug in parallel groups, a test of superiority and a continuous endpoint, without an interim analysis. In a cross-over trial the primary endpoint is continuous.
+* Equivalence of a clinical endpoint is covered for two arms in parallel groups with a continuous endpoint, without clusters or an interim analysis. There is no template text for counts as primary endpoint and for stepped-wedge designs. A bioequivalence study is covered for single doses of a test and a reference product in a two-period cross-over; replicate designs, limits widened for highly variable drugs and studies at steady state are not. An interim analysis is covered for two arms in parallel groups, a test of superiority and a continuous or binary endpoint, and the selection of one of several doses of a drug for a test of superiority with a continuous endpoint. A factorial trial is covered with two treatments in a 2 x 2 design, for a drug in parallel groups, a test of superiority and a continuous endpoint, without an interim analysis. In a cross-over trial the primary endpoint is continuous. A within-person trial is covered for two treatments given at the same time to two sites of each participant, with a continuous endpoint and a test of superiority or non-inferiority, without clusters or an interim analysis; sites treated one after the other and more than two sites are not.
 * The finished examples show one trial for each design. A binary endpoint, the time to an event, non-inferiority, clusters, a performance goal and a group sequential design have templates, but no finished example.
 * With several arms in parallel groups each one is compared with the control, without an adjustment for the number of comparisons. Only `design = "dose_selection"` adjusts for them, by its closed test.
 

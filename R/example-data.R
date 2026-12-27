@@ -13,7 +13,10 @@
 #' `adex` (exposure). `adpc` (concentrations) and `adpp` (pharmacokinetic
 #' parameters) cover all arms except the control. A dose escalation has no
 #' `adeff`. In a cross-over trial `adsl`, `adcm`, `admh`, `addv` and `adlb` hold
-#' the treatment sequence in `TRTSEQP`.
+#' the treatment sequence in `TRTSEQP`. In a within-person trial they and `advs` hold
+#' the allocation of the treatments to the sites in `TRTSEQP`; `adtrt` and `adeff` have one
+#' row for each site, with the site in `LOC` and its treatment in `TRTP`, and an adverse event
+#' at a treated site has the site in `AELOC` and its treatment in `TRTA`.
 #'
 #' The data follow `primary_endpoint:` in the study file. If it is `binary`, `adeff` has
 #' the response as `"Y"` or `"N"` in `AVALC` and as 1 or 0 in `AVAL`. If it is

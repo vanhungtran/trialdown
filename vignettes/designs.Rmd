@@ -20,6 +20,7 @@ The argument `design` of `create_trial()` selects the text, the tables and the f
 | | | `"binary"` | logistic regression; difference and ratio of the proportions |
 | | | `"time_to_event"` | stratified log-rank test, hazard ratio and Kaplan-Meier curves |
 | each participant has several treatments, one after the other | `"crossover"` | `"continuous"` | linear mixed model of the change from the baseline of each period |
+| each participant has two treatments at the same time, one on each of two body sites | `"within_person"` | `"continuous"` | linear mixed model of the change at each site, with participant as random effect |
 | cohorts receive rising doses | `"dose_escalation"` | none | no test; safety and pharmacokinetics are described |
 | all receive the same treatment | `"single_arm"` | `"tumour_response"` | response rate of each cohort, tested in two stages |
 | | | `"binary"` | success rate, tested against a performance goal |
@@ -31,7 +32,7 @@ The argument `design` of `create_trial()` selects the text, the tables and the f
 
 The first endpoint of a design is the default, except for a device in a single arm, where it is `"binary"`. Two arguments change the question of a trial with a control:
 
-* `comparison = "noninferiority"` for a parallel or a cross-over trial. The confidence interval is compared with a margin.
+* `comparison = "noninferiority"` for a parallel, a cross-over or a within-person trial. The confidence interval is compared with a margin.
 * `cluster = TRUE` for a parallel trial with a continuous or a binary endpoint. Practices, schools or other groups are randomised, and the analysis takes into account that their members are alike.
 
 ```{r}
@@ -208,6 +209,29 @@ With the same assumptions twice as many participants are needed, because each co
 writeLines(strwrap(sample_size_text(study)))
 ```
 
+## Within-person
+
+```{r, fig.height = fig_height(fig_schema(read_study(example_study("within_person")))), fig.alt = "Drawing of a within-person design: in each of the two allocations one site has the cream and the other the vehicle"}
+study <- read_study(example_study("within_person"))
+fig_schema()
+```
+
+Each participant has both treatments at the same time, one on each of two body sites, such as the left and the right side. After the sites such trials are called split-body, split-face, split-mouth or contralateral (Pandis and others 2017). The sites and the two allocations of the treatments to them stand in `study.yml`, and `site_text` describes the sites in a sentence:
+
+```yaml
+sites: ["Left", "Right"]
+site_text: "two target lesions of similar severity in the same body region, one on the left and one on the right side of the body"
+sequences: ["Product Z left, vehicle right", "Vehicle left, Product Z right"]
+```
+
+`sd` under `sample_size:` is the standard deviation at one site, and `correlation` the correlation between the two sites of a participant. The standard deviation of the within-participant differences is then sd x sqrt(2 x (1 - correlation)), and the number of participants is that of a paired t-test:
+
+```{r}
+writeLines(strwrap(sample_size_text()))
+```
+
+The primary model has treatment, site and the baseline of the site as fixed effects and participant as random effect. The texts describe two sites treated at the same time. The design does not suit a treatment that can act on the other site as well (Pandis and others 2017). An adverse event at a treated site is summarised by the treatment of that site. Other adverse events, laboratory values and vital signs belong to the participant and are summarised by allocation. `create_trial("demo", design = "within_person", example = TRUE)` creates the finished example.
+
 ## Dose escalation
 
 ```{r, fig.height = fig_height(fig_schema(read_study(example_study("dose_escalation")))), fig.alt = "Drawing of a dose escalation: cohorts with ascending doses, one after the other"}
@@ -327,6 +351,7 @@ There is no template text for
 * equivalence trials with a binary endpoint, more than two arms, clusters or an interim analysis, and bioequivalence studies other than single doses of two products in a two-period cross-over: replicate designs, limits widened for highly variable drugs, studies at steady state;
 * counts and recurrent events as primary endpoint;
 * a binary endpoint or the time to an event in a cross-over trial, and the time to an event in a trial with clusters;
+* within-person trials with a binary endpoint, with sites treated one after the other, or with more than two sites;
 * an interim analysis with the time to an event or non-inferiority, and one with more than two arms that does not select a single dose;
 * stepped-wedge designs, and factorial designs other than a 2 x 2 design of a drug with a continuous endpoint.
 
@@ -339,5 +364,7 @@ ICH (2024). M13A: Bioequivalence for immediate-release solid oral dosage forms. 
 Kahan BC, Hall SS, Beller EM, and others (2023). Reporting of factorial randomized trials: extension of the CONSORT 2010 statement. *JAMA* 330(21), 2106-2114. <https://doi.org/10.1001/jama.2023.19793>
 
 Kahan BC, Hall SS, Beller EM, and others (2023). Consensus statement for protocols of factorial randomized trials: extension of the SPIRIT 2013 statement. *JAMA Network Open* 6(12), e2346121. <https://doi.org/10.1001/jamanetworkopen.2023.46121>
+
+Pandis N, Chung B, Scherer RW, Elbourne D, Altman DG (2017). CONSORT 2010 statement: extension checklist for reporting within person randomised trials. *BMJ* 357, j2835.
 
 Simon R (1989). Optimal two-stage designs for phase II clinical trials. *Controlled Clinical Trials* 10(1), 1-10. <https://doi.org/10.1016/0197-2456(89)90015-9>

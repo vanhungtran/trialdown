@@ -30,7 +30,10 @@ began after the first dose), \code{adlb} (laboratory), \code{advs} (vital signs)
 \code{adex} (exposure). \code{adpc} (concentrations) and \code{adpp} (pharmacokinetic
 parameters) cover all arms except the control. A dose escalation has no
 \code{adeff}. In a cross-over trial \code{adsl}, \code{adcm}, \code{admh}, \code{addv} and \code{adlb} hold
-the treatment sequence in \code{TRTSEQP}.
+the treatment sequence in \code{TRTSEQP}. In a within-person trial they and \code{advs} hold
+the allocation of the treatments to the sites in \code{TRTSEQP}; \code{adtrt} and \code{adeff} have one
+row for each site, with the site in \code{LOC} and its treatment in \code{TRTP}, and an adverse event
+at a treated site has the site in \code{AELOC} and its treatment in \code{TRTA}.
 
 The data follow \verb{primary_endpoint:} in the study file. If it is \code{binary}, \code{adeff} has
 the response as \code{"Y"} or \code{"N"} in \code{AVALC} and as 1 or 0 in \code{AVAL}. If it is
