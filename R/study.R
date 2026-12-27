@@ -86,14 +86,15 @@ current_study <- function() {
 #' = TRUE)` you get a copy of it together with the finished documents of that trial.
 #'
 #' @param design `"parallel"`, `"crossover"`, `"dose_escalation"`, `"single_arm"`,
-#'   `"adaptive"` or `"dose_selection"`.
+#'   `"adaptive"`, `"dose_selection"`, `"factorial"`, `"bioequivalence"`, or
+#'   `"equivalence"` for the parallel trial with `comparison = "equivalence"`.
 #' @return A file path.
 #' @export
 #' @examples
 #' study <- read_study(example_study("crossover"))
 #' study$title
 example_study <- function(design = c("parallel", "crossover", "dose_escalation", "single_arm", "adaptive",
-                                     "dose_selection", "factorial", "bioequivalence")) {
+                                     "dose_selection", "factorial", "bioequivalence", "equivalence")) {
   design <- match.arg(design)
   pkg_file("examples", design, "study.yml")
 }

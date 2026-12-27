@@ -254,10 +254,14 @@ test_that("one call gives a folder with everything that the document needs", {
 })
 
 test_that("the finished example is a trial of its own", {
-  for (design in c(designs, "single_arm", "adaptive", "dose_selection", "factorial", "bioequivalence")) {
+  # The equivalence example is a parallel trial with comparison = "equivalence"
+  for (name in c(designs, "single_arm", "adaptive", "dose_selection", "factorial", "bioequivalence", "equivalence")) {
+    design <- if (name == "equivalence") "parallel" else name
+    more <- if (name == "equivalence") list(comparison = "equivalence") else list()
     dir <- file.path(withr::local_tempdir(), "example")
-    expect_message(create_trial(dir, design, style = "teal", example = TRUE), "finished example of an invented trial")
-    code <- example_code(design)
+    expect_message(do.call(create_trial, c(list(dir, design, style = "teal", example = TRUE), more)),
+                   "finished example of an invented trial")
+    code <- example_code(name)
     expect_true("simulate-data.R" %in% code)
     expect_false(anyNA(purpose_of(code)))
     expect_setequal(list.files(dir), c("study.yml", "schedule.csv", "references.bib", "protocol.Rmd", "sap.Rmd", "report.Rmd",
@@ -268,17 +272,18 @@ test_that("the finished example is a trial of its own", {
     expect_identical(design_name(study), design)
     expect_identical(study$design, switch(design, adaptive = , dose_selection = , factorial = "parallel",
                                           bioequivalence = "crossover", design))
+    expect_identical(is_equivalence(study), name == "equivalence")
     expect_identical(study$style, "teal")
     # The full report, unless the tables are asked for
     expect_identical(study$documents$report$title, "Clinical Study Report")
     expect_error(create_trial(dir, design, example = TRUE), "Not overwriting")
     dir <- file.path(withr::local_tempdir(), "tables")
-    suppressMessages(use_report(dir, "tables", design = design, example = TRUE))
+    suppressMessages(do.call(use_report, c(list(dir, "tables", design = design, example = TRUE), more)))
     expect_setequal(list.files(dir), c("study.yml", "schedule.csv", "references.bib", "report.Rmd", code, "tables.Rproj"))
     expect_identical(read_study(file.path(dir, "study.yml"))$documents$report$title, "Statistical Report")
     # Another document of the same example
     suppressMessages(use_sap(dir, example = TRUE))
-    expect_identical(read_lines(file.path(dir, "sap.Rmd")), read_lines(pkg_file("examples", design, "sap.Rmd")))
+    expect_identical(read_lines(file.path(dir, "sap.Rmd")), read_lines(pkg_file("examples", name, "sap.Rmd")))
   }
   dir <- file.path(withr::local_tempdir(), "none")
   expect_error(create_trial(dir, product = "device", example = TRUE), "no device example")

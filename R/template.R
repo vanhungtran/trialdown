@@ -455,7 +455,7 @@ use_document <- function(document, path, design = NULL, example = FALSE, report 
   )
   if (example) {
     check_example(options)
-    if (!identical(study$id, yaml::read_yaml(example_study(has$design))$id)) {
+    if (!identical(study$id, yaml::read_yaml(example_study(example_name(options)))$id)) {
       stop2("'", path, "' holds the trial ", study$id, ". A finished example has a study.yml of its own, so give a new folder.")
     }
   }

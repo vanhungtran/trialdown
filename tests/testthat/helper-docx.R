@@ -265,10 +265,11 @@ single_arm_words <- "[Rr]andomisation list|[Cc]ontrol group (is|was)|per arm|[Vv
 
 # The finished example of a design: nothing is open, nothing is without an explanation,
 # and the numbers and references are right
-expect_finished_example <- function(design, documents = c("protocol", "sap", "report"), report = "csr", env = parent.frame()) {
+# ... goes to create_trial(), for example comparison = "equivalence"
+expect_finished_example <- function(design, documents = c("protocol", "sap", "report"), report = "csr", env = parent.frame(), ...) {
   dir <- withr::local_tempdir(.local_envir = env)
-  suppressMessages(create_trial(dir, design, documents = documents, report = report, example = TRUE))
-  info <- paste(design, report)
+  suppressMessages(create_trial(dir, design, documents = documents, report = report, example = TRUE, ...))
+  info <- paste(design, report, ...)
   testthat::expect_identical(check_placeholders(dir)$text, character(), info = info)
   testthat::expect_identical(check_study(file.path(dir, "study.yml"))$message, character(), info = info)
 

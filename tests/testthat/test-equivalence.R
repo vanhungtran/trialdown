@@ -110,3 +110,9 @@ test_that("fig_forest() draws no limits for an equivalence range not yet known",
   expect_no_error(fig_forest(x, margin = c(NA, NA)))
   expect_no_error(fig_forest(x, margin = c(-15, 15)))
 })
+
+test_that("the study file of the equivalence example is found by its name", {
+  study <- read_study(example_study("equivalence"))
+  expect_identical(study$id, "DEMO-10")
+  expect_true(is_equivalence(study))
+})
