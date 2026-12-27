@@ -117,3 +117,53 @@ test_that("open values keep their brackets, and the type has to fit the design",
   expect_identical(entry(dx_study())$flag, "ENRLFL")
   expect_identical(control_arm(dx_study()), "")
 })
+
+dx_full <- function(...) {
+  dx_study(id = "DX-1", index_tests = list(list(id = "A", label = "Test A"), list(id = "B", label = "Test B")),
+           target_condition = "the condition", reference_standard = "the reference", ...)
+}
+
+test_that("check_study() knows the diagnostic design and its fields", {
+  said <- function(s) paste(check_study(s)$message, collapse = " | ")
+  ok <- said(dx_full())
+  expect_no_match(ok, "index test|one group|is '?diagnostic|reference_standard|target_condition")
+  three <- dx_full()
+  three$index_tests[[3]] <- list(id = "C", label = "Test C")
+  expect_match(said(three), "one or two index tests")
+  same <- dx_full()
+  same$index_tests[[2]]$id <- "A"
+  expect_match(said(same), "its own id")
+  open <- dx_full()
+  open$reference_standard <- NULL
+  expect_match(said(open), "is empty")
+  two <- dx_full()
+  two$arms <- list(list(id = "A", label = "A"), list(id = "B", label = "B", control = TRUE))
+  expect_match(said(two), "one group of participants and no control")
+  expect_match(said(dx_full(comparison = "noninferiority")), "without clusters, an interim analysis")
+})
+
+test_that("the simulated data of a diagnostic study have the assumed accuracy and pass the check", {
+  study <- dx_full()
+  d <- example_trial_data(study)
+  expect_named(d, c("adsl", "adeff", "adae", "admh", "addv"))
+  expect_no_warning(said <- check_trial_data(d, study))
+  expect_identical(said, character())
+  tested <- d$adsl$USUBJID[d$adsl$SAFFL == "Y"]
+  expect_identical(nrow(d$adeff), 2L * length(tested))
+  expect_identical(sum(d$adsl$ENRLFL == "Y"), sample_size(study)$randomised)
+  # The analysis set holds the participants with a result of the reference standard
+  ref <- unique(d$adeff[c("USUBJID", "REFC")])
+  expect_setequal(ref$USUBJID[!is.na(ref$REFC)], d$adsl$USUBJID[d$adsl$FASFL == "Y"])
+  # Many participants: the accuracy of the simulated tests is the assumed one
+  big <- dx_full(sample_size = list(width = 0.04, width_specificity = 0.02))
+  x <- example_trial_data(big)$adeff
+  a <- accuracy(x$AVALC[x$PARAMCD == "A"], x$REFC[x$PARAMCD == "A"])
+  b <- accuracy(x$AVALC[x$PARAMCD == "B"], x$REFC[x$PARAMCD == "B"])
+  expect_equal(a$estimate[1:2], c(0.85, 0.95), tolerance = 0.03)
+  expect_equal(b$estimate[1:2], c(0.73, 0.97), tolerance = 0.03)
+  # The two tests err together more often than by chance in those with the condition
+  with <- x[x$REFC %in% "Positive", ]
+  wrong_a <- with$AVALC[with$PARAMCD == "A"] %in% "Negative"
+  wrong_b <- with$AVALC[with$PARAMCD == "B"] %in% "Negative"
+  expect_gt(mean(wrong_a & wrong_b), mean(wrong_a) * mean(wrong_b))
+})

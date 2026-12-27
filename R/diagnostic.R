@@ -121,6 +121,13 @@ paired_accuracy <- function(test1, test2, reference, level = 0.95) {
   out
 }
 
+# The index tests of a diagnostic accuracy study (index_tests: in study.yml): id and label
+index_tests <- function(study = current_study()) {
+  t <- study$index_tests %||% list()
+  data.frame(id = vapply(t, function(x) as.character(x$id %||% ""), ""),
+             label = vapply(t, function(x) as.character(x$label %||% x$id %||% "[index test]"), ""))
+}
+
 # "pos", "neg", "ind" (indeterminate) or NA (missing)
 dx_code <- function(x) {
   if (is.logical(x)) return(ifelse(is.na(x), NA_character_, ifelse(x, "pos", "neg")))

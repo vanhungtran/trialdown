@@ -123,7 +123,7 @@ check_trial_data <- function(d, study = current_study()) {
     x <- d[[k]]
     missing <- setdiff(needed[[k]], names(x))
     if (length(missing)) said <- c(said, paste0(k, " has no column ", paste(missing, collapse = ", "), ", which the report uses."))
-    said <- c(said, several_records(x, k), unknown_codes(x, k, primary_type(study)))
+    said <- c(said, several_records(x, k, primary_type(study)), unknown_codes(x, k, primary_type(study)))
   }
   for (s in said) warning(s, call. = FALSE)
   invisible(said)
@@ -132,6 +132,15 @@ check_trial_data <- function(d, study = current_study()) {
 # The data sets of the report and the columns that it uses
 needed_columns <- function(study = current_study()) {
   design <- study$design %||% "parallel"
+  # A diagnostic accuracy study has no treatment: one row for each participant and index test
+  if (is_diagnostic(study)) {
+    return(list(adsl = c("USUBJID", "SITEID", "ENRLFL", "SFREAS", "TRT01P", "TRT01A", "AGE", "SEX", "RACE", "SEVCAT", "ALTDX",
+                         "FASFL", "PPROTFL", "SAFFL", "EOSSTT", "DCSREAS"),
+                adeff = c("USUBJID", "SITEID", "PARAMCD", "PARAM", "AVALC", "REFC"),
+                adae = c("USUBJID", "TRTA", "AEBODSYS", "AEDECOD", "ASTDY", "AENDY", "AESEV", "AEREL", "AESER", "AEACN", "AEOUT",
+                         "TRTEMFL"),
+                admh = c("USUBJID", "TRTA", "MHBODSYS", "MHDECOD"), addv = c("USUBJID", "TRTP", "DVCAT", "DVTERM")))
+  }
   be <- is_bioequivalence(study)
   type <- if (design == "dose_escalation" || be) "none" else primary_type(study)
   cluster <- is_cluster(study)
@@ -178,8 +187,10 @@ needed_columns <- function(study = current_study()) {
 }
 
 # More than one record where the report takes each record as one participant
-several_records <- function(x, name) {
-  key <- switch(name, adsl = "USUBJID", adrs = "USUBJID", adeff = c("USUBJID", "TRTP", "APERIOD", "AVISIT", "ATPT"),
+several_records <- function(x, name, endpoint = "continuous") {
+  # A diagnostic accuracy study has one record for each participant and index test
+  key <- switch(name, adsl = "USUBJID", adrs = "USUBJID",
+                adeff = if (endpoint == "accuracy") c("USUBJID", "PARAMCD") else c("USUBJID", "TRTP", "APERIOD", "AVISIT", "ATPT"),
                 adlb = c("USUBJID", "PARAMCD", "AVISIT"), advs = c("USUBJID", "TRTA", "APERIOD", "PARAMCD", "AVISIT"),
                 adtte = c("USUBJID", "PARAMCD"), adpc = c("USUBJID", "TRTA", "APERIOD", "ATPTN"),
                 adpp = c("USUBJID", "TRTA", "APERIOD", "PARAM"))
@@ -190,7 +201,7 @@ several_records <- function(x, name) {
   at <- vapply(x[again[1], key, drop = FALSE], as.character, "")
   paste0(name, " has several records for one participant", if (length(key) > 1) " and visit or parameter", ", for example ",
          paste(key, at, collapse = ", "), ". The report counts each of them, so keep one",
-         if (name == "adeff") ", and one PARAMCD", ".")
+         if (name == "adeff" && endpoint != "accuracy") ", and one PARAMCD", ".")
 }
 
 # Codes that the report counts. Others would be left out without a word.
@@ -207,6 +218,8 @@ unknown_codes <- function(x, name, endpoint = "continuous") {
   known[grep("FL$", names(x), value = TRUE)] <- list(c("Y", "N"))
   # A response; other endpoints need no text value
   if (name == "adeff" && endpoint == "binary") known$AVALC <- c("Y", "N")
+  # Results of an index test and of the reference standard
+  if (name == "adeff" && endpoint == "accuracy") known$AVALC <- known$REFC <- c("Positive", "Negative", "Indeterminate")
   out <- character()
   for (v in intersect(names(known), names(x))) {
     other <- setdiff(unique(as.character(x[[v]])), c(known[[v]], NA))

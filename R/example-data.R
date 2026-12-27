@@ -18,6 +18,16 @@
 #' row for each site, with the site in `LOC` and its treatment in `TRTP`, and an adverse event
 #' at a treated site has the site in `AELOC` and its treatment in `TRTA`.
 #'
+#' A diagnostic accuracy study has `adsl`, `adeff`, `adae`, `admh` and `addv`. `adeff` has
+#' one row for each participant and index test (`PARAMCD`, `PARAM`): the result in `AVALC`
+#' (`"Positive"`, `"Negative"` or `"Indeterminate"`; missing if the test gave no result)
+#' and the result of the reference standard in `REFC`. The first index test has the
+#' `sensitivity` and `specificity` of `sample_size:`, a second one a sensitivity 0.12 lower
+#' and a specificity 0.02 higher, and the two tests err together more often than by
+#' chance. `adsl` has the severity of the target condition in those with it (`SEVCAT`) and
+#' the final diagnosis in those without it (`ALTDX`); `FASFL` marks the participants with a
+#' result of the reference standard.
+#'
 #' The data follow `primary_endpoint:` in the study file. If it is `binary`, `adeff` has
 #' the response as `"Y"` or `"N"` in `AVALC` and as 1 or 0 in `AVAL`. If it is
 #' `time_to_event`, `adtte` takes the place of `adeff`: the time in `AVAL`, 0 for an
@@ -60,8 +70,8 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
   }
   set.seed(seed)
   design <- study$design %||% "parallel"
-  if (is_tumour(study)) {
-    out <- sim_single(study)
+  if (is_tumour(study) || is_diagnostic(study)) {
+    out <- if (is_diagnostic(study)) sim_diagnostic(study) else sim_single(study)
     the$simulated <- TRUE
     return(out)
   }

@@ -245,7 +245,7 @@ check_study <- function(study = current_study()) {
   for (f in c("id", "title", "design")) {
     if (is_blank(study[[f]])) add("error", f, "is empty")
   }
-  designs <- c("parallel", "crossover", "within_person", "dose_escalation", "single_arm")
+  designs <- c("parallel", "crossover", "within_person", "dose_escalation", "single_arm", "diagnostic")
   if (!is_blank(study$design) && !study$design %in% designs) {
     add("error", "design", "is '", study$design, "'; use ", paste(designs, collapse = ", "))
   }
@@ -273,6 +273,19 @@ check_study <- function(study = current_study()) {
       if (length(v) != 1 || is.na(v) || v <= -1 || v >= 1) {
         add("error", "sample_size: correlation", "is the correlation between the two sites of a participant, between -1 and 1")
       }
+    }
+  }
+  if (is_diagnostic(study)) {
+    tests <- index_tests(study)
+    if (!nrow(tests) || nrow(tests) > 2) {
+      add("error", "index_tests", "a diagnostic accuracy study has one or two index tests, each with an id and a label")
+    } else if (any(!nzchar(tests$id)) || anyDuplicated(tests$id)) {
+      add("error", "index_tests", "each index test needs its own id")
+    }
+    for (f in c("target_condition", "reference_standard")) if (is_blank(study[[f]])) add("error", f, "is empty")
+    if (is_cluster(study) || !is.null(study$interim) || is_noninferiority(study) || is_equivalence(study)) {
+      add("error", "design", "a diagnostic accuracy study is written without clusters, an interim analysis or a comparison ",
+          "of non-inferiority or equivalence")
     }
   }
   if (!is.null(study$interim)) {
@@ -324,7 +337,11 @@ check_study <- function(study = current_study()) {
     if (length(dup)) add("error", "arms", "label used twice: ", paste(dup, collapse = ", "))
     dup <- unique(arm_ids(study)[duplicated(arm_ids(study))])
     if (length(dup)) add("error", "arms", "id used twice: ", paste(dup, collapse = ", "))
-    if (is_single(study)) {
+    if (is_diagnostic(study)) {
+      if (length(study$arms) != 1 || isTRUE(study$arms[[1]]$control)) {
+        add("error", "arms", "a diagnostic accuracy study has one group of participants and no control")
+      }
+    } else if (is_single(study)) {
       if (any(vapply(study$arms, function(a) isTRUE(a$control), NA))) {
         add("error", "arms", "a single-arm trial has no control; the entries are its cohorts")
       }

@@ -35,6 +35,16 @@ the allocation of the treatments to the sites in \code{TRTSEQP}; \code{adtrt} an
 row for each site, with the site in \code{LOC} and its treatment in \code{TRTP}, and an adverse event
 at a treated site has the site in \code{AELOC} and its treatment in \code{TRTA}.
 
+A diagnostic accuracy study has \code{adsl}, \code{adeff}, \code{adae}, \code{admh} and \code{addv}. \code{adeff} has
+one row for each participant and index test (\code{PARAMCD}, \code{PARAM}): the result in \code{AVALC}
+(\code{"Positive"}, \code{"Negative"} or \code{"Indeterminate"}; missing if the test gave no result)
+and the result of the reference standard in \code{REFC}. The first index test has the
+\code{sensitivity} and \code{specificity} of \verb{sample_size:}, a second one a sensitivity 0.12 lower
+and a specificity 0.02 higher, and the two tests err together more often than by
+chance. \code{adsl} has the severity of the target condition in those with it (\code{SEVCAT}) and
+the final diagnosis in those without it (\code{ALTDX}); \code{FASFL} marks the participants with a
+result of the reference standard.
+
 The data follow \verb{primary_endpoint:} in the study file. If it is \code{binary}, \code{adeff} has
 the response as \code{"Y"} or \code{"N"} in \code{AVALC} and as 1 or 0 in \code{AVAL}. If it is
 \code{time_to_event}, \code{adtte} takes the place of \code{adeff}: the time in \code{AVAL}, 0 for an
