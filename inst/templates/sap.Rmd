@@ -35,6 +35,11 @@ sets <- c(
 # Margin of non-inferiority from study.yml
 margin <- sample_size()$margin
 # end
+# if: equivalence
+
+# Equivalence range from study.yml: lower and upper limit
+margin <- with(sample_size(), c(lower, upper))
+# end
 ```
 
 ```{r cover}
@@ -162,6 +167,9 @@ The FDA guidance of May 2026 asks the protocol of a bioequivalence study for the
 <!-- if: noninferiority -->
 The trial is to show that the test product is not inferior to the control. Section \@ref(primary) gives the margin.
 <!-- end -->
+<!-- if: equivalence -->
+The trial is to show that the test product is equivalent to the control. Section \@ref(primary) gives the equivalence range.
+<!-- end -->
 <!-- if: factorial -->
 The trial has a 2 x 2 factorial design: each participant is randomised to `r study$factors[[1]]$label` or its control and, at the same time, to `r study$factors[[2]]$label` or its control, so that the four arms are the four combinations. Each treatment is compared with its control at the margins of the 2 x 2 table, in all participants.
 <!-- end -->
@@ -177,14 +185,19 @@ fig_schema()
 arms_table()
 ```
 
-<!-- if: comparative && !noninferiority -->
+<!-- if: comparative && !noninferiority && !equivalence -->
 ::: guidance
-State the allocation ratio and that the comparison is one of superiority (ICH E9 3.3, Gamble 2017 item 12). The labels in the figure come from `schema`, `arms` and `sequences` in `study.yml` (ICH E3 9.1). A template for a non-inferiority trial comes with `comparison = "noninferiority"` in `create_trial()`.
+State the allocation ratio and that the comparison is one of superiority (ICH E9 3.3, Gamble 2017 item 12). The labels in the figure come from `schema`, `arms` and `sequences` in `study.yml` (ICH E3 9.1). Templates for a non-inferiority and an equivalence trial come with `comparison = "noninferiority"` and `comparison = "equivalence"` in `create_trial()`.
 :::
 <!-- end -->
 <!-- if: noninferiority -->
 ::: guidance
 State the allocation ratio. The margin and the reasons for it stand in the protocol, because it has to be chosen before the trial: it is the largest difference that is clinically acceptable, and it cannot be greater than the smallest effect that the control would reliably have compared with placebo (ICH E9 3.3.2, ICH E10 1.5.1.1). For the report see the extension of CONSORT [@piaggio2012]. The labels in the figure come from `schema`, `arms` and `sequences` in `study.yml` (ICH E3 9.1).
+:::
+<!-- end -->
+<!-- if: equivalence -->
+::: guidance
+State the allocation ratio. The equivalence range and the reasons for it stand in the protocol, because it has to be chosen before the trial: its limits are the largest differences that are clinically acceptable, and they are smaller than the differences seen in superiority trials of the control (ICH E9 3.3.2). For the report see the extension of CONSORT [@piaggio2012]. The labels in the figure come from `schema`, `arms` and `sequences` in `study.yml` (ICH E3 9.1).
 :::
 <!-- end -->
 <!-- if: goal -->
@@ -358,7 +371,7 @@ Periods and participants are left out of the pharmacokinetic set only by the rul
 The membership of each participant is decided before the database lock [by persons who do not know the result of the participant for the primary endpoint] and is documented with the reasons for each exclusion.
 <!-- end -->
 
-<!-- if: comparative && !noninferiority -->
+<!-- if: comparative && !noninferiority && !equivalence -->
 ::: guidance
 The full analysis set follows the intention-to-treat principle as closely as possible (ICH E9 5.2.1); the per-protocol set needs its criteria written down before the data are unblinded (ICH E9 5.2.2). Gamble 2017 items 19 and 20.
 :::
@@ -366,6 +379,11 @@ The full analysis set follows the intention-to-treat principle as closely as pos
 <!-- if: noninferiority -->
 ::: guidance
 The per-protocol set needs its criteria written down before the data are unblinded (ICH E9 5.2.2). In a non-inferiority trial the full analysis set is generally not conservative (ICH E9 5.2.3): participants who do not follow the protocol make the arms more alike. The EMA paper CPMP/EWP/482/99, section IV.1.4, gives both sets equal importance. A per-protocol set can be biased as well, and ICH E9(R1) A.5.3 prefers an estimand that answers the question behind it. Gamble 2017 items 19 and 20.
+:::
+<!-- end -->
+<!-- if: equivalence -->
+::: guidance
+The per-protocol set needs its criteria written down before the data are unblinded (ICH E9 5.2.2). The draft EMA guideline on non-inferiority and equivalence comparisons (EMA/301654/2025, section 9) asks for all randomised participants in the primary analysis and advises against the per-protocol set as the default. Participants who do not follow the protocol can make the arms more alike in either set, so the per-protocol analysis supports the primary one and does not replace it. Gamble 2017 items 19 and 20.
 :::
 <!-- end -->
 <!-- if: goal -->
@@ -496,6 +514,10 @@ Intercurrent events are handled as stated in the estimand (Table \@ref(tab:tbl-e
 Missing values are a separate matter: the value was wanted for the estimand and is not there. The numbers of values that are used, set to missing and missing are given by treatment (Table \@ref(tab:tbl-shell-values)); the reasons for discontinuation are part of the disposition. The primary analysis assumes that values are missing at random given the variables in the model. This assumption cannot be tested with the data, and section \@ref(sensitivity) examines what follows if it is wrong. Missing values are not replaced by the last observation.
 
 Missing items of a questionnaire are handled by the rules of its manual [reference].
+<!-- if: equivalence -->
+
+Missing values must not make the arms look more alike. They are therefore not imputed from the control arm for both arms, and the tipping-point analysis of section \@ref(sensitivity) moves the imputed values of the test product in both directions.
+<!-- end -->
 <!-- end -->
 <!-- if: endpoint == "binary" && comparative -->
 Intercurrent events are handled as stated in the estimand (Table \@ref(tab:tbl-estimand)). Values after an event with the treatment policy strategy are collected and used. After an event with the composite variable strategy the participant counts as having no response, whatever was recorded later.
@@ -533,7 +555,7 @@ Intercurrent events are handled as stated in the estimand (Table \@ref(tab:tbl-e
 Missing concentrations are not imputed. A missing concentration between two others is skipped, and the area runs from the value before it to the value after it. A participant without Cmax or AUC0-t for one product is left out of the analysis of that parameter.
 
 <!-- end -->
-<!-- if: !(endpoint == "binary" && noninferiority) -->
+<!-- if: !(endpoint == "binary" && noninferiority) && !equivalence -->
 ::: guidance
 ICH E9(R1) A.3 and A.5; ICH E9 5.3; ICH E3 11.4.2.2; Gamble 2017 item 28.
 :::
@@ -541,6 +563,11 @@ ICH E9(R1) A.3 and A.5; ICH E9 5.3; ICH E3 11.4.2.2; Gamble 2017 item 28.
 <!-- if: endpoint == "binary" && noninferiority -->
 ::: guidance
 If missing values count as no response in both arms, the proportions move towards each other, and this favours non-inferiority. Keep the number of missing values small, and show that the conclusion also holds under the other assumptions of section \@ref(sensitivity). ICH E9(R1) A.3 and A.5; ICH E9 3.3.2 and 5.3; ICH E3 11.4.2.2; Gamble 2017 item 28.
+:::
+<!-- end -->
+<!-- if: equivalence -->
+::: guidance
+In an equivalence trial the estimated difference must not be biased towards similarity. Imputation of both arms from the same distribution, such as reference-based imputation from the control arm, is rarely conservative and is not the primary analysis (draft EMA guideline EMA/301654/2025, section 9). ICH E9(R1) A.3 and A.5; ICH E9 5.3; ICH E3 11.4.2.2; Gamble 2017 item 28.
 :::
 <!-- end -->
 <!-- end -->
@@ -595,7 +622,7 @@ ICH E9 4.5 and 4.6; ICH E3 11.4.2.3; Gamble 2017 item 13; FDA guidance on adapti
 <!-- if: factorial -->
 The trial has one primary endpoint and two main comparisons, each treatment against its control. [Each is tested at the two-sided 5% level without adjustment, because each answers its own question about its own treatment. Or: the procedure that keeps the type I error over both comparisons at 5%.] The interaction of the treatments is estimated with its 95% confidence interval and is not used for a decision. [Secondary endpoints are tested for each treatment in the order of Table \@ref(tab:tbl-objectives), each at the 5% level, and only as long as all earlier tests of that treatment were significant.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
 <!-- end -->
-<!-- if: comparative && !noninferiority && interim == "none" && !factorial -->
+<!-- if: comparative && !noninferiority && !equivalence && interim == "none" && !factorial -->
 [The trial has one primary endpoint and one primary comparison, tested at the two-sided 5% level, so no adjustment is needed for it. Or, with several comparisons: the procedure that keeps the overall type I error at 5%, for example a fixed order of the tests, Holm or Dunnett.] [Secondary endpoints are tested in the order of Table \@ref(tab:tbl-objectives), each at the 5% level, and only as long as all earlier tests were significant.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
 <!-- end -->
 <!-- if: bounds -->
@@ -606,6 +633,9 @@ The trial has one primary endpoint and `r length(study$arms) - 1` doses, each co
 <!-- end -->
 <!-- if: noninferiority -->
 The trial has one primary endpoint and one primary comparison. Non-inferiority is tested with a one-sided level of 2.5%, which is what the comparison of the two-sided 95% confidence interval with the margin amounts to. [If non-inferiority is shown, superiority is tested with the same confidence interval in the full analysis set. This needs no adjustment, because superiority is tested only after non-inferiority.] [Secondary endpoints are tested in the order of Table \@ref(tab:tbl-objectives), and only as long as all earlier tests were significant.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
+<!-- end -->
+<!-- if: equivalence -->
+The trial has one primary endpoint and one primary comparison. Equivalence is shown by two one-sided tests, one against each limit of the range, which is what the comparison of the two-sided confidence interval of section \@ref(primary-analysis) with the range amounts to. Equivalence is claimed only if both tests reject their null hypotheses, so no adjustment is needed. [Secondary endpoints are described with confidence intervals and are not tested.]
 <!-- end -->
 <!-- if: goal -->
 The trial has one primary endpoint, which is tested once against the performance goal with a one-sided level of 2.5%. [Secondary endpoints that are tested as well, and their order.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
@@ -754,7 +784,7 @@ The efficacy analyses use the full analysis set unless stated otherwise.
 
 ### Hypotheses
 
-<!-- if: endpoint == "continuous" && !noninferiority && interim == "none" && !factorial -->
+<!-- if: endpoint == "continuous" && !noninferiority && !equivalence && interim == "none" && !factorial -->
 The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$. The null hypothesis $H_0: \mu_T - \mu_C = 0$ is tested against the alternative $H_1: \mu_T - \mu_C \neq 0$.
 <!-- end -->
 <!-- if: factorial -->
@@ -768,6 +798,9 @@ The mean changes under dose $k$, $k = 1, \dots, K$, and under the control are wr
 <!-- end -->
 <!-- if: endpoint == "continuous" && noninferiority -->
 The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$. `r noninferiority_text()`
+<!-- end -->
+<!-- if: equivalence -->
+The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$. `r equivalence_text()`
 <!-- end -->
 <!-- if: endpoint == "binary" && comparative && !noninferiority && interim == "none" -->
 The proportions of participants with a response under the test product and the control are written $\pi_T$ and $\pi_C$. The null hypothesis $H_0: \pi_T - \pi_C = 0$ is tested against the alternative $H_1: \pi_T - \pi_C \neq 0$.
@@ -856,7 +889,7 @@ The interaction of the treatments is estimated in the model that adds the intera
 The margins estimate the effect of a treatment averaged over the other, as allocated. Without an interaction this is also its effect without the other treatment and with it; with an interaction it is neither [@kahan2023factorial; @kahan2022estimands]. Choosing the analysis after a test of the interaction is not recommended. `factorial_data()` adds the two factors to the data, and `factorial_effects()` gives the margins, the interaction, the comparisons inside the table and the model means of the arms.
 :::
 <!-- end -->
-<!-- if: !noninferiority && interim == "none" && !factorial -->
+<!-- if: !noninferiority && !equivalence && interim == "none" && !factorial -->
 The change from baseline at [the primary time point] is compared between treatments by analysis of covariance (ANCOVA) with treatment, [the stratification factors] and the baseline value as covariates. The result is the difference between the model means of the test product and the control, with its 95% confidence interval (CI) and the two-sided p-value. The null hypothesis is rejected if p < 0.05. Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
 <!-- end -->
 <!-- if: bounds -->
@@ -867,6 +900,9 @@ The change from baseline at [the primary time point] is compared between treatme
 <!-- end -->
 <!-- if: noninferiority -->
 The change from baseline at [the primary time point] is compared between treatments by analysis of covariance (ANCOVA) with treatment, [the stratification factors] and the baseline value as covariates. The result is the difference between the model means of the test product and the control with its two-sided 95% confidence interval (CI), which is compared with the margin. Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
+<!-- end -->
+<!-- if: equivalence -->
+The change from baseline at [the primary time point] is compared between treatments by analysis of covariance (ANCOVA) with treatment, [the stratification factors] and the baseline value as covariates. The result is the difference between the model means of the test product and the control with its two-sided 95% confidence interval (CI). The products are equivalent if the interval lies entirely inside the equivalence range. Participants without a value at this time point are not in the model; this includes those whose value was set to missing after an intercurrent event.
 <!-- end -->
 
 ::: guidance
@@ -983,17 +1019,23 @@ Sensitivity analyses address the same estimand under other assumptions about mis
 Sensitivity analyses 1 and 2 address the same estimand under other assumptions about missing values; analysis 3 gives the effect of each treatment without the assumption that the treatments do not interact.
 <!-- end -->
 
-<!-- if: !factorial -->
+<!-- if: !factorial && !equivalence -->
 1. Tipping point. Missing values are imputed under missing at random with [number, for example 50] imputations from the primary model, and the results are combined by Rubin's rules [@rubin1987] with the degrees of freedom of Barnard and Rubin [@barnard1999]. The imputed values of the test product are then made worse in steps of [size].
+<!-- end -->
+<!-- if: equivalence -->
+1. Tipping point. Missing values are imputed under missing at random with [number, for example 50] imputations from the primary model, and the results are combined by Rubin's rules [@rubin1987] with the degrees of freedom of Barnard and Rubin [@barnard1999]. The imputed values of the test product are then shifted in steps of [size], once upwards and once downwards, because a shift in either direction can move the interval out of the range.
 <!-- end -->
 <!-- if: factorial -->
 1. Tipping point. Missing values are imputed under missing at random with [number, for example 50] imputations from the primary model, and the results are combined by Rubin's rules [@rubin1987] with the degrees of freedom of Barnard and Rubin [@barnard1999]. For each treatment in turn, the imputed values under the treatment are then made worse in steps of [size].
 <!-- end -->
-<!-- if: !noninferiority -->
+<!-- if: !noninferiority && !equivalence -->
 The step at which the confidence interval first includes zero is reported and judged for plausibility.
 <!-- end -->
 <!-- if: noninferiority -->
 The step at which the confidence interval first includes the margin is reported and judged for plausibility.
+<!-- end -->
+<!-- if: equivalence -->
+For each direction, the step at which the confidence interval first reaches a limit of the equivalence range is reported and judged for plausibility.
 <!-- end -->
 <!-- if: !factorial -->
 2. [Copy reference: values that are missing after a participant stopped the test product are imputed as if the participant had been in the control arm from the start.]
@@ -1021,7 +1063,7 @@ The finished example has the text and the functions for the third analysis: `cre
 
 ### Supplementary analyses
 
-<!-- if: !noninferiority -->
+<!-- if: !noninferiority && !equivalence -->
 The primary analysis is repeated in the per-protocol set. [Analysis of a further estimand, for example with the treatment policy strategy for all intercurrent events.]
 <!-- end -->
 <!-- if: bounds -->
@@ -1032,6 +1074,9 @@ For the selected dose and the control the primary model is fitted to both stages
 <!-- end -->
 <!-- if: noninferiority -->
 The primary analysis is repeated in the per-protocol set. [Non-inferiority is claimed only if it is shown in both sets.] [Analysis of a further estimand, for example of the effect in participants who take the treatment as planned.]
+<!-- end -->
+<!-- if: equivalence -->
+The primary analysis is repeated in the per-protocol set; a different conclusion in this set is discussed in the report. [Analysis of a further estimand, for example of the effect in participants who take the treatment as planned.]
 <!-- end -->
 
 ::: guidance
@@ -1279,6 +1324,9 @@ ICH E3 12.1 for exposure, 12.3 for deaths and serious events, 12.4 for laborator
 <!-- end -->
 <!-- if: noninferiority && endpoint != "time_to_event" -->
 - Differences are test product minus control, which agrees with the sign of the margin.
+<!-- end -->
+<!-- if: equivalence -->
+- Differences are test product minus control, the direction in which the equivalence range is given.
 <!-- end -->
 <!-- if: noninferiority && endpoint == "time_to_event" -->
 - Hazard ratios are test product to control, which is also the direction of the margin.
@@ -1620,7 +1668,7 @@ model <- "Cox model with treatment and [strata]. p-value: log-rank test with the
 model <- "Cox model with treatment and [strata]."
 # end
 notes <- c(model, if (length(study$arms) > 2) "Adjustment for the number of comparisons: see the section on multiplicity.")
-# if: endpoint == "continuous" && !noninferiority && interim == "none" && !factorial
+# if: endpoint == "continuous" && !noninferiority && !equivalence && interim == "none" && !factorial
 tlf_effect(notes = notes)
 # end
 # if: factorial
@@ -1632,7 +1680,7 @@ tlf_effect(test = FALSE, notes = c(notes, "All data, not adjusted for the interi
 # if: selection
 tlf_effect(test = FALSE, notes = c(notes, "All data with the stage as a covariate, not adjusted for the selection of the dose; the test is the closed test of the stages."))
 # end
-# if: endpoint == "continuous" && noninferiority
+# if: endpoint == "continuous" && (noninferiority || equivalence)
 tlf_effect(margin = margin, notes = notes)
 # end
 # if: endpoint == "binary" && !noninferiority && interim == "none"
@@ -1884,10 +1932,10 @@ fig_factorial()
 
 <!-- end -->
 ```{r fig-shell-forest, fig.cap="Shell: treatment effect in the planned analyses"}
-# if: endpoint != "time_to_event" && !noninferiority
+# if: endpoint != "time_to_event" && !noninferiority && !equivalence
 fig_forest(shell_labels = analyses)
 # end
-# if: endpoint != "time_to_event" && noninferiority
+# if: endpoint != "time_to_event" && (noninferiority || equivalence)
 fig_forest(shell_labels = analyses, margin = margin)
 # end
 # if: endpoint == "time_to_event" && !noninferiority

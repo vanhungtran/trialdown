@@ -89,6 +89,11 @@ sets <- c(
 # Margin of non-inferiority from study.yml
 margin <- sample_size()$margin
 # end
+# if: equivalence
+
+# Equivalence range from study.yml: lower and upper limit
+margin <- with(sample_size(), c(lower, upper))
+# end
 # if: goal
 
 # Performance goal from study.yml
@@ -194,6 +199,9 @@ objectives_table()
 <!-- if: noninferiority -->
 The trial was to show that the test product is not inferior to the control; section \@ref(primary) gives the margin.
 <!-- end -->
+<!-- if: equivalence -->
+The trial was to show that the test product is equivalent to the control; section \@ref(primary) gives the equivalence range.
+<!-- end -->
 
 ```{r fig-schema, fig.cap="Study design"}
 fig_schema()
@@ -214,6 +222,9 @@ fig_schema()
 <!-- end -->
 <!-- if: noninferiority -->
 [Reasons for the margin: the effect of the control in earlier trials, and how much of it the test product has to keep.]
+<!-- end -->
+<!-- if: equivalence -->
+[Reasons for the equivalence range: the largest difference in either direction that does not matter to patients, and why the trial could have shown a difference between the products.]
 <!-- end -->
 <!-- if: goal -->
 [Why the trial had no control group, and the source of the performance goal.]
@@ -806,13 +817,13 @@ model <- "Cox model with treatment and strata. p-value: log-rank test with the s
 # if: endpoint == "time_to_event" && noninferiority
 model <- "Cox model with treatment and strata."
 # end
-# if: !noninferiority
+# if: !noninferiority && !equivalence
 several <- if (length(study$arms) > 2) "Confidence intervals and p-values are not adjusted for the number of comparisons."
 # end
-# if: noninferiority
+# if: noninferiority || equivalence
 several <- if (length(study$arms) > 2) "Confidence intervals are not adjusted for the number of comparisons."
 # end
-# if: design == "parallel" && endpoint == "continuous" && !noninferiority && interim == "none" && !factorial
+# if: design == "parallel" && endpoint == "continuous" && !noninferiority && !equivalence && interim == "none" && !factorial
 tlf_effect(primary$means, primary$contrasts, notes = c(model, several))
 # end
 # if: factorial
@@ -826,7 +837,7 @@ tlf_effect(primary$means, primary$contrasts, test = FALSE,
 tlf_effect(primary$means, primary$contrasts, test = FALSE,
            notes = c(model, "All data with the stage as a covariate, not adjusted for the selection of the dose; the test is the closed test of the stages."))
 # end
-# if: design == "parallel" && endpoint == "continuous" && noninferiority
+# if: design == "parallel" && endpoint == "continuous" && (noninferiority || equivalence)
 tlf_effect(primary$means, primary$contrasts, margin = margin, notes = c(model, several))
 # end
 # if: design == "crossover" && !noninferiority
@@ -853,7 +864,7 @@ tlf_effect(contrasts = primary$contrasts, ratio = TRUE, margin = margin, notes =
 # end
 ```
 
-<!-- if: endpoint != "time_to_event" && !noninferiority && interim == "none" && !factorial -->
+<!-- if: endpoint != "time_to_event" && !noninferiority && !equivalence && interim == "none" && !factorial -->
 [The result in one sentence, with the difference, its confidence interval and the p-value.]
 <!-- end -->
 <!-- if: factorial -->
@@ -945,6 +956,9 @@ tlf_selected(result)
 <!-- if: endpoint != "time_to_event" && noninferiority -->
 [The result in one sentence, with the difference and its confidence interval, and whether the interval excludes the margin.]
 <!-- end -->
+<!-- if: equivalence -->
+[The result in one sentence, with the difference and its confidence interval, and whether the interval lies inside the equivalence range.]
+<!-- end -->
 <!-- if: endpoint == "time_to_event" && noninferiority -->
 [The result in one sentence, with the hazard ratio and its confidence interval, and whether the interval excludes the margin.]
 <!-- end -->
@@ -952,6 +966,12 @@ tlf_selected(result)
 <!-- if: noninferiority -->
 ::: guidance
 A trial that could not have found a difference does not show non-inferiority. Compare the participants, their compliance, other treatment, dropouts and the result under the control with the trials from which the margin was derived (ICH E10 1.5.1.2). The CONSORT extension for non-inferiority trials (Piaggio 2012) says what a report needs.
+:::
+
+<!-- end -->
+<!-- if: equivalence -->
+::: guidance
+A trial that could not have found a difference does not show equivalence. Compare the participants, their compliance, other treatment, dropouts and the result under the control with the trials on which the equivalence range was based (ICH E10 1.5.1.2). The CONSORT extension for non-inferiority and equivalence trials (Piaggio 2012) says what a report needs; the draft EMA guideline EMA/301654/2025 adds that missing data must not bias the difference towards similarity.
 :::
 
 <!-- end -->
@@ -1238,10 +1258,15 @@ centres <- do.call(rbind, lapply(sort(unique(eff$SITEID)), function(s) {
 }))
 # end
 models <- rbind(models, groups)
-# if: !cluster && !factorial
+# if: !cluster && !factorial && !equivalence
 # The shifts are in the unit of the endpoint, and their sign has to mean worse:
 # 0:8 if a high value is bad, -(0:8) if a high value is good
 shifted <- tipping_point(eff, formula(fit), shifts = 0:8, imputations = 50)
+# end
+# if: equivalence
+# The shifts are in the unit of the endpoint. A shift in either direction can
+# change the conclusion of an equivalence trial, so they go both ways.
+shifted <- tipping_point(eff, formula(fit), shifts = seq(-8, 8, 2), imputations = 50)
 # end
 # if: factorial
 # One analysis for each treatment: the imputed values under the treatment are shifted.
@@ -1406,10 +1431,10 @@ centres <- tapply(eff$CNSR == 0, list(eff$SITEID, eff$TRTP), function(y) paste(s
 <!-- end -->
 <!-- if: design == "parallel" -->
 ```{r fig-forest, fig.cap="Treatment effect in the planned analyses and subgroups"}
-# if: endpoint == "continuous" && !noninferiority
+# if: endpoint == "continuous" && !noninferiority && !equivalence
 fig_forest(models, group = "arm", xlab = "Difference in mean change from baseline (95% CI)")
 # end
-# if: endpoint == "continuous" && noninferiority
+# if: endpoint == "continuous" && (noninferiority || equivalence)
 fig_forest(models, group = "arm", margin = margin, xlab = "Difference in mean change from baseline (95% CI)")
 # end
 # if: endpoint == "binary" && !noninferiority
@@ -1437,10 +1462,10 @@ tlf_table(interactions, widths = c(2.5, 2, 2))
 
 <!-- if: multicentre && endpoint == "continuous" -->
 ```{r fig-centres, fig.cap="Treatment difference by centre", eval=!is.null(centres)}
-# if: !noninferiority
+# if: !noninferiority && !equivalence
 fig_forest(centres, group = "arm", xlab = "Difference in mean change from baseline (95% CI)")
 # end
-# if: noninferiority
+# if: noninferiority || equivalence
 fig_forest(centres, group = "arm", margin = margin, xlab = "Difference in mean change from baseline (95% CI)")
 # end
 ```
@@ -1470,7 +1495,7 @@ tlf_tipping(shifted_2)
 ```
 
 <!-- end -->
-<!-- if: endpoint == "continuous" && !cluster && !factorial -->
+<!-- if: endpoint == "continuous" && !cluster && !factorial && !equivalence -->
 Table \@ref(tab:tbl-tipping) shows how much worse the missing values under the test product would have to be to change the conclusion.
 
 ```{r tipping, tab.id="tbl-tipping", tab.cap="Tipping point: difference if the imputed values of the test product are worse"}
@@ -1480,6 +1505,14 @@ tlf_tipping(shifted)
 # if: noninferiority
 tlf_tipping(shifted, margin = margin)
 # end
+```
+
+<!-- end -->
+<!-- if: equivalence -->
+Table \@ref(tab:tbl-tipping) shows how far the missing values under the test product would have to move, upwards or downwards, to change the conclusion.
+
+```{r tipping, tab.id="tbl-tipping", tab.cap="Tipping point: difference if the imputed values of the test product are shifted"}
+tlf_tipping(shifted, margin = margin)
 ```
 
 <!-- end -->
@@ -1507,10 +1540,10 @@ models <- rbind(
 ```
 
 ```{r fig-forest, fig.cap="Treatment difference in the planned analyses"}
-# if: !noninferiority
+# if: !noninferiority && !equivalence
 fig_forest(models, group = "arm", xlab = "Difference in mean change from baseline (95% CI)", digits = 3)
 # end
-# if: noninferiority
+# if: noninferiority || equivalence
 fig_forest(models, group = "arm", margin = margin, xlab = "Difference in mean change from baseline (95% CI)", digits = 3)
 # end
 ```

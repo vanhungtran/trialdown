@@ -137,7 +137,7 @@ test_that("check_study() compares the endpoint, the comparison and the sample si
   size <- list(type = "continuous", delta = 4, sd = 8, power = 0.9)
   expect_match(said(primary_endpoint = "count"), "primary_endpoint is 'count'", all = FALSE)
   expect_match(said(primary_endpoint = "time_to_event", design = "crossover"), "for this design use continuous", all = FALSE)
-  expect_match(said(comparison = "equivalence"), "comparison is 'equivalence'", all = FALSE)
+  expect_match(said(comparison = "equivalent"), "comparison is 'equivalent'", all = FALSE)
   expect_match(said(primary_endpoint = "binary", sample_size = size), "the primary endpoint is binary", all = FALSE)
   expect_match(said(sample_size = c(size, margin = -2)), "a margin is given", all = FALSE)
 })

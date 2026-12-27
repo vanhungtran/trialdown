@@ -124,7 +124,7 @@ arms_table()
 ```
 
 ::: guidance
-State the allocation ratio and that the comparison is one of superiority (ICH E9 3.3, Gamble 2017 item 12). The labels in the figure come from `schema`, `arms` and `sequences` in `study.yml` (ICH E3 9.1). A template for a non-inferiority trial comes with `comparison = "noninferiority"` in `create_trial()`.
+State the allocation ratio and that the comparison is one of superiority (ICH E9 3.3, Gamble 2017 item 12). The labels in the figure come from `schema`, `arms` and `sequences` in `study.yml` (ICH E3 9.1). Templates for a non-inferiority and an equivalence trial come with `comparison = "noninferiority"` and `comparison = "equivalence"` in `create_trial()`.
 :::
 
 ## Study population

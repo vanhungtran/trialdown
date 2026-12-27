@@ -18,7 +18,9 @@
 #' @param shifts Values added to the imputed values, in the units of the
 #'   endpoint. Use the sign that means worse: `0:8` if a high value is bad,
 #'   `-(0:8)` if a high value is good. If the difference from the control grows with
-#'   the shifts, a warning says so.
+#'   the shifts, a warning says so. In an equivalence trial a shift in either
+#'   direction can change the conclusion: use shifts of both signs, for example
+#'   `seq(-8, 8, 2)`, and no warning is given.
 #' @param imputations Number of imputations.
 #' @param level Confidence level.
 #' @param seed Seed of the random numbers. The state of the generator is
@@ -119,8 +121,10 @@ tipping_point <- function(data, formula, arm = "TRTP", control = control_arm(),
   out <- out[order(match(out$arm, others), match(out$shift, shifts)), ]
   rownames(out) <- NULL
   attr(out, "missing") <- tapply(miss, frame[[arm]], sum)
-  # With the wrong sign the analysis would make the test product better
-  grows <- vapply(others[attr(out, "missing")[others] > 0], function(a) {
+  # With the wrong sign the analysis would make the test product better. Shifts
+  # of both signs look in both directions, as in an equivalence trial.
+  one_way <- all(shifts >= 0) || all(shifts <= 0)
+  grows <- if (!one_way) logical(0) else vapply(others[attr(out, "missing")[others] > 0], function(a) {
     e <- out$estimate[out$arm == a][order(abs(shifts))]
     e[1] * e[length(e)] > 0 && abs(e[length(e)]) > abs(e[1])
   }, NA)
@@ -135,8 +139,10 @@ tipping_point <- function(data, formula, arm = "TRTP", control = control_arm(),
 #' @rdname tipping_point
 #' @param x Result of `tipping_point()`.
 #' @param digits Decimal places of the estimates.
-#' @param margin Non-inferiority margin. The note under the table then says at which shift
-#'   the confidence interval first includes the margin instead of zero.
+#' @param margin Non-inferiority margin, or the lower and upper limit of an
+#'   equivalence range. The note under the table then says at which shift the
+#'   confidence interval first includes the margin instead of zero, or, for each
+#'   direction of the shifts, at which shift it first reaches a limit of the range.
 #' @export
 tlf_tipping <- function(x, digits = 2, margin = 0) {
   need(x, c("arm", "shift", "estimate", "lower", "upper", "p"))
@@ -158,18 +164,40 @@ tlf_tipping <- function(x, digits = 2, margin = 0) {
   ))
   ft <- trial_ft(ft, "output", widths = c(if (several) 1.4, 2, 1.2, 2, 1))
   ft <- flextable::align(ft, align = "center", part = "all")
-  null <- if (is.na(margin)) "the margin" else if (margin == 0) "zero" else paste("the margin of", minus(format(margin)))
-  open <- x$lower <= margin & x$upper >= margin
-  notes <- if (is.na(margin)) "[Shift at which the confidence interval first includes the margin]" else vapply(unique(x$arm), function(a) {
-    i <- which(x$arm == a & open)
-    lead <- if (several) paste0(a, ": ") else ""
-    if (length(i)) paste0(lead, "The confidence interval first includes ", null, " at a shift of ", minus(format(x$shift[i[1]])), ".") else
-      paste0(lead, "The confidence interval excludes ", null, " for all shifts shown.")
-  }, "")
+  if (length(margin) == 2) {
+    notes <- if (anyNA(margin)) "[Shifts at which the confidence interval first reaches a limit of the equivalence range]" else
+      vapply(unique(x$arm), function(a) equivalence_tip(x[x$arm == a, ], margin, if (several) paste0(a, ": ") else ""), "")
+  } else {
+    null <- if (is.na(margin)) "the margin" else if (margin == 0) "zero" else paste("the margin of", minus(format(margin)))
+    open <- x$lower <= margin & x$upper >= margin
+    notes <- if (is.na(margin)) "[Shift at which the confidence interval first includes the margin]" else vapply(unique(x$arm), function(a) {
+      i <- which(x$arm == a & open)
+      lead <- if (several) paste0(a, ": ") else ""
+      if (length(i)) paste0(lead, "The confidence interval first includes ", null, " at a shift of ", minus(format(x$shift[i[1]])), ".") else
+        paste0(lead, "The confidence interval excludes ", null, " for all shifts shown.")
+    }, "")
+  }
   miss <- attr(x, "missing")
   if (!is.null(miss)) {
     notes <- c(paste0("Imputed values: ", paste(names(miss), miss, collapse = ", "), ". Imputations: ",
                       attr(x, "imputations"), "."), notes)
   }
   add_notes(ft, c(notes, data_note_table(FALSE)))
+}
+
+# Note under the tipping-point table of an equivalence trial: for each direction
+# of the shifts, the first shift at which the interval is not inside the range
+equivalence_tip <- function(x, margin, lead) {
+  out <- x$lower <= margin[1] | x$upper >= margin[2]
+  say <- function(keep, way) {
+    s <- x$shift[keep]
+    o <- out[keep][order(abs(s))]
+    s <- s[order(abs(s))]
+    paste0(way, if (any(o)) paste0("the confidence interval first reaches a limit of the equivalence range at a shift of ",
+                                   minus(format(s[which(o)[1]]))) else
+      "the confidence interval stays inside the equivalence range for all shifts shown", ".")
+  }
+  text <- if (all(x$shift >= 0) || all(x$shift <= 0)) say(TRUE, "") else
+    paste(say(x$shift >= 0, "With positive shifts, "), say(x$shift <= 0, "with negative shifts, "))
+  paste0(lead, toupper(substring(text, 1, 1)), substring(text, 2))
 }

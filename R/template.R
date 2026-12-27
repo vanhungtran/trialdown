@@ -83,9 +83,9 @@ check_options <- function(design, product, multicentre, endpoint, comparison, cl
   if (comparison == "noninferiority" && !design %in% c("parallel", "crossover")) {
     stop2("Non-inferiority needs a control group: use design = \"parallel\" or \"crossover\".")
   }
-  if (comparison == "equivalence" && (design != "parallel" || !endpoint %in% c("continuous", "binary") || cluster)) {
-    stop2("The text on equivalence is written for two arms in parallel groups with endpoint = \"continuous\" or ",
-          "\"binary\", without clusters.")
+  if (comparison == "equivalence" && (design != "parallel" || endpoint != "continuous" || cluster)) {
+    stop2("The text on equivalence is written for two arms in parallel groups with endpoint = \"continuous\", ",
+          "without clusters.")
   }
   if (cluster && (design != "parallel" || endpoint == "time_to_event")) {
     stop2("The text on randomised clusters is written for design = \"parallel\" with endpoint = \"continuous\" or \"binary\".")
@@ -189,7 +189,7 @@ resolve_template <- function(lines, options = template_options()) {
 #'   with two stages; the default for a drug) or `"binary"` (a success rate that is
 #'   compared with a performance goal; the default for a device).
 #' @param comparison `"superiority"` or, in a trial with a control, `"noninferiority"`, or
-#'   `"equivalence"` for two arms in parallel groups with a continuous or binary endpoint.
+#'   `"equivalence"` for two arms in parallel groups with a continuous endpoint.
 #' @param cluster Are groups of participants randomised, such as practices or schools?
 #'   For a parallel design with a continuous or binary endpoint.
 #' @return The folder, invisibly.

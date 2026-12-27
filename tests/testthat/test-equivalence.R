@@ -63,6 +63,7 @@ test_that("equivalence is offered for two arms in parallel groups only", {
   expect_true(template_options("parallel", comparison = "equivalence")$equivalence)
   expect_error(template_options("crossover", comparison = "equivalence"), "parallel groups")
   expect_error(template_options("parallel", endpoint = "time_to_event", comparison = "equivalence"), "parallel groups")
+  expect_error(template_options("parallel", endpoint = "binary", comparison = "equivalence"), "continuous")
   expect_error(template_options("parallel", comparison = "equivalence", cluster = TRUE, multicentre = FALSE), "without clusters")
   expect_identical(check_study(equivalence_study())$message[check_study(equivalence_study())$field == "sample_size"], character())
 })
@@ -76,4 +77,36 @@ test_that("tlf_effect() prints the equivalence range", {
   shell <- unlist(tlf_effect(margin = c(NA, NA))$body$dataset)
   expect_true("Equivalence range" %in% shell)
   expect_false("Non-inferiority margin" %in% shell)
+})
+
+test_that("the tipping point of an equivalence trial looks in both directions", {
+  read_study(example_study())
+  x <- data.frame(arm = "Product X", shift = seq(-6, 6, 2), estimate = c(-9, -6, -3, 0, 3, 6, 9),
+                  se = 1, df = 100, lower = c(-15, -12, -9, -6, -3, 0, 3), upper = c(-3, 0, 3, 6, 9, 12, 15),
+                  p = 0.5)
+  note <- function(...) paste(flextable::information_data_chunk(tlf_tipping(x, ...))$txt, collapse = " ")
+  expect_match(note(margin = c(-10, 10)), "With positive shifts, the confidence interval first reaches a limit of the equivalence range at a shift of 4", fixed = TRUE)
+  expect_match(note(margin = c(-10, 10)), "with negative shifts, the confidence interval first reaches a limit of the equivalence range at a shift of \u22124", fixed = TRUE)
+  expect_match(note(margin = c(-20, 20)), "stays inside the equivalence range for all shifts shown", fixed = TRUE)
+  expect_match(note(margin = c(NA, NA)), "[Shifts at which the confidence interval first reaches a limit of the equivalence range]", fixed = TRUE)
+  up <- x[x$shift >= 0, ]
+  expect_match(note(margin = c(-10, 10)), "With positive", fixed = TRUE)
+  expect_match(paste(flextable::information_data_chunk(tlf_tipping(up, margin = c(-10, 10)))$txt, collapse = " "),
+               "The confidence interval first reaches a limit of the equivalence range at a shift of 4", fixed = TRUE)
+})
+
+test_that("shifts of both signs give no warning about their sign", {
+  set.seed(5)
+  d <- data.frame(TRTP = factor(rep(c("Vehicle", "Product X"), each = 40), c("Vehicle", "Product X")), BASE = rnorm(80, 20, 4))
+  d$CHG <- -0.5 * d$BASE + rnorm(80, 0, 3)
+  d$CHG[c(3, 45, 60)] <- NA
+  expect_no_warning(x <- tipping_point(d, CHG ~ TRTP + BASE, control = "Vehicle", shifts = seq(-4, 4, 2), imputations = 5))
+  expect_identical(sort(unique(x$shift)), seq(-4, 4, 2))
+})
+
+test_that("fig_forest() draws no limits for an equivalence range not yet known", {
+  read_study(example_study())
+  x <- data.frame(label = c("Primary analysis", "Per-protocol set"), estimate = c(1, 2), lower = c(-3, -2), upper = c(5, 6))
+  expect_no_error(fig_forest(x, margin = c(NA, NA)))
+  expect_no_error(fig_forest(x, margin = c(-15, 15)))
 })

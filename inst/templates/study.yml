@@ -14,7 +14,7 @@ phase: "[Phase]"
 # dose-selection trial is a parallel one with the section interim: below, a factorial
 # trial one with the section factors:
 design: parallel
-# if: !cluster && !noninferiority && interim == "none" && !factorial
+# if: !cluster && !noninferiority && !equivalence && interim == "none" && !factorial
 design_text: "[Randomised, double-blind, placebo-controlled, parallel-group trial]"
 # end
 # if: factorial
@@ -31,6 +31,9 @@ design_text: "[Randomised, double-blind, placebo-controlled, parallel-group tria
 # end
 # if: !cluster && noninferiority
 design_text: "[Randomised, double-blind, active-controlled, parallel-group non-inferiority trial]"
+# end
+# if: equivalence
+design_text: "[Randomised, double-blind, active-controlled, parallel-group equivalence trial]"
 # end
 # if: cluster && !noninferiority
 design_text: "[Cluster-randomised, controlled, parallel-group trial]"
@@ -68,11 +71,14 @@ design_text: "[Randomised, open-label, single-dose, two-period, two-sequence cro
 sequences: ["Test then Reference", "Reference then Test"]
 washout: "[Length of the washout, at least 5 terminal half-lives of the substance]"
 # end
-# if: comparative && !noninferiority
-comparison: superiority       # superiority or noninferiority
+# if: comparative && !noninferiority && !equivalence
+comparison: superiority       # superiority, noninferiority or equivalence
 # end
 # if: comparative && noninferiority
-comparison: noninferiority    # superiority or noninferiority
+comparison: noninferiority    # superiority, noninferiority or equivalence
+# end
+# if: equivalence
+comparison: equivalence       # superiority, noninferiority or equivalence
 # end
 # if: design == "dose_escalation"
 design: dose_escalation       # parallel, crossover, dose_escalation or single_arm
@@ -384,11 +390,14 @@ objectives:
 # end
 # if: comparative && !factorial
   - type: primary
-# if: !noninferiority
+# if: !noninferiority && !equivalence
     objective: "[To compare the effect of the test product with that of the control on ...]"
 # end
 # if: noninferiority
     objective: "[To show that the effect of the test product on ... is not inferior to that of the control]"
+# end
+# if: equivalence
+    objective: "[To show that the effect of the test product on ... is equivalent to that of the control]"
 # end
 # if: endpoint == "continuous"
     endpoint: "[Variable, unit, time point, for example change from baseline to week 12]"
@@ -602,7 +611,7 @@ exclusion:                    # not printed in the analysis plan
 sample_size:
 # if: endpoint == "continuous"
   type: continuous
-# if: !noninferiority && !selection && !factorial
+# if: !noninferiority && !equivalence && !selection && !factorial
   delta: "[difference to detect]"
 # end
 # if: factorial
@@ -617,6 +626,12 @@ sample_size:
 # end
 # if: noninferiority
   # margin: test product minus control; below 0 if a high value is good, above 0 if a low value is good
+  margin: "[margin]"
+  delta: 0                    # true difference that is assumed
+# end
+# if: equivalence
+  # margin: one number m for the equivalence range -m to m, or two numbers [lower, upper],
+  # test product minus control; a range that is not symmetric needs a reason in the protocol
   margin: "[margin]"
   delta: 0                    # true difference that is assumed
 # end
@@ -681,9 +696,12 @@ sample_size:
   rationale: "[Source of the response rate of no interest, and why the other rate would matter to patients.]"
 # end
 # if: comparative
-# if: !noninferiority
+# if: !noninferiority && !equivalence
   alpha: 0.05
   sides: 2
+# end
+# if: equivalence
+  alpha: 0.025                # each of the two one-sided tests: a two-sided 95% confidence interval
 # end
 # if: noninferiority
   alpha: 0.025                # one-sided, as the two-sided 95% confidence interval
@@ -702,10 +720,10 @@ sample_size:
   dropout: "[proportion that leaves the trial early without an event, for example 0.10]"
 # end
   planned:                    # number in the protocol; check_study() compares it
-# if: !noninferiority
+# if: !noninferiority && !equivalence
   rationale: "[Source of the assumptions, and why the difference matters to patients.]"
 # end
-# if: noninferiority
+# if: noninferiority || equivalence
   rationale: "[Source of the assumptions.]"
 # end
 # end

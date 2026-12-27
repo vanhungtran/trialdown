@@ -11,7 +11,7 @@ test_that("blocks are kept or left out, also inside each other", {
 
 combinations <- expand.grid(design = c(designs, "single_arm"),
                             endpoint = c("continuous", "binary", "time_to_event", "tumour_response", "none"),
-                            comparison = c("superiority", "noninferiority"), cluster = c(FALSE, TRUE),
+                            comparison = c("superiority", "noninferiority", "equivalence"), cluster = c(FALSE, TRUE),
                             product = c("drug", "device"), pk = c(FALSE, TRUE), multicentre = c(FALSE, TRUE),
                             report = c("tables", "csr"), interim = c("none", "group_sequential", "adaptive", "dose_selection"),
                             factorial = c(FALSE, TRUE), bioequivalence = c(FALSE, TRUE), stringsAsFactors = FALSE)
@@ -40,13 +40,14 @@ documents <- documents[!duplicated(lapply(documents, `[[`, "lines"))]
 test_that("the options fit each other, or the message says what does", {
   # 16 kinds of parallel trial without and 9 with interim analyses (2 endpoints, 2 products and 2
   # designs, and the selection of a dose for a drug and a continuous endpoint), 1 factorial
-  # (drug, continuous, superiority), 4 of a cross-over, 2 of a dose escalation, and of one arm 2 with a tumour response
+  # (drug, continuous, superiority), 2 of equivalence (continuous, 2 products), 4 of a cross-over, 2 of a dose escalation, and of one arm 2 with a tumour response
   # (drug) and 4 with a success rate; each with or without pk, in both reports. A bioequivalence
   # study is a cross-over (drug, no endpoint, superiority), with or without several centres
   n <- table(combinations$design)
-  expect_equal(as.vector(n[c("parallel", "crossover", "dose_escalation", "single_arm")]), c((16 + 9 + 1) * 8, 4 * 8 + 8, 2 * 8, 2 * 4 + 2 * 8))
+  expect_equal(as.vector(n[c("parallel", "crossover", "dose_escalation", "single_arm")]), c((16 + 9 + 1 + 2) * 8, 4 * 8 + 8, 2 * 8, 2 * 4 + 2 * 8))
   expect_equal(sum(combinations$bioequivalence), 8)
   expect_equal(sum(combinations$factorial), 8)
+  expect_equal(sum(combinations$comparison == "equivalence"), 2 * 8)
   expect_equal(sum(combinations$interim != "none"), 9 * 8)
   expect_equal(sum(combinations$interim == "dose_selection"), 8)
   expect_identical(template_options("single_arm")$endpoint, "tumour_response")
@@ -122,6 +123,7 @@ test_that("every combination gives a study file without errors", {
     # The study file says what the text was made for
     expect_identical(primary_type(s), combinations$endpoint[i])
     expect_identical(is_noninferiority(s), combinations$comparison[i] == "noninferiority")
+    expect_identical(is_equivalence(s), combinations$comparison[i] == "equivalence")
     expect_identical(is_cluster(s), combinations$cluster[i])
     expect_identical(interim_type(s), combinations$interim[i])
     expect_identical(is_factorial(s), combinations$factorial[i])

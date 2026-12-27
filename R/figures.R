@@ -682,7 +682,7 @@ fig_forest <- function(data = NULL, label = "label", estimate = "estimate",
   lines_at <- function(m) if (percent) fmt_num(100 * m, digits) else minus(format(m))
   note <- if (!is.null(margin) && length(margin) == 2 && (shell || !anyNA(margin))) {
     paste0("Dashed lines: ", if (anyNA(margin)) "limits of equivalence" else paste(lines_at(margin), collapse = " and "), ".")
-  } else if (!is.null(margin) && (shell || !is.na(margin))) {
+  } else if (!is.null(margin) && length(margin) == 1 && (shell || !is.na(margin))) {
     paste0("Dashed line: ", if (is.na(margin)) "margin of non-inferiority" else lines_at(margin), ".")
   }
   if (shell && !is.null(margin)) margin <- if (ratio) exp(1.3 * side) else 1.3 * side

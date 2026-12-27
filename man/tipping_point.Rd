@@ -30,7 +30,9 @@ tlf_tipping(x, digits = 2, margin = 0)
 \item{shifts}{Values added to the imputed values, in the units of the
 endpoint. Use the sign that means worse: \code{0:8} if a high value is bad,
 \code{-(0:8)} if a high value is good. If the difference from the control grows with
-the shifts, a warning says so.}
+the shifts, a warning says so. In an equivalence trial a shift in either
+direction can change the conclusion: use shifts of both signs, for example
+\code{seq(-8, 8, 2)}, and no warning is given.}
 
 \item{imputations}{Number of imputations.}
 
@@ -43,8 +45,10 @@ restored afterwards.}
 
 \item{digits}{Decimal places of the estimates.}
 
-\item{margin}{Non-inferiority margin. The note under the table then says at which shift
-the confidence interval first includes the margin instead of zero.}
+\item{margin}{Non-inferiority margin, or the lower and upper limit of an
+equivalence range. The note under the table then says at which shift the
+confidence interval first includes the margin instead of zero, or, for each
+direction of the shifts, at which shift it first reaches a limit of the range.}
 }
 \value{
 \code{tipping_point()} returns a data frame with one row per comparison and
