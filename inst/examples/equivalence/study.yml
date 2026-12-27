@@ -1,0 +1,270 @@
+# An invented trial. The product, the sponsor, the people and all numbers do not
+# exist; the file shows what a complete study.yml looks like.
+
+id: "DEMO-10"
+title: "A randomised, double-blind, active-controlled, parallel-group equivalence trial of a new formulation of Product X cream against the current formulation in adults with moderate atopic dermatitis"
+short_title: "New formulation of Product X cream in atopic dermatitis"
+phase: "3"
+design: parallel              # parallel, crossover, dose_escalation or single_arm
+design_text: "Randomised, double-blind, active-controlled, parallel-group, multicentre equivalence trial"
+comparison: equivalence       # superiority, noninferiority or equivalence
+product_type: drug            # drug or device
+style: navy
+indication: "Moderate atopic dermatitis"
+centres: "8 centres in 2 countries"
+planned_period: "March 2029 to March 2031"
+duration: "up to 18 weeks (screening up to 2 weeks, treatment 12 weeks, follow-up 4 weeks)"
+confidentiality: "This document is confidential and belongs to Example Pharma. The trial is an invented example: the sponsor, the product, the people and the data do not exist."
+
+registry:
+  EU CT number: "2099-000010-00-00 (invented)"
+  ClinicalTrials.gov: "NCT00000010 (invented)"
+
+sponsor:
+  name: "Example Pharma"
+  address: "1 Example Street, 1000 Exampletown"
+
+contacts:
+  - role: Sponsor representative
+    name: "Dr A. Example"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 01"
+    email: "a.example@example.org"
+  - role: Principal investigator
+    name: "Prof. B. Sample"
+    organisation: "Example University Hospital"
+    phone: "+00 000 000 02"
+    email: "b.sample@example.org"
+  - role: Medical monitor
+    name: "Dr F. Model"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 03"
+    email: "f.model@example.org"
+  - role: Drug safety
+    name: "G. Pattern"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 04"
+    email: "safety@example.org"
+  - role: Trial statistician
+    name: "C. Demo"
+    organisation: "Example Statistics"
+    email: "c.demo@example.org"
+  - role: Data management
+    name: "D. Test"
+    organisation: "Example Data"
+    email: "d.test@example.org"
+  - role: Monitoring
+    name: "E. Trial"
+    organisation: "Example Monitoring"
+    email: "e.trial@example.org"
+  - role: Central laboratory
+    name: "H. Specimen"
+    organisation: "Example Laboratory"
+    email: "h.specimen@example.org"
+
+arms:
+  - id: A
+    label: "New formulation"
+    product: "Product X 1% cream, new formulation"
+    dose: "Thin layer on all lesions, twice daily for 12 weeks"
+    route: "Topical"
+  - id: B
+    label: "Current formulation"
+    product: "Product X 1% cream, current formulation"
+    dose: "Thin layer on all lesions, twice daily for 12 weeks"
+    route: "Topical"
+    control: true
+
+schema:
+  screening: "up to 2 weeks"
+  treatment: "12 weeks"
+  follow_up: "4 weeks"
+
+objectives:
+  - type: primary
+    objective: "To show that the effect of the new formulation of Product X cream on the severity of atopic dermatitis after 12 weeks is equivalent to that of the current formulation"
+    endpoint: "Change from baseline to week 12 in the Eczema Area and Severity Index (EASI)"
+    estimand:
+      population: "Adults with moderate atopic dermatitis as defined by the eligibility criteria"
+      treatment: "New formulation compared with current formulation of Product X cream, each twice daily with the same emollient"
+      variable: "Change from baseline to week 12 in the EASI"
+      summary: "Difference between the formulations in mean change (new minus current)"
+      intercurrent_events:
+        - event: "Discontinuation of the study cream for any reason"
+          strategy: treatment policy
+          detail: "EASI values after the event are collected and used"
+        - event: "Use of rescue medication (topical corticosteroid) or of another treatment for atopic dermatitis that the protocol does not allow"
+          strategy: hypothetical
+          detail: "Values after the event are set to missing, and the analysis estimates the outcome had no such treatment been available"
+  - type: secondary
+    objective: "To compare the proportions of participants with a marked improvement"
+    endpoint: "EASI-75 (reduction of at least 75% from baseline) at week 12"
+    estimand:
+      population: "Adults with moderate atopic dermatitis as defined by the eligibility criteria"
+      treatment: "New formulation compared with current formulation of Product X cream, each twice daily with the same emollient"
+      variable: "EASI-75 at week 12 without use of rescue medication before it"
+      summary: "Difference between treatments in the proportion of participants"
+      intercurrent_events:
+        - event: "Discontinuation of the study cream for any reason"
+          strategy: treatment policy
+          detail: "EASI values after the event are collected and used"
+        - event: "Use of rescue medication (topical corticosteroid) or of another treatment for atopic dermatitis that the protocol does not allow"
+          strategy: composite variable
+          detail: "A participant who used it counts as not having reached EASI-75"
+  - type: secondary
+    objective: "To compare the effect on itch"
+    endpoint: "Change from baseline to week 12 in the weekly mean of the peak itch score (0 to 10)"
+    estimand:
+      population: "Adults with moderate atopic dermatitis as defined by the eligibility criteria"
+      treatment: "New formulation compared with current formulation of Product X cream, each twice daily with the same emollient"
+      variable: "Change from baseline to week 12 in the weekly mean of the peak itch score"
+      summary: "Difference between treatments in mean change"
+      intercurrent_events:
+        - event: "Discontinuation of the study cream for any reason"
+          strategy: treatment policy
+          detail: "Itch scores after the event are collected and used"
+        - event: "Use of rescue medication (topical corticosteroid) or of another treatment for atopic dermatitis that the protocol does not allow"
+          strategy: hypothetical
+          detail: "Values after the event are set to missing, and the analysis estimates the outcome had no such treatment been available"
+  - type: safety
+    objective: "To describe the safety and local tolerability of the two formulations"
+    endpoint: "Adverse events and vital signs up to week 16, application site reactions, laboratory values up to week 12"
+
+inclusion:
+  - "Age 18 to 70 years"
+  - "Atopic dermatitis by the criteria of Hanifin and Rajka for at least 1 year"
+  - "EASI above 7 and up to 21 at screening and at baseline"
+  - "Atopic dermatitis on 5% to 20% of the body surface at baseline"
+  - "Weekly mean of the peak itch score of at least 4 in the 7 days before day 1, calculated from at least 4 daily scores"
+  - "For women who can become pregnant: negative pregnancy test and effective contraception from screening to 4 weeks after the last application"
+  - "Willing and able to apply the cream, keep the electronic diary and attend the visits"
+  - "Written informed consent given before any trial procedure"
+exclusion:
+  - "Systemic treatment for atopic dermatitis within 4 weeks before baseline, or treatment with a monoclonal antibody for it within 12 weeks"
+  - "Topical anti-inflammatory treatment for atopic dermatitis within 1 week before baseline"
+  - "Phototherapy within 4 weeks before baseline"
+  - "Active skin infection that needs treatment"
+  - "Another skin disease or scarring in the affected areas that would disturb the assessment"
+  - "Known hypersensitivity to a component of either formulation"
+  - "Alanine aminotransferase or aspartate aminotransferase above 2 times the upper limit of normal at screening"
+  - "Pregnancy or breast-feeding"
+  - "Participation in another trial with an investigational product within 4 weeks before baseline"
+  - "Any other condition that, in the judgement of the investigator, would put the participant at risk or disturb the assessments"
+
+sample_size:
+  type: continuous
+  margin: 2.5                 # equivalence range -2.5 to 2.5 EASI points, new minus current formulation
+  delta: 0                    # true difference that is assumed
+  sd: 7.5
+  unit: "EASI points"
+  alpha: 0.025                # each of the two one-sided tests: a two-sided 95% confidence interval
+  power: 0.90
+  dropout: 0.10
+  planned: 524
+  rationale: "The standard deviations of the change in the EASI after 12 weeks were 7.5 points in trial 301 and 7.2 points in trial 302 of the current formulation against vehicle. The 10% are participants without a value at week 12, for any reason including rescue medication."
+
+analysis_sets:
+  - name: Screened set
+    definition: "All participants who gave informed consent."
+    use: "Disposition"
+  - name: Full analysis set (FAS)
+    definition: "All randomised participants, analysed in the arm to which they were randomised."
+    use: "Primary and secondary efficacy analyses"
+  - name: Per-protocol set (PPS)
+    definition: "Participants of the FAS without an important protocol deviation that could affect the primary endpoint."
+    use: "Supplementary analysis of the primary endpoint"
+  - name: Safety set
+    definition: "All participants who applied the study cream at least once, analysed by the treatment received."
+    use: "Safety analyses"
+
+statistics: "The change from baseline to week 12 in the EASI is compared between the formulations by analysis of covariance with treatment, centre and baseline EASI. Values that are missing, or set to missing after rescue medication, are replaced by multiple imputation within each arm that uses the EASI at weeks 4 and 8. The formulations are equivalent if the 95% confidence interval of the difference lies inside −2.5 to 2.5 points."
+
+# Facts that more than one document uses. The documents read them as study$facts$...
+facts:
+  rescue: "clobetasone butyrate 0.05% cream"
+  compliance: 80              # percent; a lower compliance is an important deviation
+  relevant_change: 6.6        # EASI points in one participant
+  imputations: 100            # data sets of the multiple imputation
+  seed: 20310414              # seed of the multiple imputation
+
+milestones:
+  approval: 2029-02-19         # last decision of the two Member States
+  database_lock: 2031-04-14
+  unblinding: 2031-04-15
+
+schedule_notes:
+  - "Screening takes place 8 to 14 days before day 1. Visits after day 1 have a window of plus or minus 3 days."
+  - "The diary is kept every day from 7 days before day 1 to week 12."
+  - "Adverse events are recorded from the signature of the consent form."
+
+documents:
+  protocol:
+    version: "1.0"
+    date: 2028-11-20
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2028-09-11
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2028-11-20
+        author: "C. Demo"
+        changes: "Comments of the investigators included; first version for submission"
+    signatures:
+      - role: Sponsor representative
+        name: "Dr A. Example"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Trial statistician
+        name: "C. Demo"
+  sap:
+    version: "1.0"
+    date: 2029-02-26
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2029-01-15
+        author: "C. Demo"
+        changes: First draft
+      - version: "0.2"
+        date: 2029-02-05
+        author: "C. Demo"
+        changes: "Tipping-point analysis in both directions added"
+      - version: "1.0"
+        date: 2029-02-26
+        author: "C. Demo"
+        changes: "Steps of the multiple imputation and analysis windows added; version for signature"
+    signatures:
+      - role: Trial statistician (author)
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+  report:
+    title: Clinical Study Report
+    version: "1.0"
+    date: 2031-07-28
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2031-05-26
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2031-07-28
+        author: "C. Demo"
+        changes: "Comments of the investigators and of the sponsor included; version for signature"
+    signatures:
+      - role: Trial statistician
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+
+abbreviations:
+  EASI: Eczema Area and Severity Index
+  EASI-75: Reduction of the EASI by at least 75% from baseline
+  WHODrug: WHO Drug Dictionary (WHODrug Global)

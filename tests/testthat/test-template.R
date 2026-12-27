@@ -408,3 +408,18 @@ test_that("the documents of a bioequivalence study keep nothing of an efficacy t
     }
   }
 })
+
+test_that("every reference that a template cites is in its references.bib", {
+  bib <- read_lines(pkg_file("templates", "references.bib"))
+  cited_in <- function(lines) {
+    text <- paste(lines, collapse = "\n")
+    found <- unique(regmatches(text, gregexpr("(?<=\\[|; )@[A-Za-z][A-Za-z0-9_-]*", text, perl = TRUE))[[1]])
+    setdiff(found, "@key")  # the guidance shows how to cite: [@key]
+  }
+  for (i in seq_len(nrow(combinations))) {
+    options <- do.call(template_options, combinations[i, ])
+    keys <- sub("^@[a-z]+\\{([^,]+),.*$", "@\\1", grep("^@[a-z]+\\{", resolve_template(bib, options), value = TRUE))
+    cited <- unique(unlist(lapply(masters, function(f) cited_in(document_lines(f, options)))))
+    expect_identical(setdiff(cited, keys), character(), info = label_of(i))
+  }
+})

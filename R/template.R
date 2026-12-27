@@ -53,6 +53,7 @@ design_name <- function(study) {
 example_name <- function(options) {
   if (isTRUE(options$bioequivalence)) return("bioequivalence")
   if (isTRUE(options$factorial)) return("factorial")
+  if (isTRUE(options$equivalence)) return("equivalence")
   if (is.null(options$interim) || identical(options$interim, "none")) options$design else options$interim
 }
 
@@ -314,7 +315,8 @@ check_example <- function(options) {
   }
   own <- template_options(design, pk = design == "dose_escalation" || isTRUE(options$bioequivalence),
                           multicentre = design %in% c("parallel", "single_arm"), interim = options$interim %||% "none",
-                          factorial = isTRUE(options$factorial), bioequivalence = isTRUE(options$bioequivalence))
+                          factorial = isTRUE(options$factorial), bioequivalence = isTRUE(options$bioequivalence),
+                          comparison = if (isTRUE(options$equivalence)) "equivalence" else "superiority")
   for (k in c("pk", "endpoint", "comparison", "cluster", "multicentre")) {
     if (!identical(options[[k]], own[[k]])) {
       stop2("The finished example of this design has ", k, " = ", own[[k]], "; use example = FALSE for a template with ",
