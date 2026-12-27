@@ -177,7 +177,7 @@ analysis_sets:
     definition: "All participants who applied the study cream at least once, analysed by the treatment received."
     use: "Safety analyses"
 
-statistics: "The change from baseline to week 12 in the EASI is compared between the formulations by analysis of covariance with treatment, centre and baseline EASI. Values that are missing, or set to missing after rescue medication, are replaced by multiple imputation within each arm that uses the EASI at weeks 4 and 8. The formulations are equivalent if the 95% confidence interval of the difference lies inside −2.5 to 2.5 points."
+statistics: "The change from baseline to week 12 in the EASI is compared between the formulations by analysis of covariance with treatment, centre and baseline EASI. Values that are missing, or set to missing after rescue medication, are replaced by multiple imputation from the EASI at weeks 4 and 8, with means that depend on the arm. The formulations are equivalent if the 95% confidence interval of the difference lies inside −2.5 to 2.5 points."
 
 # Facts that more than one document uses. The documents read them as study$facts$...
 facts:

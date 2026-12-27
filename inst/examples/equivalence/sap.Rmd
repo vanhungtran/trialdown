@@ -7,7 +7,7 @@ link-citations: true
 ---
 
 <!--
-Statistical analysis plan of the invented trial DEMO-01. Facts that the documents share stand
+Statistical analysis plan of the invented trial DEMO-10. Facts that the documents share stand
 in study.yml and are printed from there. render_trial() writes the Word file.
 -->
 
@@ -104,7 +104,7 @@ estimand_table(3)
 
 ## Study design
 
-`r study$design_text` in `r study$centres`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatments. The trial is designed to show that Product X is superior to vehicle. The allocation ratio is 1:1.
+`r study$design_text` in `r study$centres`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatments. The trial is designed to show that the new formulation is equivalent to the current one. The allocation ratio is 1:1.
 
 ```{r fig-schema, fig.cap="Study design"}
 fig_schema()
@@ -206,7 +206,7 @@ Intercurrent events are handled as stated in the estimand (Table \@ref(tab:tbl-e
 
 Missing values are a separate matter: the value was wanted for the estimand and is not there. The numbers of values that are used, set to missing and missing are given by treatment (Table \@ref(tab:tbl-shell-values)); the reasons for discontinuation are part of the disposition.
 
-The primary analysis assumes that values are missing at random given treatment, centre, baseline EASI and the recorded values of the participant at the other visits. The other visits matter: participants use rescue medication because their eczema is bad, and the EASI at weeks 4 and 8 shows this. The assumption cannot be tested with the data, and section \@ref(sensitivity) examines what follows if it is wrong. Missing values are not replaced by the last observation.
+The primary analysis assumes that values are missing at random given treatment, centre, baseline EASI and the recorded values of the participant at the other visits. The other visits matter: participants use rescue medication because their eczema is bad, and the EASI at weeks 4 and 8 shows this. The assumption cannot be tested with the data, and section \@ref(sensitivity) examines what follows if it is wrong. Missing values are not replaced by the last observation. The imputation model has its own means for each arm. Values of participants of the new formulation are not imputed from the current formulation, because that would make the arms more alike and favour equivalence (draft EMA guideline on non-inferiority and equivalence comparisons, EMA/301654/2025).
 
 The EASI is calculated only if all four body regions were assessed [@hanifin2001]. The weekly mean of the peak itch score is calculated from at least 4 of the 7 daily values; with fewer values it is missing.
 
@@ -216,7 +216,7 @@ No interim analysis is planned. The medical monitor of the sponsor reviews blind
 
 ## Multiplicity and significance level {#multiplicity}
 
-The trial has one primary endpoint and one primary comparison, tested at the two-sided 5% level, so no adjustment is needed for it. The secondary endpoints are tested in the order of Table \@ref(tab:tbl-objectives), EASI-75 first and the itch score second, each at the two-sided 5% level, and only as long as all earlier tests, including the primary one, were significant. All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
+The trial has one primary endpoint and one primary comparison. Equivalence is shown by two one-sided tests, each at the level of 2.5%, one against the lower and one against the upper limit of the range; this is what the comparison of the two-sided 95% confidence interval with the range amounts to. Equivalence is claimed only if both tests reject their null hypotheses, so no adjustment is needed. The secondary endpoints are described and not tested; their p-values, for a difference of 0, are descriptive. Confidence intervals are two-sided with a level of 95%.
 
 ## Data handling conventions {#conventions}
 
@@ -267,7 +267,7 @@ The efficacy analyses use the full analysis set unless stated otherwise.
 
 ### Hypotheses
 
-The mean changes under Product X and vehicle are written $\mu_T$ and $\mu_C$. The null hypothesis $H_0: \mu_T - \mu_C = 0$ is tested against the alternative $H_1: \mu_T - \mu_C \neq 0$.
+The mean changes under the new and the current formulation are written $\mu_N$ and $\mu_C$. The null hypothesis $H_0: \mu_N - \mu_C \leq -2.5$ or $\mu_N - \mu_C \geq 2.5$ is tested against the alternative $H_1: -2.5 < \mu_N - \mu_C < 2.5$.
 
 ### Primary analysis {#primary-analysis}
 
@@ -277,7 +277,7 @@ The change from baseline to week 12 in the EASI is compared between treatments b
 2. Analysis. The ANCOVA is fitted to each of the `r study$facts$imputations` data sets.
 3. Combination. The results are combined by Rubin's rules [@rubin1987] with the degrees of freedom of Barnard and Rubin [@barnard1999].
 
-The result is the difference between the model means of Product X and vehicle, with its 95% confidence interval (CI) and the two-sided p-value. The model means are those at the mean baseline EASI, with equal weight for each centre. The null hypothesis is rejected if p < 0.05.
+The result is the difference between the model means of the new and the current formulation with its 95% confidence interval (CI). The model means are those at the mean baseline EASI, with equal weight for each centre. The formulations are equivalent if the CI lies entirely inside the range of −2.5 to 2.5 points. The p-value for a difference of 0 is descriptive.
 
 ### Checks of the model
 
@@ -287,9 +287,8 @@ The ANCOVA is fitted to the values recorded at week 12, and its residuals are pl
 
 Sensitivity analyses address the same estimand under other assumptions about missing values.
 
-1. Tipping point. The imputed values of Product X at week 12 are made worse in steps of 2 EASI points, up to 16 points, and each step is analysed like the primary analysis. The step at which the confidence interval first includes zero is reported and judged for plausibility. With a shift of 16 points, participants with a missing value would on average have moved from moderate to severe eczema.
-2. Copy reference. Values that are missing after a participant stopped Product X are imputed as if the participant had been in the vehicle arm from the start [@carpenter2013]. All other missing values, also those of participants who used rescue medication, are imputed as in the primary analysis.
-3. Mixed model for repeated measures (MMRM). The changes at weeks 4, 8 and 12 are analysed without imputation, with treatment, visit, centre, baseline EASI, treatment by visit and baseline by visit as fixed effects and an unstructured covariance matrix, fitted by restricted maximum likelihood. It makes the same assumption about missing values as the primary analysis and shows whether the result depends on the imputation. The degrees of freedom are the number of participants with a value at week 12 that is used, minus the number of coefficients of the ANCOVA. If the model does not converge, a first-order autoregressive correlation with a variance for each visit takes the place of the unstructured matrix.
+1. Tipping point. The imputed values of the new formulation at week 12 are shifted in steps of 2 EASI points, up to 16 points upwards and downwards, and each step is analysed like the primary analysis. For each direction, the step at which the confidence interval first reaches a limit of the equivalence range is reported and judged for plausibility. With a shift of 16 points upwards, participants with a missing value would on average have moved from moderate to severe eczema; with 16 points downwards, most of them would be below an EASI of 0.
+2. Mixed model for repeated measures (MMRM). The changes at weeks 4, 8 and 12 are analysed without imputation, with treatment, visit, centre, baseline EASI, treatment by visit and baseline by visit as fixed effects and an unstructured covariance matrix, fitted by restricted maximum likelihood. It makes the same assumption about missing values as the primary analysis and shows whether the result depends on the imputation. The degrees of freedom are the number of participants with a value at week 12 that is used, minus the number of coefficients of the ANCOVA. If the model does not converge, a first-order autoregressive correlation with a variance for each visit takes the place of the unstructured matrix.
 
 ### Supplementary analyses
 
@@ -363,7 +362,8 @@ None.
 - P-values have three decimals; smaller ones are given as "<0.001".
 - Rounding is the last step. A final 5 is rounded away from zero, as SAS does.
 - Estimates and confidence limits have two decimals.
-- Treatments appear in the order Product X, vehicle, under the labels of Table \@ref(tab:tbl-arms).
+- Treatments appear in the order new formulation, current formulation, under the labels of Table \@ref(tab:tbl-arms).
+- Differences are new minus current formulation, the direction in which the equivalence range is given.
 - The title of each output states its analysis set. One program, the source file of the report, makes all outputs.
 
 # Computing environment
@@ -467,7 +467,7 @@ tlf_terms(any = "Any concomitant medication", shell_labels = c("ATC class", "Sub
 ```
 
 ```{r shell-primary, tab.id="tbl-shell-primary", tab.cap="Shell: primary analysis of the primary endpoint"}
-tlf_effect(notes = paste0("Analysis of covariance with treatment, centre and baseline EASI after multiple imputation (",
+tlf_effect(margin = c(-2.5, 2.5), notes = paste0("Analysis of covariance with treatment, centre and baseline EASI after multiple imputation (",
                           study$facts$imputations, " data sets)."))
 ```
 
@@ -487,12 +487,12 @@ tlf_table(data.frame(
   check.names = FALSE,
   " " = c("EASI-75 reached, n (%)", "Not reached: EASI recorded, n (%)", "Not reached: rescue medication, n (%)",
           "Not reached: no EASI at week 12, n (%)", "Standardised proportion (%)",
-          "Difference from vehicle (percentage points)", "95% confidence interval", "p-value",
+          "Difference from the current formulation (percentage points)", "95% confidence interval", "p-value",
           "Odds ratio (95% confidence interval)",
           "Sensitivity analysis with imputed values: difference (95% confidence interval)"),
-  "Product X (N = XX)" = c(rep("XX (XX.X)", 4), "XX.X", "XX.X", "XX.X to XX.X", "0.XXX", "X.XX (X.XX to X.XX)",
+  "New formulation (N = XX)" = c(rep("XX (XX.X)", 4), "XX.X", "XX.X", "XX.X to XX.X", "0.XXX", "X.XX (X.XX to X.XX)",
                            "XX.X (XX.X to XX.X)"),
-  "Vehicle (N = XX)" = c(rep("XX (XX.X)", 4), "XX.X", "", "", "", "", "")
+  "Current formulation (N = XX)" = c(rep("XX (XX.X)", 4), "XX.X", "", "", "", "", "")
 ), widths = c(3.1, 1.8, 1.6), notes = c(
   "Logistic regression with treatment, centre and baseline EASI; proportions standardised to the full analysis set.",
   "Shell: XX stands for a number."
@@ -517,10 +517,10 @@ tlf_change(at = "Week 12", params = c("ALT (U/L)", "Systolic blood pressure (mmH
 
 ```{r shell-shift, tab.id="tbl-shell-shift", tab.cap="Shell: laboratory values against the reference range"}
 shift <- expand.grid(Baseline = c("Low", "Normal", "High"), Parameter = c("Haemoglobin (g/L)", "ALT (U/L)"))[2:1]
-shift[c("Product X: low", "Product X: normal", "Product X: high", "Vehicle: low", "Vehicle: normal", "Vehicle: high")] <- "XX"
+shift[c("New: low", "New: normal", "New: high", "Current: low", "Current: normal", "Current: high")] <- "XX"
 shift$Parameter <- ifelse(shift$Baseline == "Low", as.character(shift$Parameter), "")
 tlf_table(shift, widths = c(1.6, 0.7, rep(0.7, 6)), notes = c(
-  "Number of participants by the category at baseline (rows) and at week 12 (columns).",
+  "Number of participants by the category at baseline (rows) and at week 12 (columns). New: new formulation; current: current formulation.",
   "Shell: XX stands for a number."
 ))
 ```
@@ -566,12 +566,12 @@ fig_profile(visits = c("Baseline", "Week 4", "Week 8", "Week 12"), ylab = "Mean 
 ```
 
 ```{r shell-analyses, include=FALSE}
-analyses <- c("Primary analysis", "Copy reference", "Mixed model for repeated measures", "Per-protocol set",
+analyses <- c("Primary analysis", "Mixed model for repeated measures", "Per-protocol set",
               "Treatment policy for all events",
               paste(c("Women", "Men", "Below 40 years", "40 years and older"), "(n = XX)"))
 ```
 
 ```{r fig-shell-forest, fig.cap="Shell: treatment difference in the planned analyses"}
-fig_forest(shell_labels = analyses, xlab = "Difference in the mean change of the EASI (95% CI)",
-           favours = c("Product X better", "vehicle better"))
+fig_forest(shell_labels = analyses, margin = c(-2.5, 2.5), xlab = "Difference in the mean change of the EASI (95% CI)",
+           favours = c("New formulation better", "current formulation better"))
 ```
