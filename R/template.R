@@ -23,7 +23,8 @@ template_options <- function(design = "parallel", product = "drug", pk = FALSE,
   check_options(design, product, multicentre, endpoint, comparison, cluster, interim, factorial, bioequivalence)
   tumour <- endpoint == "tumour_response"
   list(design = design, product = product, pk = pk, multicentre = multicentre, report = report, endpoint = endpoint,
-       comparison = comparison, noninferiority = comparison == "noninferiority", cluster = cluster,
+       comparison = comparison, noninferiority = comparison == "noninferiority", equivalence = comparison == "equivalence",
+       cluster = cluster,
        comparative = design %in% c("parallel", "crossover") && !bioequivalence, tumour = tumour, goal = design == "single_arm" && !tumour,
        interim = interim, bounds = interim %in% c("group_sequential", "adaptive"), selection = interim == "dose_selection",
        factorial = factorial, bioequivalence = bioequivalence)
@@ -81,6 +82,10 @@ check_options <- function(design, product, multicentre, endpoint, comparison, cl
   }
   if (comparison == "noninferiority" && !design %in% c("parallel", "crossover")) {
     stop2("Non-inferiority needs a control group: use design = \"parallel\" or \"crossover\".")
+  }
+  if (comparison == "equivalence" && (design != "parallel" || !endpoint %in% c("continuous", "binary") || cluster)) {
+    stop2("The text on equivalence is written for two arms in parallel groups with endpoint = \"continuous\" or ",
+          "\"binary\", without clusters.")
   }
   if (cluster && (design != "parallel" || endpoint == "time_to_event")) {
     stop2("The text on randomised clusters is written for design = \"parallel\" with endpoint = \"continuous\" or \"binary\".")
@@ -183,7 +188,8 @@ resolve_template <- function(lines, options = template_options()) {
 #'   also `"binary"` or `"time_to_event"`. For a single arm `"tumour_response"` (cohorts
 #'   with two stages; the default for a drug) or `"binary"` (a success rate that is
 #'   compared with a performance goal; the default for a device).
-#' @param comparison `"superiority"` or, in a trial with a control, `"noninferiority"`.
+#' @param comparison `"superiority"` or, in a trial with a control, `"noninferiority"`, or
+#'   `"equivalence"` for two arms in parallel groups with a continuous or binary endpoint.
 #' @param cluster Are groups of participants randomised, such as practices or schools?
 #'   For a parallel design with a continuous or binary endpoint.
 #' @return The folder, invisibly.
@@ -218,7 +224,7 @@ create_trial <- function(path,
                          style = c("navy", "teal", "grey"),
                          example = FALSE,
                          endpoint = NULL,
-                         comparison = c("superiority", "noninferiority"),
+                         comparison = c("superiority", "noninferiority", "equivalence"),
                          cluster = FALSE) {
   design <- match.arg(design)
   interim <- if (design %in% interim_designs) design else "none"
@@ -431,7 +437,7 @@ use_document <- function(document, path, design = NULL, example = FALSE, report 
   study <- read_study(file.path(path, "study.yml"))
   own <- study$design %||% "parallel"
   has <- list(design = design_name(study), endpoint = primary_type(study), cluster = is_cluster(study),
-              comparison = if (is_noninferiority(study)) "noninferiority" else "superiority")
+              comparison = if (is_noninferiority(study)) "noninferiority" else if (is_equivalence(study)) "equivalence" else "superiority")
   asked <- list(design = design, endpoint = endpoint, cluster = cluster, comparison = comparison)
   for (k in names(asked)) if (!is.null(asked[[k]]) && !identical(asked[[k]], has[[k]])) {
     stop2("The study.yml in '", path, "' has ", k, " = ", has[[k]], ". For a trial with ", k, " = ", asked[[k]], " give a new folder.")

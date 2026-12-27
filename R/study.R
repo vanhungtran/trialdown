@@ -239,21 +239,21 @@ check_study <- function(study = current_study()) {
   if (!is_blank(study$primary_endpoint) && !is.null(kinds) && !study$primary_endpoint %in% kinds) {
     add("error", "primary_endpoint", "is '", study$primary_endpoint, "'; for this design use ", paste(kinds, collapse = " or "))
   }
-  if (!is_blank(study$comparison) && !study$comparison %in% c("superiority", "noninferiority")) {
-    add("error", "comparison", "is '", study$comparison, "'; use superiority or noninferiority")
+  if (!is_blank(study$comparison) && !study$comparison %in% c("superiority", "noninferiority", "equivalence")) {
+    add("error", "comparison", "is '", study$comparison, "'; use superiority, noninferiority or equivalence")
   }
   if (!is.null(study$interim)) {
     it <- tryCatch(interim_design(study), error = function(e) e)
     if (inherits(it, "error")) {
       add("error", "interim", conditionMessage(it))
     } else if (identical(it$type, "dose_selection")) {
-      if (!identical(study$design %||% "parallel", "parallel") || length(study$arms) < 3 || is_noninferiority(study) ||
+      if (!identical(study$design %||% "parallel", "parallel") || length(study$arms) < 3 || is_noninferiority(study) || is_equivalence(study) ||
           is_cluster(study) || !identical(primary_type(study), "continuous")) {
         add("error", "interim", "the selection of a dose is written for two or more doses and one control in parallel groups, ",
             "a test of superiority and a continuous endpoint")
       }
     } else if (!is.null(it)) {
-      if (!identical(study$design %||% "parallel", "parallel") || length(study$arms) != 2 || is_noninferiority(study) ||
+      if (!identical(study$design %||% "parallel", "parallel") || length(study$arms) != 2 || is_noninferiority(study) || is_equivalence(study) ||
           is_cluster(study) || !primary_type(study) %in% c("continuous", "binary")) {
         add("error", "interim", "is written for two arms in parallel groups, a test of superiority and a continuous or binary endpoint")
       }
@@ -266,11 +266,16 @@ check_study <- function(study = current_study()) {
   }
   if (is_factorial(study)) {
     for (p in factorial_problems(study)) add("error", "factors", p)
-    if (!identical(study$design %||% "parallel", "parallel") || is_noninferiority(study) || is_cluster(study) ||
+    if (!identical(study$design %||% "parallel", "parallel") || is_noninferiority(study) || is_equivalence(study) || is_cluster(study) ||
         !is.null(study$interim) || !identical(primary_type(study), "continuous")) {
       add("error", "factors", "a factorial trial is written for parallel groups, a test of superiority and a continuous ",
           "endpoint, without an interim analysis")
     }
+  }
+  if (is_equivalence(study) && (!identical(study$design %||% "parallel", "parallel") || length(study$arms) != 2 ||
+                                is_cluster(study) || !primary_type(study) %in% c("continuous", "binary"))) {
+    add("error", "comparison", "equivalence is written for two arms in parallel groups with a continuous or binary ",
+        "endpoint, without clusters")
   }
   files <- documents_beside(study)
   fields <- fields_of(files)
@@ -381,8 +386,8 @@ check_study <- function(study = current_study()) {
   if (!is.null(fits) && !is_blank(study$primary_endpoint) && study$primary_endpoint %in% kinds && fits != study$primary_endpoint) {
     add("error", "sample_size", "type is ", size, ", but the primary endpoint is ", study$primary_endpoint)
   }
-  if (!is_blank(study$sample_size$margin) && !is_noninferiority(study)) {
-    add("error", "sample_size", "a margin is given, but the comparison is not noninferiority")
+  if (!is_blank(study$sample_size$margin) && !is_noninferiority(study) && !is_equivalence(study)) {
+    add("error", "sample_size", "a margin is given, but the comparison is neither noninferiority nor equivalence")
   }
   n <- tryCatch(sample_size(study), error = function(e) e)
   if (inherits(n, "error")) {

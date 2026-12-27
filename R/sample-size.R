@@ -148,6 +148,7 @@ sample_size <- function(study = current_study()) {
     if (!is.null(interim)) stop2("an interim analysis of a factorial trial is not covered; use type: none")
     return(factorial_sample_size(study, s, num, empty, type, k, inferiority, cluster, crossover))
   }
+  if (is_equivalence(study)) return(equivalence_sample_size(study, num, empty, type, k, cluster, crossover, interim))
   a <- list(alpha = num("alpha", if (inferiority) 0.025 else 0.05), power = num("power"),
             sides = num("sides", if (inferiority) 1 else 2), dropout = num("dropout", 0),
             delta = num("delta", if (inferiority) 0 else NA), sd = num("sd"), p_control = num("p_control"), p_test = num("p_test"),
@@ -439,6 +440,7 @@ comparison_text <- function(study, n, raw, show, count, cluster) {
   } else {
     paste(count(n$per_arm), "evaluable participants per arm")
   }
+  if (isTRUE(n$equivalence)) return(equivalence_size_text(study, n, raw, show, who))
   if (!is.null(n$interim)) {
     fixed <- if (is.null(n$fixed_per_arm) || is.na(n$fixed_per_arm)) "[number]" else n$fixed_per_arm
     text <- paste0("Analysed once, a ", sides, " ", test, " at the ", show("alpha", "5%"), " level would need ", fixed,

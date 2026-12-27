@@ -89,6 +89,7 @@ reference:
   - fig_schema
   - sample_size
   - noninferiority_text
+  - equivalence_text
   - two_stage
   - two_stage_rate
   - stage_numbers

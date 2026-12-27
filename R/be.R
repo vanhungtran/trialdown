@@ -81,17 +81,7 @@ be_power <- function(cv, ratio = 0.95, n, alpha = 0.05, limits = c(0.8, 1.25)) {
   df <- sum(n) - 2
   if (df < 1) return(0)
   se <- sqrt(log(cv^2 + 1) / 2 * sum(1 / n))
-  crit <- stats::qt(1 - alpha, df)
-  lo <- (log(limits[1]) - log(ratio)) / se
-  hi <- (log(limits[2]) - log(ratio)) / se
-  # Both tests reject when Z lies between lo + crit S and hi - crit S, S^2 = chi^2_df / df
-  top <- (hi - lo) / (2 * crit)
-  if (top <= 0) return(0)
-  f <- function(x) {
-    s <- sqrt(x / df)
-    pmax(0, stats::pnorm(hi - crit * s) - stats::pnorm(lo + crit * s)) * stats::dchisq(x, df)
-  }
-  stats::integrate(f, 0, df * top^2, rel.tol = 1e-10, abs.tol = 0, subdivisions = 500L)$value
+  tost_power((log(limits[1]) - log(ratio)) / se, (log(limits[2]) - log(ratio)) / se, df, alpha)
 }
 
 # Sample size of a 2 x 2 cross-over for average bioequivalence

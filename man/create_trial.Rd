@@ -16,7 +16,7 @@ create_trial(
   style = c("navy", "teal", "grey"),
   example = FALSE,
   endpoint = NULL,
-  comparison = c("superiority", "noninferiority"),
+  comparison = c("superiority", "noninferiority", "equivalence"),
   cluster = FALSE
 )
 }
@@ -62,7 +62,8 @@ also \code{"binary"} or \code{"time_to_event"}. For a single arm \code{"tumour_r
 with two stages; the default for a drug) or \code{"binary"} (a success rate that is
 compared with a performance goal; the default for a device).}
 
-\item{comparison}{\code{"superiority"} or, in a trial with a control, \code{"noninferiority"}.}
+\item{comparison}{\code{"superiority"} or, in a trial with a control, \code{"noninferiority"}, or
+\code{"equivalence"} for two arms in parallel groups with a continuous or binary endpoint.}
 
 \item{cluster}{Are groups of participants randomised, such as practices or schools?
 For a parallel design with a continuous or binary endpoint.}
