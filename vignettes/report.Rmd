@@ -76,7 +76,7 @@ knitr::kable(data.frame(`Data set` = paste0("`", names(need), "`"), `One row per
 * `adtrt` is made from `adsl` if there is no file for it. In a cross-over trial it is needed, because a participant receives several treatments.
 * `adeff` holds the primary endpoint only. If your file has several endpoints, keep one: `d$adeff <- subset(d$adeff, PARAMCD == "EASI")`.
 * `adlb` and `advs` hold the parameters that the tables are to print, with one record per participant and visit.
-* `adpc`, `adpp` and `PKFL` are for reports with pharmacokinetics.
+* `adpc`, `adpp` and `PKFL` are for reports with pharmacokinetics. In a bioequivalence study `adpp` also needs `TRTSEQP` and `APERIOD`, the sequence and the period of each parameter, and there is no `adeff`.
 * The columns with the treatment hold the labels or the ids of `arms` in `study.yml`.
 * `RESCFL` marks values after an intercurrent event that the primary analysis sets to missing. `COMPL` is the compliance in percent.
 
