@@ -29,6 +29,7 @@ The argument `design` of `create_trial()` selects the text, the tables and the f
 | several doses against one control; the interim analysis selects one dose or stops the trial | `"dose_selection"` | `"continuous"` | analysis of covariance in each stage; a closed test combines a Dunnett test of the doses in the first stage with the test of the selected dose in the second |
 | two treatments, each against its own control, in four arms (2 x 2) | `"factorial"` | `"continuous"` | analysis of covariance with both treatments; each is compared with its control in all participants, and the interaction is estimated |
 | each participant takes single doses of a test and a reference product | `"bioequivalence"` | none: Cmax and AUC0-t | analysis of variance of the log values; 90% confidence interval of the ratio of the geometric means |
+| one group of participants has one or two diagnostic tests and the reference standard | `"diagnostic"` | `"accuracy"` | sensitivity and specificity against the reference standard, with Wilson confidence intervals; two tests in the same participants compared by the exact McNemar test |
 
 The first endpoint of a design is the default, except for a device in a single arm, where it is `"binary"`. Two arguments change the question of a trial with a control:
 
@@ -344,6 +345,34 @@ writeLines(strwrap(sample_size_text()))
 
 The protocol, the plan and the report follow the ICH guideline M13A (ICH 2024): no test for carry-over, a period with a concentration before the dose above 5% of its Cmax left out, and no value removed because it looks like an outlier. `tlf_be()`, `tlf_be_anova()` and `fig_be()` show the result. `create_trial("demo", design = "bioequivalence", example = TRUE)` creates the finished example.
 
+## Diagnostic accuracy
+
+```{r, fig.height = fig_height(fig_schema(read_study(example_study("diagnostic")))), fig.alt = "Drawing of a study of diagnostic accuracy: enrolment, two index tests side by side, the reference standard and follow-up"}
+study <- read_study(example_study("diagnostic"))
+fig_schema()
+```
+
+`design = "diagnostic"` gives a study of the accuracy of one or two index tests against a reference standard, in one group of participants and without arms to compare. The texts are written for tests that are medical devices, so `product = "device"` is the default of this design. The target condition, the reference standard and the index tests stand in `study.yml`, and `positive` says which result counts as positive:
+
+```yaml
+primary_endpoint: accuracy
+target_condition: "influenza A or B, as RT-PCR of a nasopharyngeal swab shows it"
+reference_standard: "RT-PCR for influenza A and B of a nasopharyngeal swab taken within 2 hours of the nasal swabs, done in the central laboratory by staff who do not know the results of the index tests"
+index_tests:
+  - id: TESTA
+    label: "Test A"
+    description: "Lateral-flow test A (invented) for the antigens of influenza A and B on an anterior nasal swab, read by eye by the practice nurse"
+    positive: "A visible line for influenza A or B, with a visible control line, read at 15 minutes"
+```
+
+`type: accuracy` under `sample_size:` finds the number of participants with which the confidence intervals of the expected sensitivity and specificity have a given width, from the prevalence of the target condition:
+
+```{r}
+writeLines(strwrap(sample_size_text()))
+```
+
+Each index test is compared with the reference standard in a 2 x 2 table (`tlf_cross()`). `accuracy()` gives the sensitivity, specificity, predictive values and likelihood ratios; the intervals of the proportions are score intervals (Wilson), which the guidance of the FDA (2007) recommends. Indeterminate results are left out of the primary analysis and counted as wrong in a sensitivity analysis. `paired_accuracy()` compares two tests done in the same participants: the p-value is that of the exact McNemar test, and the interval of the difference that of Tango (1998). `tlf_accuracy()`, `tlf_paired()` and `fig_flow()` show the results. The protocol, the plan and the report follow the items of STARD 2015 (Bossuyt and others 2015). `create_trial("demo", design = "diagnostic", example = TRUE)` creates the finished example.
+
 ## Trials without a template
 
 There is no template text for
@@ -353,11 +382,16 @@ There is no template text for
 * a binary endpoint or the time to an event in a cross-over trial, and the time to an event in a trial with clusters;
 * within-person trials with a binary endpoint, with sites treated one after the other, or with more than two sites;
 * an interim analysis with the time to an event or non-inferiority, and one with more than two arms that does not select a single dose;
-* stepped-wedge designs, and factorial designs other than a 2 x 2 design of a drug with a continuous endpoint.
+* stepped-wedge designs, and factorial designs other than a 2 x 2 design of a drug with a continuous endpoint;
+* studies of diagnostic accuracy with a test that gives a continuous result (ROC curves), with more than two index tests, with the reference standard for only some participants, or with randomised groups.
 
 If one of the designs is close, create its files and rewrite the primary analysis. With `type: none` the calculation of the sample size is described in your own words under `rationale`.
 
 ## References
+
+Bossuyt PM, Reitsma JB, Bruns DE, and others (2015). STARD 2015: an updated list of essential items for reporting diagnostic accuracy studies. *BMJ* 351, h5527.
+
+FDA (2007). Statistical guidance on reporting results from studies evaluating diagnostic tests: guidance for industry and FDA staff. US Food and Drug Administration. <https://www.fda.gov/media/71147/download>
 
 ICH (2024). M13A: Bioequivalence for immediate-release solid oral dosage forms. Step 4, 23 July 2024. International Council for Harmonisation of Technical Requirements for Pharmaceuticals for Human Use.
 
@@ -368,3 +402,5 @@ Kahan BC, Hall SS, Beller EM, and others (2023). Consensus statement for protoco
 Pandis N, Chung B, Scherer RW, Elbourne D, Altman DG (2017). CONSORT 2010 statement: extension checklist for reporting within person randomised trials. *BMJ* 357, j2835.
 
 Simon R (1989). Optimal two-stage designs for phase II clinical trials. *Controlled Clinical Trials* 10(1), 1-10. <https://doi.org/10.1016/0197-2456(89)90015-9>
+
+Tango T (1998). Equivalence test and confidence interval for the difference in proportions for the paired-sample design. *Statistics in Medicine* 17(8), 891-908.
