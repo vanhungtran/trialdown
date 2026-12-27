@@ -29,6 +29,7 @@ The argument `design` of `create_trial()` selects the text, the tables and the f
 | several doses against one control; the interim analysis selects one dose or stops the trial | `"dose_selection"` | `"continuous"` | analysis of covariance in each stage; a closed test combines a Dunnett test of the doses in the first stage with the test of the selected dose in the second |
 | two treatments, each against its own control, in four arms (2 x 2) | `"factorial"` | `"continuous"` | analysis of covariance with both treatments; each is compared with its control in all participants, and the interaction is estimated |
 | each participant takes single doses of a test and a reference product | `"bioequivalence"` | none: Cmax and AUC0-t | analysis of variance of the log values; 90% confidence interval of the ratio of the geometric means |
+| all take the test product open label; those who respond are randomised to continue it or to switch to placebo | `"withdrawal"` | `"time_to_event"`, `"binary"` | the analysis of `"parallel"`: stratified log-rank test and hazard ratio of the time from randomisation to relapse, or logistic regression of a response kept up to a fixed visit |
 | one group of participants has one or two diagnostic tests and the reference standard | `"diagnostic"` | `"accuracy"` | sensitivity and specificity against the reference standard, with Wilson confidence intervals; two tests in the same participants compared by the exact McNemar test |
 
 The first endpoint of a design is the default, except for a device in a single arm, where it is `"binary"`. Two arguments change the question of a trial with a control:
@@ -373,6 +374,30 @@ writeLines(strwrap(sample_size_text()))
 
 Each index test is compared with the reference standard in a 2 x 2 table (`tlf_cross()`). `accuracy()` gives the sensitivity, specificity, predictive values and likelihood ratios; the intervals of the proportions are score intervals (Wilson), which the guidance of the FDA (2007) recommends. Indeterminate results are left out of the primary analysis and counted as wrong in a sensitivity analysis. `paired_accuracy()` compares two tests done in the same participants: the p-value is that of the exact McNemar test, and the interval of the difference that of Tango (1998). `tlf_accuracy()`, `tlf_paired()` and `fig_flow()` show the results. The protocol, the plan and the report follow the items of STARD 2015 (Bossuyt and others 2015). `create_trial("demo", design = "diagnostic", example = TRUE)` creates the finished example.
 
+## Randomised withdrawal
+
+```{r, fig.height = fig_height(fig_schema(read_study(example_study("withdrawal")))), fig.alt = "Drawing of a randomised withdrawal: screening, an open run-in with the test product, and randomisation of those who meet the criterion to continue it or to switch to placebo"}
+study <- read_study(example_study("withdrawal"))
+fig_schema()
+```
+
+`design = "withdrawal"` gives a randomised withdrawal. All participants take the test product open label in a run-in. Those who meet the criterion for randomisation at its end are randomised to continue it or to switch to placebo, and are followed until a relapse or the end of the randomised period. The text is written for a drug in two parallel groups and a test of superiority, without clusters or an interim analysis. The section `run_in:` in `study.yml` holds the open treatment, the length of the run-in and the criterion:
+
+```yaml
+run_in:
+  treatment: "Product W 100 mg once daily, open label"
+  duration: "16 weeks"
+  criterion: "EASI-75 at weeks 12 and 16 of the run-in, without an adverse event that stopped Product W"
+```
+
+The primary endpoint is the time from randomisation to relapse, the default of this design, or with `endpoint = "binary"` a response kept from randomisation up to a fixed visit. The design is a form of enrichment (FDA 2019): it estimates the effect of continuing the test product in participants who responded to it and tolerated it, not the effect of starting it, so the efficacy analyses use only the randomised participants. `share_randomised` under `sample_size:` is the proportion of the participants who start the run-in that is expected to meet the criterion, and the text on the sample size gives from it the number who are to start the run-in:
+
+```{r}
+writeLines(strwrap(sample_size_text()))
+```
+
+The documents describe the run-in set, the proportion of it that was randomised with its exact confidence interval, the baseline at the start of the run-in and at randomisation, a flow diagram with a box for the run-in, and the adverse events of the run-in, of the randomised period and of the first weeks after randomisation, when stopping the test product can cause events of its own. `create_trial("demo", design = "withdrawal", example = TRUE)` creates the finished example.
+
 ## Trials without a template
 
 There is no template text for
@@ -383,7 +408,8 @@ There is no template text for
 * within-person trials with a binary endpoint, with sites treated one after the other, or with more than two sites;
 * an interim analysis with the time to an event or non-inferiority, and one with more than two arms that does not select a single dose;
 * stepped-wedge designs, and factorial designs other than a 2 x 2 design of a drug with a continuous endpoint;
-* studies of diagnostic accuracy with a test that gives a continuous result (ROC curves), with more than two index tests, with the reference standard for only some participants, or with randomised groups.
+* studies of diagnostic accuracy with a test that gives a continuous result (ROC curves), with more than two index tests, with the reference standard for only some participants, or with randomised groups;
+* a randomised withdrawal with more than two arms, a device, non-inferiority or a continuous endpoint, and a placebo run-in before a parallel trial.
 
 If one of the designs is close, create its files and rewrite the primary analysis. With `type: none` the calculation of the sample size is described in your own words under `rationale`.
 
@@ -392,6 +418,8 @@ If one of the designs is close, create its files and rewrite the primary analysi
 Bossuyt PM, Reitsma JB, Bruns DE, and others (2015). STARD 2015: an updated list of essential items for reporting diagnostic accuracy studies. *BMJ* 351, h5527.
 
 FDA (2007). Statistical guidance on reporting results from studies evaluating diagnostic tests: guidance for industry and FDA staff. US Food and Drug Administration. <https://www.fda.gov/media/71147/download>
+
+FDA (2019). Enrichment strategies for clinical trials to support determination of effectiveness of human drugs and biological products: guidance for industry. US Food and Drug Administration. <https://www.fda.gov/media/121320/download>
 
 ICH (2024). M13A: Bioequivalence for immediate-release solid oral dosage forms. Step 4, 23 July 2024. International Council for Harmonisation of Technical Requirements for Pharmaceuticals for Human Use.
 
