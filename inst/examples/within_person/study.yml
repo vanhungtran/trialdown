@@ -207,3 +207,4 @@ documents:
       - role: Sponsor representative
         name: "Dr A. Example"
 abbreviations:
+  WHODrug: WHO Drug Dictionary (WHODrug Global)

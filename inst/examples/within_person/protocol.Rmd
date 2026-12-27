@@ -104,7 +104,7 @@ estimand_table()
 ## Design
 
 `r study$design_text`.
-Each participant receives both treatments at the same time, one on each of `r study$site_text`. Which treatment goes to which site is randomised.
+Each participant receives both treatments at the same time, one on each of `r study$site_text`. Which cream goes to which lesion is randomised.
 The trial is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The trial ends with the last visit of the last participant.
 
 ```{r fig-schema, fig.cap="Design of the trial"}
@@ -311,7 +311,7 @@ The changes from baseline to weeks 1 and 2 in the target lesion sign score are a
 
 ## Safety
 
-Adverse events at a treated site are summarised by the treatment of that site, with the number and percentage of participants and the number of events. All other adverse events, laboratory values and vital signs cannot be assigned to one treatment; they are summarised by allocation, laboratory values and vital signs by visit with the change from baseline. No tests are done.
+Adverse events at a target lesion are summarised by the treatment of that lesion, with the number and percentage of participants and the number of events. All other adverse events, laboratory values and vital signs cannot be assigned to one treatment; they are summarised by allocation, laboratory values and vital signs by visit with the change from baseline. No tests are done.
 
 ## Interim analysis {#interim-analysis}
 
