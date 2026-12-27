@@ -278,8 +278,15 @@ test_that("the finished example is a trial of its own", {
     # The full report, unless the tables are asked for
     expect_identical(study$documents$report$title, "Clinical Study Report")
     expect_error(create_trial(dir, design, example = TRUE), "Not overwriting")
+    csr <- read_lines(file.path(dir, "report.Rmd"))
     dir <- file.path(withr::local_tempdir(), "tables")
     suppressMessages(do.call(use_report, c(list(dir, "tables", design = design, example = TRUE), more)))
+    # The report of tables, listings and figures has no synopsis; an example made from the resolved
+    # text of the full report would lose the switch between the two
+    tables <- read_lines(file.path(dir, "report.Rmd"))
+    expect_true(any(grepl("^# Synopsis", csr)), info = name)
+    expect_false(any(grepl("^# Synopsis", tables)), info = name)
+    expect_true(any(grepl("^# Changes to the planned analyses", tables)), info = name)
     expect_setequal(list.files(dir), c("study.yml", "schedule.csv", "references.bib", "report.Rmd", code, "tables.Rproj"))
     expect_identical(read_study(file.path(dir, "study.yml"))$documents$report$title, "Statistical Report")
     # Another document of the same example
