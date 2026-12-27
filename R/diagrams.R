@@ -171,9 +171,10 @@ treatment_head <- function(study) {
 #' Design of the trial as a figure
 #'
 #' Draws the schema that ICH M11 asks for in section 1.2: the arms of a parallel
-#' design, the sequences and periods of a cross-over design, the steps of a dose
+#' design, the sequences and periods of a cross-over design, the two allocations of
+#' the treatments to the two sites of a within-person design, the steps of a dose
 #' escalation, or the cohorts and stages of a single-arm trial. Labels come from
-#' `arms:`, `sequences:`, `washout:` and `schema:` in `study.yml`, the numbers of
+#' `arms:`, `sequences:`, `sites:`, `washout:` and `schema:` in `study.yml`, the numbers of
 #' the stages from `sample_size:`.
 #'
 #' In `sequences:` the arms are separated by "then", as in
@@ -190,6 +191,7 @@ treatment_head <- function(study) {
 fig_schema <- function(study = current_study()) {
   switch(study$design %||% "parallel",
     crossover = schema_crossover(study),
+    within_person = schema_within(study),
     dose_escalation = schema_escalation(study),
     single_arm = schema_single(study),
     schema_parallel(study)
@@ -269,6 +271,34 @@ schema_crossover <- function(study) {
   diagram(boxes, arrows, text, notes = paste(c(
     "R: randomisation to a sequence.", if (!is_blank(study$washout)) paste0("Washout: ", study$washout, ".")
   ), collapse = " "))
+}
+
+# Two treatments at the same time, one on each site; the allocation is randomised
+schema_within <- function(study) {
+  alloc <- within_allocations(study)
+  arms <- arm_labels(study)
+  cols <- arm_colours(study)
+  steps <- lapply(1:2, function(i) c(alloc$first[i], alloc$second[i]))
+  e <- c(1.15, 1.5, 1.84, 2.05, 2.3, 5.1, 5.27, 5.45, 6.4) * diagram_width() / 6.4
+  gap <- 0.12
+  w <- (e[6] - e[5] - gap) / 2
+  x0 <- e[5] + c(0, w + gap)
+  h <- box_height(fit(arms, w, TRUE), "", 0.36)
+  y <- row_centres(2, h, 0.2)
+  mid <- mean(range(y))
+  boxes <- rbind(
+    side_box(study, "screening", "Screening", 0, e[1], y),
+    random_box(e[2], e[3], y),
+    do.call(rbind, lapply(1:2, function(i) {
+      a <- steps[[i]]
+      arm_box(x0, x0 + w, y[i], h, "", fit(a, w, TRUE), ifelse(a %in% arms, cols[match(a, arms)], look$rule))
+    })),
+    side_box(study, "follow_up", "Follow-up", e[8], e[9], y)
+  )
+  arrows <- rbind(line(e[1], mid, e[2], mid), split_lines(e[3:5], y), join_lines(c(x0[2] + w, e[7], e[8]), y))
+  text <- head_text(x0 + w / 2, alloc$sites, y, h)
+  diagram(boxes, arrows, text,
+          notes = "R: randomisation of the treatments to the two sites. Both sites are treated at the same time.")
 }
 
 schema_escalation <- function(study) {
@@ -365,13 +395,14 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
                      cluster = if (is_cluster(study)) "CLUSTID", study = current_study()) {
   shell <- is.null(adsl)
   if (shell) {
-    groups <- if (identical(study$design, "crossover")) unlist(study$sequences) else NULL
+    groups <- if (identical(study$design, "crossover")) unlist(study$sequences) else
+      if (is_within_person(study)) within_allocations(study)$label else NULL
     groups <- groups %||% arm_labels(study)
   } else {
     need(adsl, c(arm, randomised, cluster))
     flag <- adsl[[randomised]] %in% "Y"
     found <- unique(as.character(adsl[[arm]][flag]))
-    known <- c(arm_labels(study), unlist(study$sequences))
+    known <- c(arm_labels(study), unlist(study$sequences), if (is_within_person(study)) within_allocations(study)$label)
     groups <- c(intersect(known, found), setdiff(found, known))
   }
   k <- length(groups)

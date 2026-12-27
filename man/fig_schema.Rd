@@ -14,9 +14,10 @@ A ggplot. \code{\link[=fig_height]{fig_height()}} gives the height that suits it
 }
 \description{
 Draws the schema that ICH M11 asks for in section 1.2: the arms of a parallel
-design, the sequences and periods of a cross-over design, the steps of a dose
+design, the sequences and periods of a cross-over design, the two allocations of
+the treatments to the two sites of a within-person design, the steps of a dose
 escalation, or the cohorts and stages of a single-arm trial. Labels come from
-\verb{arms:}, \verb{sequences:}, \verb{washout:} and \verb{schema:} in \code{study.yml}, the numbers of
+\verb{arms:}, \verb{sequences:}, \verb{sites:}, \verb{washout:} and \verb{schema:} in \code{study.yml}, the numbers of
 the stages from \verb{sample_size:}.
 }
 \details{

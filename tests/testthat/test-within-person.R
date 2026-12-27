@@ -73,3 +73,16 @@ test_that("its simulated data have both sites of each participant, correlated", 
   expect_no_warning(said <- check_trial_data(d, study))
   expect_identical(said, character())
 })
+
+test_that("its schema shows the two allocations and the two sites", {
+  study <- within_study()
+  p <- fig_schema(study)
+  expect_s3_class(p, "ggplot")
+  words <- unlist(lapply(p$layers, function(l) as.character(l$data$label %||% character())))
+  expect_true(all(c("Left", "Right") %in% words))
+  expect_true(any(grepl("both sites|two sites", unlist(p$labels), ignore.case = TRUE)) ||
+              any(grepl("two sites", words)))
+  d <- example_trial_data(study, seed = 11)
+  expect_s3_class(fig_flow(d$adsl, arm = "TRTSEQP", study = study), "ggplot")
+  expect_s3_class(fig_flow(study = study), "ggplot")
+})
