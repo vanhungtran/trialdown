@@ -7,14 +7,15 @@
 example_study(
   design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm",
     "adaptive", "dose_selection", "factorial", "bioequivalence", "equivalence",
-    "diagnostic")
+    "diagnostic", "withdrawal")
 )
 }
 \arguments{
 \item{design}{\code{"parallel"}, \code{"crossover"}, \code{"within_person"}, \code{"dose_escalation"}, \code{"single_arm"},
 \code{"adaptive"}, \code{"dose_selection"}, \code{"factorial"}, \code{"bioequivalence"},
-\code{"equivalence"} for the parallel trial with \code{comparison = "equivalence"}, or
-\code{"diagnostic"} for the study of the accuracy of two rapid tests.}
+\code{"equivalence"} for the parallel trial with \code{comparison = "equivalence"},
+\code{"diagnostic"} for the study of the accuracy of two rapid tests, or \code{"withdrawal"}
+for the randomised withdrawal after an open run-in.}
 }
 \value{
 A file path.

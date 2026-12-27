@@ -305,10 +305,10 @@ Use one heading per item, 9.4.1 to 9.4.8, if each needs more than a paragraph (I
 <!-- end -->
 
 ```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
-# if: tumour
+# if: tumour || withdrawal
 schedule_table("schedule.csv")
 # end
-# if: !tumour
+# if: !tumour && !withdrawal
 # More than about 8 columns need a landscape page: see the help of schedule_table()
 schedule_table("schedule.csv", orientation = "portrait")
 # end
@@ -1174,7 +1174,7 @@ tlf_survival(eff, arm = "TRTP", times = c(12, 24, 36), unit = "weeks")
 fig_survival(eff, arm = "TRTP", xlab = "Months after randomisation")
 # end
 # if: withdrawal
-fig_survival(eff, arm = "TRTP", xlab = "Weeks after randomisation")
+fig_survival(eff, arm = "TRTP", xlab = "Weeks after randomisation", ylab = "Without a relapse (%)")
 # end
 ```
 
@@ -1506,7 +1506,9 @@ interactions <- rbind(
 row <- function(label, fit) {
   data.frame(label = label, arm_means(fit, "TRTP")$contrasts[c("arm", "estimate", "lower", "upper")])
 }
-left_early <- eff$CNSR == 1 & eff$EVNTDESC != "End of the trial" & eff$TRTP != control
+# Censored without leaving: at the end of the trial, or of the randomised period of a withdrawal
+left_early <- eff$CNSR == 1 & !eff$EVNTDESC %in% c("End of the trial", "End of the randomised period") &
+  eff$TRTP != control
 per_protocol <- adsl$USUBJID[adsl$PPROTFL == "Y"]
 models <- rbind(
   row("Primary analysis", fit),

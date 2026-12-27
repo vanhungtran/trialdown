@@ -128,6 +128,41 @@ test_that("the simulated data of a randomised withdrawal have the run-in", {
   expect_gt(rate[["FALSE"]], rate[["TRUE"]])
 })
 
+test_that("exposure, event days and the last laboratory visit follow the time in the randomised period", {
+  s <- rw_study()
+  d <- example_trial_data(s, seed = 1)
+  t <- d$adtte
+  days <- stats::setNames(pmax(1, round(7 * t$AVAL)), t$USUBJID)
+  x <- d$adex
+  expect_identical(x$TRTDURD, unname(days[x$USUBJID]))
+  expect_lte(max(x$TRTDURD), 252)
+  expect_gt(max(x$TRTDURD), 84)
+  e <- d$adae[d$adae$APHASE == "Randomised period", ]
+  expect_true(all(e$ASTDY >= 1 & e$ASTDY <= days[e$USUBJID] + 28))
+  stopped <- e$AEACN == "DRUG WITHDRAWN"
+  expect_identical(e$ASTDY[stopped], unname(days[e$USUBJID[stopped]]))
+  expect_true(all(d$addv$DVSTDY <= days[d$addv$USUBJID]))
+  expect_identical(levels(d$adlb$AVISIT), c("Baseline", "Week 4", "End of treatment"))
+  expect_true(all(days[d$adlb$USUBJID[d$adlb$AVISIT == "Week 4"]] >= 28))
+  # With a binary endpoint the time comes from the visits
+  b <- rw_study(primary_endpoint = "binary", sample_size = list(type = "binary", p_control = 0.4, p_test = 0.75,
+                                                                alpha = 0.05, power = 0.9, dropout = 0, share_randomised = 0.5))
+  expect_true(all(example_trial_data(b, seed = 1)$adex$TRTDURD %in% c(1, 28, 84, 168, 252)))
+})
+
+test_that("sensitivity analysis 1 of the report counts only those who left a withdrawal early", {
+  s <- rw_study()
+  eff <- subset(example_trial_data(s, seed = 1)$adtte, PARAMCD == "PRIM")
+  x <- read_lines(pkg_file("templates", "report.Rmd"))
+  i <- grep("^left_early <-", x)
+  expect_length(i, 1)
+  env <- list2env(list(eff = eff, control = control_arm(s)))
+  eval(parse(text = paste(x[i:(i + 1)], collapse = "\n")), env)
+  expect_true(any(eff$EVNTDESC == "End of the randomised period" & eff$TRTP != control_arm(s)))
+  expect_identical(env$left_early,
+                   eff$CNSR == 1 & eff$EVNTDESC != "End of the randomised period" & eff$TRTP != control_arm(s))
+})
+
 test_that("the disposition and the flow count the run-in", {
   s <- rw_study()
   d <- example_trial_data(s, seed = 1)

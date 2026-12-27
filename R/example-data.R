@@ -34,7 +34,10 @@
 #' `adtte` has the time from randomisation to relapse in weeks, in a randomised period of
 #' 36 weeks; with a binary endpoint, `adeff` has instead the maintained response (no relapse
 #' from randomisation up to the visit) at weeks 4, 12, 24 and 36. `adae` has the events of
-#' the run-in and of the randomised period, told apart by `APHASE`.
+#' the run-in and of the randomised period, told apart by `APHASE`. The randomised period
+#' ends at a relapse, when a participant leaves, or after 36 weeks: the duration of
+#' treatment in `adex`, the study days of adverse events and protocol deviations, and the
+#' last laboratory visit (`"End of treatment"`) follow this time.
 #'
 #' The data follow `primary_endpoint:` in the study file. If it is `binary`, `adeff` has
 #' the response as `"Y"` or `"N"` in `AVALC` and as 1 or 0 in `AVAL`. If it is
@@ -111,7 +114,10 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
     addv = sim_deviations(adsl[adsl$RANDFL == "Y", ], treated),
     adex = sim_exposure(treated, design)
   ), if (be) sim_be(treated, study) else sim_pk(treated, study))
-  if (is_withdrawal(study)) out$adae <- run_in_events(out$adae, adsl, study)
+  if (is_withdrawal(study)) {
+    out <- withdrawal_timing(out)
+    out$adae <- run_in_events(out$adae, adsl, study)
+  }
   if (design == "within_person") {
     out$adae <- within_events(out$adae, adsl, study)
     out$advs$TRTSEQP <- adsl$TRTSEQP[match(out$advs$USUBJID, adsl$USUBJID)]

@@ -1,0 +1,762 @@
+---
+output:
+  trialdown::trial_docx:
+    document: report
+bibliography: references.bib
+link-citations: true
+---
+
+<!--
+Clinical study report of the invented trial DEMO-13, a randomised withdrawal trial.
+Facts that the documents share stand in study.yml and are printed from there. The first
+chunks calculate all results, because the synopsis needs them; the text and the tables
+below print them. render_trial() writes the Word file.
+-->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "report")
+```
+
+```{r data, include=FALSE}
+# Simulated data. The first lines of simulate-data.R say how your own data take their place.
+source("simulate-data.R", local = TRUE)
+check_trial_data(d)
+
+adsl <- d$adsl
+randomised <- subset(adsl, RANDFL == "Y")
+
+# The open run-in as one group: the participants who started it, and the share of
+# them who met the criterion for randomisation, in percent, with its exact
+# (Clopper-Pearson) 95% confidence interval
+run_in_study <- study
+run_in_study$arms <- list(list(id = "RUNIN", label = "Run-in"))
+run_in <- subset(adsl, ENRLFL == "Y")
+run_in$RUNIN <- "Run-in"
+share <- 100 * c(nrow(randomised) / nrow(run_in), binom.test(nrow(randomised), nrow(run_in))$conf.int)
+
+# Participants per treatment received: the denominators of the safety tables
+N <- arm_n(subset(d$adtrt, TRTA != ""), "TRTA")
+
+# Treatment-emergent events, with the rules of the analysis plan for a missing
+# judgement. Events before the first dose are listed only.
+teae <- subset(d$adae, TRTEMFL == "Y")
+teae$AEREL[is.na(teae$AEREL)] <- "RELATED"
+teae$AESEV[is.na(teae$AESEV)] <- "SEVERE"
+
+# Events by the phase in which they began: the open run-in or the randomised period
+teae_run_in <- subset(teae, APHASE == "Run-in")
+teae <- subset(teae, APHASE == "Randomised period")
+
+# Columns of adsl that flag the analysis sets
+sets <- c(
+  "Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL",
+  "Safety set" = "SAFFL"
+)
+```
+
+```{r numbers, include=FALSE}
+# Numbers in the text, rounded like those of the tables
+arms <- arm_labels(study)                                  # Product W 100 mg, then placebo
+num <- function(x, digits = 2) sub("-", "\u2212", fmt_num(x, digits))
+percent <- function(k, n) paste0(fmt_num(100 * k / n), "%")
+share_of <- function(k, n) paste0(k, " of ", n, " (", percent(k, n), ")")
+ci <- function(lower, upper, digits = 2) paste0("95% CI ", num(lower, digits), " to ", num(upper, digits))
+p_value <- function(p) if (p < 0.001) "p < 0.001" else paste("p =", fmt_p(p))
+date_text <- function(x) {
+  x <- as.POSIXlt(as.Date(x))
+  paste(x$mday, month.name[x$mon + 1], x$year + 1900)
+}
+person <- function(role) Filter(function(x) x$role == role, study$contacts)[[1]]$name
+# Small numbers in words, for the start of a sentence
+word <- function(k, start = FALSE) {
+  if (k > 10) return(as.character(k))
+  x <- c("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")[k + 1]
+  if (start) paste0(toupper(substr(x, 1, 1)), substring(x, 2)) else x
+}
+# "a, b and c"
+listed <- function(x) if (length(x) < 2) x else paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
+# Participants with at least one row of data, per arm
+people <- function(data, arm = "TRTA") vapply(arms, function(a) length(unique(data$USUBJID[data[[arm]] %in% a])), 1L)
+# The most frequent preferred terms, counted by participants: "headache (8), nausea (7) and ..."
+frequent <- function(data, k = 3) {
+  once <- data[!duplicated(paste(data$USUBJID, data$AEDECOD)), ]
+  top <- head(sort(table(once$AEDECOD), decreasing = TRUE), k)
+  listed(paste0(tolower(names(top)), " (", top, ")"))
+}
+# The baseline table of the randomised participants adds the stratum of the randomisation
+baseline_vars <- c("Age (years)" = "AGE", "Sex" = "SEX", "Race" = "RACE", "Height (cm)" = "HEIGHTBL",
+                   "Weight (kg)" = "WEIGHTBL", "Body mass index (kg/m\u00b2)" = "BMIBL",
+                   "EASI on the first day of the run-in" = "STRAT1R")
+baseline_levels <- list(SEX = c("Female", "Male"), RACE = c("White", "Black", "Asian", "Other"),
+                        STRAT1R = c("EASI up to 30", "EASI above 30"))
+not_randomised <- subset(run_in, RANDFL == "N")
+```
+
+```{r results, include=FALSE}
+# ---- Primary analysis: stratified log-rank test and Cox model
+library(survival)
+eff <- subset(d$adtte, PARAMCD == "PRIM")
+eff$TRTP <- factor(eff$TRTP, arm_labels(study))
+fit <- coxph(Surv(AVAL, CNSR == 0) ~ TRTP + strata(STRAT1R), data = eff)
+primary <- arm_means(fit, "TRTP")
+control <- setdiff(arm_labels(study), primary$contrasts$arm)
+
+# The p-value is that of the log-rank test with the same strata
+primary$contrasts$p <- vapply(primary$contrasts$arm, function(arm) {
+  two <- droplevels(subset(eff, TRTP %in% c(arm, control)))
+  test <- survdiff(Surv(AVAL, CNSR == 0) ~ TRTP + strata(STRAT1R), data = two)
+  pchisq(test$chisq, 1, lower.tail = FALSE)
+}, 0)
+hr <- primary$contrasts                                    # hazard ratio of Product W to placebo
+n_arm <- table(eff$TRTP)
+relapses <- tapply(eff$CNSR == 0, eff$TRTP, sum)
+# Proportions without a relapse (Kaplan-Meier, in percent) at weeks 12, 24 and 36, and the
+# mean time without a relapse up to week 36
+curves <- survfit(Surv(AVAL, CNSR == 0) ~ TRTP, data = eff)
+km <- summary(curves, times = c(12, 24, 36), extend = TRUE)
+free <- function(week) stats::setNames(100 * km$surv[km$time == week], sub("TRTP=", "", km$strata[km$time == week]))
+above <- all(vapply(c(12, 24, 36), function(w) free(w)[[arms[1]]] > free(w)[[arms[2]]], NA))
+area <- arm_means(curves, "TRTP", tau = 36)
+proportional <- cox.zph(fit)$table["TRTP", "p"]
+
+# ---- Sensitivity and supplementary analyses, subgroups and centres
+row <- function(label, fit) {
+  data.frame(label = label, arm_means(fit, "TRTP")$contrasts[c("arm", "estimate", "lower", "upper")])
+}
+# Censored without leaving: at the end of the randomised period
+left_early <- eff$CNSR == 1 & eff$EVNTDESC != "End of the randomised period" & eff$TRTP != control
+per_protocol <- adsl$USUBJID[adsl$PPROTFL == "Y"]
+# Analysis 3: a stop of the randomised treatment for an adverse event counts as a relapse
+stopped <- eff$CNSR == 1 & eff$EVNTDESC == "Adverse event"
+# Analysis 4: the relapses as the investigators judged them
+judged <- subset(d$adtte, PARAMCD == "PRIMINV")
+judged$TRTP <- factor(judged$TRTP, arm_labels(study))
+models <- rbind(
+  row("Primary analysis", fit),
+  row("Early leavers of the test arm as events", update(fit, data = transform(eff, CNSR = ifelse(left_early, 0, CNSR)))),
+  row("Without strata", update(fit, . ~ TRTP)),
+  row("Discontinuation for an adverse event as relapse", update(fit, data = transform(eff, CNSR = ifelse(stopped, 0, CNSR)))),
+  row("Relapses as judged by the investigators", update(fit, data = judged)),
+  row("Per-protocol set", update(fit, data = subset(eff, USUBJID %in% per_protocol)))
+)
+sensitivity <- models[-1, ]
+# Analysis 1 with its log-rank test: if the conclusion changed, the plan asks for a tipping point
+leavers <- survdiff(Surv(AVAL, CNSR == 0) ~ TRTP + strata(STRAT1R), data = transform(eff, CNSR = ifelse(left_early, 0, CNSR)))
+p_leavers <- pchisq(leavers$chisq, 1, lower.tail = FALSE)
+
+# No row for a group with fewer than 5 events in an arm
+subgroup <- function(label, rows) {
+  z <- eff[rows, ]
+  if (all(table(z$TRTP[z$CNSR == 0]) >= 5)) row(label, update(fit, data = z))
+}
+who <- adsl[match(eff$USUBJID, adsl$USUBJID), ]
+models <- rbind(
+  models,
+  subgroup("Women", who$SEX == "Female"),
+  subgroup("Men", who$SEX == "Male"),
+  subgroup("Below 40 years", who$AGE < 40),
+  subgroup("40 years and older", who$AGE >= 40)
+)
+
+# Test of the interaction with the treatment, added to the primary model
+interaction <- function(label, group) {
+  main <- update(fit, . ~ . + GROUP, data = transform(eff, GROUP = group))
+  p <- anova(main, update(main, . ~ . + TRTP:GROUP))[2, 4]
+  data.frame(Factor = label, `p-value for the interaction with treatment` = fmt_p(p),
+             check.names = FALSE)
+}
+interactions <- rbind(
+  interaction("Sex", who$SEX),
+  interaction("Age below 40 years", who$AGE < 40)
+)
+centres <- tapply(eff$CNSR == 0, list(eff$SITEID, eff$TRTP), function(y) paste(sum(y), "of", length(y)), default = "0 of 0")
+shown <- models$label[-(1:6)]
+
+# ---- Safety
+ae_run <- length(unique(teae_run_in$USUBJID))
+ae_rand <- people(teae)
+early <- people(subset(teae, ASTDY <= 28))
+serious_run <- subset(teae_run_in, AESER == "Y")
+serious <- subset(teae, AESER == "Y")
+deaths <- sum(d$adae$AEOUT %in% "FATAL")
+compliance <- tapply(d$adex$COMPL, factor(d$adex$TRTA, arms), mean)
+exposure <- tapply(d$adex$TRTDURD, factor(d$adex$TRTA, arms), median)   # days of randomised treatment
+both <- rbind(teae_run_in, teae)
+severe <- sum(both$AESEV == "SEVERE")
+# Events of special interest of the protocol
+special <- subset(both, AEDECOD %in% c("Herpes zoster", "Eczema herpeticum", "Neutrophil count decreased") |
+                    (AEBODSYS == "Infections and infestations" & AESER == "Y") | startsWith(AEBODSYS, "Neoplasms"))
+low_compliance <- sum(d$adex$COMPL < as.numeric(study$facts$compliance))
+# Vital signs outside the limits of the analysis plan
+outside <- subset(d$advs, (PARAMCD == "SYSBP" & (AVAL < 90 | AVAL > 160)) | (PARAMCD == "DIABP" & (AVAL < 50 | AVAL > 100)) |
+                    (PARAMCD == "PULSE" & (AVAL < 50 | AVAL > 120)))
+```
+
+<!-- if: report == "csr" -->
+# Title page {.hidden}
+
+```{r cover}
+cover_page()
+```
+
+The first participant gave consent on 6 April 2027, and the last visit took place on 8 June 2029. The coordinating investigator was `r person("Principal investigator")`. `r person("Sponsor representative")` of `r study$sponsor$name` is responsible for this report. The trial was conducted in accordance with Good Clinical Practice, including the archiving of essential documents.
+
+\newpage
+
+# Synopsis
+
+```{r synopsis}
+synopsis_table()
+```
+
+**Participants.** `r nrow(adsl)` people were screened and `r nrow(run_in)` started the open run-in with Product W. `r nrow(randomised)` of them (`r fmt_num(share[1], 1)`%) met the criterion for randomisation and were randomised, `r n_arm[[arms[1]]]` to continue Product W and `r n_arm[[arms[2]]]` to switch to placebo.
+
+**Efficacy.** Within 36 weeks, `r share_of(relapses[[arms[1]]], n_arm[[arms[1]]])` participants who continued Product W and `r share_of(relapses[[arms[2]]], n_arm[[arms[2]]])` who switched to placebo had a relapse. The hazard ratio of Product W to placebo was `r num(hr$estimate)` (`r ci(hr$lower, hr$upper)`; stratified log-rank test, `r p_value(hr$p)`). After 36 weeks, `r fmt_num(free(36)[[arms[1]]], 1)`% under Product W and `r fmt_num(free(36)[[arms[2]]], 1)`% under placebo were without a relapse (Kaplan-Meier estimates). The `r word(nrow(sensitivity))` sensitivity and supplementary analyses gave hazard ratios from `r num(min(sensitivity$estimate))` to `r num(max(sensitivity$estimate))`.
+
+**Safety.** In the run-in, `r share_of(ae_run, nrow(run_in))` participants had an adverse event, and `r sum(run_in$RUNREAS %in% "Adverse event")` stopped Product W because of one. In the randomised period, `r share_of(ae_rand[[arms[1]]], N[[arms[1]]])` participants under Product W and `r share_of(ae_rand[[arms[2]]], N[[arms[2]]])` under placebo had an adverse event. `r word(nrow(serious_run) + nrow(serious), TRUE)` serious adverse events occurred, `r nrow(serious_run)` in the run-in and `r nrow(serious)` in the randomised period. `r if (deaths == 0) "No participant died." else paste(deaths, "participants died.")`
+
+**Conclusion.** In adults whose atopic dermatitis had responded to 16 weeks of Product W, continuing Product W 100 mg once daily kept the response in more participants than a switch to placebo.
+
+\newpage
+
+# Table of contents
+
+<!---BLOCK_TOC--->
+
+## Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+## Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# List of abbreviations and definition of terms
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Ethics
+
+## Independent ethics committee or institutional review board
+
+The protocol, `r document_version("protocol")`, the information for participants and the consent form were reviewed by one ethics committee in each of the two countries, as part of the approval under Regulation (EU) No 536/2014. Both Member States of the European Union (EU) had approved the trial by `r date_text(study$milestones$approval)`. The protocol was not amended. The committees are listed in appendix 16.1.3.
+
+## Ethical conduct of the study
+
+The study was conducted in accordance with the ethical principles of the Declaration of Helsinki.
+
+## Patient information and consent
+
+The investigators explained the trial to each participant orally and in writing and gave at least 24 hours for questions and for a decision. Written consent was obtained at the screening visit before any trial procedure. The information said that half of those randomised after the run-in would receive placebo, that a relapse would end the blinded treatment, and that Product W could then be taken again in a separate extension trial. The consent form is given in appendix 16.1.3.
+
+# Investigators and study administrative structure
+
+```{r contacts}
+contacts_table()
+```
+
+A committee of three dermatologists who did not know the treatment confirmed each relapse from the EASI values and the photographs of the visits. Example Laboratory analysed all blood samples. Example Data managed the data, Example Monitoring monitored the centres, and Example Statistics made the randomisation list and did the analyses. There was no data monitoring committee. The investigators and their qualifications are listed in appendix 16.1.4.
+
+# Introduction
+
+Atopic dermatitis is a chronic inflammatory skin disease with recurrent eczema and itch [@langan2020]. Patients whose disease is not controlled by treatment of the skin receive a systemic treatment [@wollenberg2022]. When the eczema has cleared, patients and physicians want to know whether the treatment has to be continued, or whether it can be stopped without the eczema coming back.
+
+Product W is an invented oral treatment. In the 16-week phase 2 trial 202, 55% of the participants on 100 mg once daily reached EASI-75 at weeks 12 and 16. In the phase 2 withdrawal trial 203, 31 of 41 participants who switched to placebo and 12 of 41 who continued Product W had a relapse within 36 weeks. Trial `r study$id` was to show in phase 3 that the effect is maintained. All participants took Product W open label for 16 weeks; those who reached EASI-75 at weeks 12 and 16 without an adverse event that stopped Product W were randomised to continue it or to switch to placebo, double-blind, for up to 36 weeks. The primary endpoint was the time from randomisation to the first relapse.
+
+# Study objectives
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+# Investigational plan
+
+## Overall study design and plan
+
+`r study$design_text`. The protocol is given in appendix 16.1.1.
+
+```{r fig-schema, fig.cap="Study design"}
+fig_schema()
+```
+
+## Discussion of the study design and choice of control
+
+The question was whether Product W has to be continued after a response, so the control was a switch to placebo; an active control would not answer it. A relapse ended the blinded treatment at once, and participants could then take Product W again, so that the time with active disease on placebo was short. In trial 203, three of four participants on placebo had a relapse within 36 weeks, which set the length of the randomised period.
+The randomised withdrawal is a form of enrichment [@fda2019]: only participants who met the criterion for randomisation at the end of the open run-in were randomised, so the trial estimates the effect of continuing the test product in participants who responded to it (ICH E9(R1), A.4). The run-in lasted 16 weeks because in trial 202 the response was reached by week 12 and was the same at week 16; the criterion asked for EASI-75 at both visits, so that only a stable response led to randomisation. Effects of stopping Product W were looked for in the adverse events that began in the first 4 weeks after randomisation (Table \@ref(tab:tbl-ae-early)).
+
+## Selection of study population
+
+### Inclusion criteria
+
+`r eligibility_list("inclusion")`
+
+### Exclusion criteria
+
+`r eligibility_list("exclusion")`
+
+### Removal of patients from therapy or assessment
+
+The randomised treatment ended at a relapse. It was also stopped if the participant wished so, if an adverse event made it necessary, if the participant became pregnant, if a serious infection did not resolve, or if the neutrophil count fell below 500 per microlitre. A participant who stopped the treatment without a relapse stayed in the trial, and the visits went on as planned; a participant with a relapse came to the follow-up visit 4 weeks after the last dose.
+
+## Treatments
+
+```{r arms, tab.id="tbl-arms", tab.cap="Treatments"}
+arms_table()
+```
+
+**Identity of the products.** Example Pharma made Product W 100 mg tablets and placebo tablets of the same size, weight and taste. The batch numbers were 4101 and 4102 for open Product W, 4111 for blinded Product W and 4151 for placebo; all batches could be used until December 2029.
+
+**Assignment to treatment.** At the end of the run-in, participants who met the criterion were randomised 1:1 in blocks of random size, stratified by the EASI on the first day of the run-in (up to 30, above 30). The investigator randomised the participant in the electronic data capture system, which showed the number of the bottle to dispense.
+
+**Doses.** One tablet of 100 mg once daily, the dose of trials 202 and 203, was taken in the run-in and, blinded, in the randomised period.
+
+**Blinding.** From randomisation on, participants, investigators, assessors of the EASI, the relapse committee, the monitors and the trial statistician did not know the treatment until the database was locked on `r date_text(study$milestones$database_lock)`. No code was opened before then.
+
+**Prior and concomitant therapy.** Systemic treatments for atopic dermatitis and phototherapy were not allowed from 4 weeks before the run-in (monoclonal antibodies from 12 weeks), and topical corticosteroids and calcineurin inhibitors from 1 week before the run-in, to the end of the randomised period, except as rescue treatment.
+
+**Treatment compliance.** The tablets returned at each visit were counted. The mean compliance in the randomised period was `r fmt_num(compliance[[arms[1]]], 1)`% under Product W and `r fmt_num(compliance[[arms[2]]], 1)`% under placebo (Table \@ref(tab:tbl-compliance)); `r word(low_compliance)` participant`r if (low_compliance != 1) "s"` had a compliance below `r study$facts$compliance`%.
+
+## Efficacy and safety variables
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+schedule_table("schedule.csv")
+```
+
+## Data quality assurance
+
+All assessors of the EASI had passed the training of the sponsor, a course of 2 hours and a test with 10 series of photographs. Example Monitoring visited each centre before its first participant, after its first two participants, then about every 12 weeks, and at the end. Consent, eligibility, the criterion for randomisation, relapses and serious adverse events were compared with the source documents for all participants, all other data in a sample of 20%. The relapse committee received the EASI values and the photographs through the data system and entered its decisions there. The sponsor audited two centres; there was no critical finding (appendix 16.1.8).
+
+## Statistical methods and determination of sample size
+
+### Statistical and analytical plans
+
+The analyses followed the statistical analysis plan (SAP), `r document_version("sap")`, which is given in appendix 16.1.9.
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
+estimand_table()
+```
+
+### Determination of sample size
+
+`r sample_size_text()`
+
+## Changes in the conduct of the study or planned analyses {#changes}
+
+There was no change to the conduct of the trial or to the planned analyses. The analysis plan was signed on `r date_text(study$documents$sap$date)`, before the first participant was randomised.
+
+# Study patients
+
+<!-- end -->
+<!-- if: report == "tables" -->
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Signatures {.unnumbered}
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+# Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+# Introduction
+
+This report gives the results of trial `r study$id`. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`; differences are given in section \@ref(changes). The database was locked on `r date_text(study$milestones$database_lock)`.
+
+```{r fig-schema, fig.cap="Study design"}
+fig_schema()
+```
+
+# Participants
+
+<!-- end -->
+## Disposition
+
+`r nrow(adsl)` participants were screened and `r nrow(run_in)` started the open run-in (Figure \@ref(fig:fig-flow), Table \@ref(tab:tbl-disposition)). `r nrow(randomised)` of them met the criterion for randomisation and were randomised: `r fmt_num(share[1], 1)`% (exact 95% confidence interval `r fmt_num(share[2], 1)`% to `r fmt_num(share[3], 1)`%). Of the `r nrow(not_randomised)` participants who were not randomised, `r sum(not_randomised$RUNREAS %in% "Criterion for randomisation not met")` did not meet the criterion, `r sum(not_randomised$RUNREAS %in% "Adverse event")` stopped Product W because of an adverse event, `r sum(not_randomised$RUNREAS %in% "Withdrawal of consent")` withdrew consent and `r sum(not_randomised$RUNREAS %in% "Lost to follow-up")` were lost to follow-up. In the randomised period, `r sum(randomised$EOSSTT %in% "DISCONTINUED")` participants left the trial early, `r listed(paste(people(subset(randomised, EOSSTT %in% "DISCONTINUED"), "TRT01P"), "under", c("Product W", "placebo")))`.
+
+```{r fig-flow, fig.cap="Participant flow"}
+fig_flow(adsl, sets = sets)
+```
+
+```{r disposition, tab.id="tbl-disposition", tab.cap="Disposition"}
+tlf_disposition(adsl)
+```
+
+## Protocol deviations
+
+```{r deviations, tab.id="tbl-deviations", tab.cap="Protocol deviations"}
+tlf_terms(d$addv, arm_n(randomised, "TRT01P"), class = "DVCAT", term = "DVTERM",
+          arm = "TRTP", any = "Any deviation", events = TRUE)
+```
+
+The per-protocol set leaves out `r sum(randomised$PPROTFL == "N")` randomised participants: `r sum(d$addv$DVTERM == "Topical corticosteroid that the protocol does not allow")` who took a topical corticosteroid that the protocol does not allow, `r sum(d$addv$DVTERM == "Compliance below 80% in the randomised period")` with a compliance below 80% in the randomised period, `r sum(d$addv$DVTERM == "Randomised without EASI-75 at week 12 of the run-in")` randomised without EASI-75 at week 12 of the run-in, and `r sum(randomised$SAFFL != "Y")` who took no dose of the randomised treatment. The last one is also not in the safety set.
+
+<!-- if: report == "csr" -->
+# Efficacy evaluation
+
+<!-- end -->
+## Data sets analysed
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+tlf_sets(adsl, sets)
+```
+
+## Demographic and baseline characteristics
+
+The participants who started the open run-in are described at its start (Table \@ref(tab:tbl-baseline-run-in)), the randomised participants by arm (Table \@ref(tab:tbl-baseline)). The result applies to participants who respond to Product W and tolerate it: `r fmt_num(share[1], 1)`% of those who started it. The randomised participants were on average `r num(mean(randomised$AGE), 1)` years old and `r percent(sum(randomised$SEX == "Female"), nrow(randomised))` were women, against `r num(mean(not_randomised$AGE), 1)` years and `r percent(sum(not_randomised$SEX == "Female"), nrow(not_randomised))` of the `r nrow(not_randomised)` who started the run-in and were not randomised.
+
+```{r baseline-run-in, tab.id="tbl-baseline-run-in", tab.cap="Demographic and baseline characteristics at the start of the run-in"}
+tlf_baseline(run_in, arm = "RUNIN", study = run_in_study)
+```
+
+```{r baseline, tab.id="tbl-baseline", tab.cap="Demographic and baseline characteristics"}
+tlf_baseline(randomised, vars = baseline_vars, levels = baseline_levels)
+```
+
+The mean age was `r num(mean(randomised$AGE[randomised$TRT01P == arms[1]]), 1)` years under Product W and `r num(mean(randomised$AGE[randomised$TRT01P == arms[2]]), 1)` years under placebo; `r percent(sum(randomised$SEX == "Female" & randomised$TRT01P == arms[1]), n_arm[[arms[1]]])` and `r percent(sum(randomised$SEX == "Female" & randomised$TRT01P == arms[2]), n_arm[[arms[2]]])` were women, and `r percent(sum(randomised$STRAT1R == "EASI above 30" & randomised$TRT01P == arms[1]), n_arm[[arms[1]]])` and `r percent(sum(randomised$STRAT1R == "EASI above 30" & randomised$TRT01P == arms[2]), n_arm[[arms[2]]])` had an EASI above 30 on the first day of the run-in. No tests were done.
+
+```{r history, tab.id="tbl-history", tab.cap="Medical history"}
+tlf_terms(d$admh, N, class = "MHBODSYS", term = "MHDECOD", any = "Any medical history")
+```
+
+```{r conmed, tab.id="tbl-conmed", tab.cap="Concomitant medication"}
+tlf_terms(d$adcm, N, class = "CMCLAS", term = "CMDECOD", any = "Any concomitant medication")
+```
+
+## Treatment compliance
+
+```{r compliance, tab.id="tbl-compliance", tab.cap="Treatment compliance"}
+tlf_baseline(d$adex, vars = c("Compliance (%)" = "COMPL"), arm = "TRTA", total = FALSE)
+```
+
+<!-- if: report == "csr" -->
+## Efficacy results
+
+### Primary endpoint {#primary}
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Efficacy
+
+## Primary endpoint {#primary}
+
+<!-- end -->
+The primary analysis compares the time to the event by a stratified log-rank test, and the hazard ratio comes from a Cox proportional hazards model with the same strata. `r sum(eff$CNSR == 0)` of the `r nrow(eff)` participants of the full analysis set had the event.
+
+```{r primary, tab.id="tbl-primary", tab.cap="Primary analysis of the primary endpoint"}
+model <- "Cox model with treatment and strata. p-value: log-rank test with the same strata."
+several <- if (length(study$arms) > 2) "Confidence intervals and p-values are not adjusted for the number of comparisons."
+tlf_effect(contrasts = primary$contrasts, ratio = TRUE, notes = c(model, several))
+```
+
+The hazard ratio of Product W to placebo was `r num(hr$estimate)` (`r ci(hr$lower, hr$upper)`; stratified log-rank test, `r p_value(hr$p)`): the hazard of a relapse was `r fmt_num(100 * (1 - hr$estimate), 0)`% lower under Product W than under placebo.
+
+```{r times, tab.id="tbl-times", tab.cap="Primary endpoint: events, reasons for censoring and Kaplan-Meier estimates"}
+tlf_survival(eff, arm = "TRTP", times = c(12, 24, 36), unit = "weeks")
+```
+
+```{r fig-survival, fig.cap="Primary endpoint: Kaplan-Meier curves"}
+fig_survival(eff, arm = "TRTP", xlab = "Weeks after randomisation", ylab = "Without a relapse (%)")
+```
+
+`r if (above) "At weeks 12, 24 and 36 more participants were without a relapse under Product W than under placebo (Table \\@ref(tab:tbl-times))." else "The proportions without a relapse are given in Table \\@ref(tab:tbl-times)."` The test of the scaled Schoenfeld residuals has a p-value of `r fmt_p(proportional)`, `r if (proportional >= 0.05) "so the data do not speak against proportional hazards" else "so the hazards may not be proportional, and the hazard ratio is an average over the 36 weeks"`. The mean time without a relapse within the first 36 weeks needs no assumption on the hazards: it was `r num(area$means$mean[area$means$arm == arms[1]], 1)` weeks under Product W and `r num(area$means$mean[area$means$arm == arms[2]], 1)` weeks under placebo, a difference of `r num(area$contrasts$estimate, 1)` weeks (`r ci(area$contrasts$lower, area$contrasts$upper, 1)`).
+
+```{r mean-time, tab.id="tbl-mean-time", tab.cap="Primary endpoint: mean time without a relapse within the first 36 weeks"}
+tlf_effect(area$means, area$contrasts, digits = 1, label = "Mean time without a relapse (weeks)", test = FALSE,
+           notes = "Area under the Kaplan-Meier curve up to 36 weeks, without strata.")
+```
+
+<!-- if: report == "csr" -->
+### Sensitivity and supplementary analyses
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Sensitivity and supplementary analyses
+
+<!-- end -->
+```{r fig-forest, fig.cap="Treatment effect in the planned analyses and subgroups"}
+fig_forest(models, group = "arm", ratio = TRUE, xlab = "Hazard ratio (95% CI)")
+```
+
+```{r interaction, tab.id="tbl-interaction", tab.cap="Interaction of subgroups with treatment"}
+tlf_table(interactions, widths = c(3, 3.5))
+```
+
+```{r centres, tab.id="tbl-centres", tab.cap="Participants with the event by centre"}
+tlf_table(data.frame(Centre = rownames(centres), centres, check.names = FALSE), widths = c(1.5, rep(2, ncol(centres))))
+```
+
+The sensitivity and supplementary analyses gave hazard ratios from `r num(min(sensitivity$estimate))` to `r num(max(sensitivity$estimate))`, `r if (all(sensitivity$upper < 1)) "all with a confidence interval below 1" else "not all with a confidence interval below 1"`. `r word(sum(left_early), TRUE)` participants of the Product W arm left the trial early without a relapse; counted as relapses on the day they left, they gave a log-rank `r p_value(p_leavers)`, `r if (p_leavers < 0.05) "so the conclusion did not change and no tipping point was needed" else "so the conclusion changed, and the tipping point of the analysis plan applies"`. `r if (!any(stopped)) "No participant stopped the randomised treatment for an adverse event before a relapse, so the third analysis is the same as the primary one." else paste(sum(stopped), "participants stopped the randomised treatment for an adverse event before a relapse.")` The investigators judged `r sum(judged$CNSR == 0) - sum(eff$CNSR == 0)` more participants to have had a relapse than the committee confirmed. `r if (length(shown)) paste0("The subgroups with at least 5 relapses in each arm (", listed(tolower(shown)), ") gave hazard ratios from ", num(min(models$estimate[-(1:6)])), " to ", num(max(models$estimate[-(1:6)])), "; with ", sum(eff$CNSR == 0), " relapses in all they are exploratory, as planned.") else "No subgroup had at least 5 relapses in each arm, so none is shown."`
+
+<!-- if: report == "csr" -->
+### Secondary endpoints
+
+**No relapse at fixed times.** Without a relapse were, at week 12, `r fmt_num(free(12)[[arms[1]]], 1)`% under Product W and `r fmt_num(free(12)[[arms[2]]], 1)`% under placebo; at week 24, `r fmt_num(free(24)[[arms[1]]], 1)`% and `r fmt_num(free(24)[[arms[2]]], 1)`%; at week 36, `r fmt_num(free(36)[[arms[1]]], 1)`% and `r fmt_num(free(36)[[arms[2]]], 1)`% (Kaplan-Meier estimates with their confidence intervals in Table \@ref(tab:tbl-times)).
+
+**Response in the run-in.** `r nrow(randomised)` of the `r nrow(run_in)` participants who started the run-in met the criterion for randomisation: `r fmt_num(share[1], 1)`% (exact 95% confidence interval `r fmt_num(share[2], 1)`% to `r fmt_num(share[3], 1)`%).
+
+<!-- end -->
+<!-- if: report == "csr" -->
+### Statistical and analytical issues
+
+**Adjustment for covariates.** The primary analysis was stratified by the EASI on the first day of the run-in, the factor of the randomisation; no other covariate was used.
+
+**Dropouts and missing data.** `r sum(eff$CNSR == 1 & eff$EVNTDESC != "End of the randomised period")` randomised participants left the trial before week 36 without a relapse and were censored at their last assessment. The first sensitivity analysis counted those of the Product W arm as relapses.
+
+**Interim analyses and data monitoring.** None were done.
+
+**Multicentre study.** The `r length(unique(eff$SITEID))` centres randomised from `r min(table(eff$SITEID))` to `r max(table(eff$SITEID))` participants; Table \@ref(tab:tbl-centres) gives the relapses by centre.
+
+**Multiple comparisons.** The trial had one primary comparison, tested at the two-sided 5% level. The secondary endpoints were descriptive.
+
+**Subgroups.** The subgroups by sex and age were exploratory (Figure \@ref(fig:fig-forest), Table \@ref(tab:tbl-interaction)).
+
+### Efficacy conclusions
+
+Continuing Product W after a response in the open run-in lowered the risk of a relapse within 36 weeks compared with a switch to placebo, and the sensitivity analyses agreed. At each of weeks 12, 24 and 36 more participants were without a relapse under Product W. `r fmt_num(share[1], 0)`% of the participants who started Product W responded well enough to be randomised.
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Secondary endpoints
+
+**No relapse at fixed times.** Without a relapse were, at week 12, `r fmt_num(free(12)[[arms[1]]], 1)`% under Product W and `r fmt_num(free(12)[[arms[2]]], 1)`% under placebo; at week 24, `r fmt_num(free(24)[[arms[1]]], 1)`% and `r fmt_num(free(24)[[arms[2]]], 1)`%; at week 36, `r fmt_num(free(36)[[arms[1]]], 1)`% and `r fmt_num(free(36)[[arms[2]]], 1)`% (Kaplan-Meier estimates with their confidence intervals in Table \@ref(tab:tbl-times)).
+
+**Response in the run-in.** `r nrow(randomised)` of the `r nrow(run_in)` participants who started the run-in met the criterion for randomisation: `r fmt_num(share[1], 1)`% (exact 95% confidence interval `r fmt_num(share[2], 1)`% to `r fmt_num(share[3], 1)`%).
+
+<!-- end -->
+
+<!-- if: report == "csr" -->
+# Safety evaluation
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Safety
+
+<!-- end -->
+## Extent of exposure
+
+```{r exposure, tab.id="tbl-exposure", tab.cap="Exposure"}
+tlf_baseline(d$adex, vars = c("Duration of treatment (days)" = "TRTDURD"), arm = "TRTA", total = FALSE)
+```
+
+## Adverse events
+
+Each event counts in the phase in which it began: the open run-in (Table \@ref(tab:tbl-ae-run-in)) or the randomised period, by arm. Events that began in the first 4 weeks after randomisation are also shown apart (Table \@ref(tab:tbl-ae-early)): in the placebo arm they may follow the stop of the test product. In the listings, the days of the run-in count from its first day and those of the randomised period from randomisation. In the run-in, `r share_of(ae_run, nrow(run_in))` participants had at least one adverse event; the most frequent were `r frequent(teae_run_in)`. In the randomised period, `r share_of(ae_rand[[arms[1]]], N[[arms[1]]])` participants under Product W and `r share_of(ae_rand[[arms[2]]], N[[arms[2]]])` under placebo had at least one; the most frequent were `r frequent(teae)`. The randomised treatment lasted a median of `r exposure[[arms[1]]]` days under Product W and `r exposure[[arms[2]]]` days under placebo, because relapses ended it earlier under placebo (Table \@ref(tab:tbl-exposure)), so the proportions of the two arms refer to different times on treatment. In the first 4 weeks after randomisation, `r early[[arms[2]]]` participants under placebo and `r early[[arms[1]]]` under Product W had an adverse event (Table \@ref(tab:tbl-ae-early)). `r if (nrow(special) == 0) "No event of special interest of the protocol (serious infection, herpes zoster, eczema herpeticum, neutrophil count below 1000 per microlitre, malignancy) occurred." else paste(nrow(special), "events of special interest of the protocol occurred; they are listed with the serious adverse events.")`
+
+```{r ae-run-in, tab.id="tbl-ae-run-in", tab.cap="Overview of adverse events of the run-in"}
+tlf_ae_overview(teae_run_in, arm_n(run_in, "RUNIN", study = run_in_study), study = run_in_study)
+```
+
+```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events"}
+tlf_ae_overview(teae, N)
+```
+
+```{r ae-terms, tab.id="tbl-ae-terms", tab.cap="Adverse events by system organ class and preferred term"}
+tlf_ae_terms(teae, N)
+```
+
+```{r ae-severity, tab.id="tbl-ae-severity", tab.cap="Adverse events by system organ class, preferred term and highest severity"}
+tlf_ae_terms(teae, N, severity = "AESEV", events = FALSE)
+```
+
+```{r ae-related, tab.id="tbl-ae-related", tab.cap="Adverse events related to treatment"}
+tlf_ae_terms(subset(teae, AEREL == "RELATED"), N, any = "Any related adverse event")
+```
+
+```{r ae-early, tab.id="tbl-ae-early", tab.cap="Overview of adverse events that began in the first 4 weeks after randomisation"}
+tlf_ae_overview(subset(teae, ASTDY <= 28), N)
+```
+
+<!-- if: report == "csr" -->
+## Deaths, other serious adverse events, and other significant adverse events
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Deaths and other serious adverse events
+
+<!-- end -->
+```{r sae, tab.id="tbl-sae", tab.cap="Serious adverse events and deaths"}
+tlf_listing(subset(d$adae, AESER == "Y" | AEOUT == "FATAL"), orientation = "portrait", c(
+  "Participant" = "USUBJID", "Treatment" = "TRTA", "Preferred term" = "AEDECOD",
+  "Onset (day)" = "ASTDY", "End (day)" = "AENDY", "Severity" = "AESEV", "Related" = "AEREL",
+  "Outcome" = "AEOUT"
+), empty = "No serious adverse event.")
+```
+
+`r if (deaths == 0) "No participant died." else paste(deaths, "participants died.")` The narratives of the serious adverse events follow.
+
+```{r narratives, results="asis"}
+# One paragraph for each serious adverse event, written from the data
+words <- c(MILD = "mild", MODERATE = "moderate", SEVERE = "severe", RELATED = "related",
+           "NOT RELATED" = "not related", "DOSE NOT CHANGED" = "the dose was not changed",
+           "DRUG WITHDRAWN" = "the treatment was stopped", "RECOVERED/RESOLVED" = "the participant recovered",
+           "NOT RECOVERED/NOT RESOLVED" = "the participant had not recovered at the end of the trial",
+           FATAL = "the participant died")
+cases <- merge(subset(d$adae, AESER == "Y"), adsl[c("USUBJID", "AGE", "SEX")], by = "USUBJID")
+cases <- cases[order(match(cases$APHASE, c("Run-in", "Randomised period")), cases$USUBJID), ]
+for (i in seq_len(nrow(cases))) {
+  x <- cases[i, ]
+  treatment <- if (x$APHASE == "Run-in") "run-in" else if (x$TRTA == arms[2]) "placebo" else x$TRTA
+  phase <- if (x$APHASE == "Run-in") "of the open run-in with Product W" else paste("of the randomised period, under", treatment)
+  cat("**", x$AEDECOD, " (", x$USUBJID, ", ", treatment, ").** A ", if (x$SEX == "Female") "woman" else "man",
+      " aged ", x$AGE, " had ", words[[x$AESEV]], " ", tolower(x$AEDECOD), " from day ", x$ASTDY, " to day ", x$AENDY,
+      " ", phase, ". The event was serious; it was judged ", words[[x$AEREL]], ", ", words[[x$AEACN]], ", and ",
+      words[[x$AEOUT]], ".\n\n", sep = "")
+}
+if (!nrow(cases)) cat("No serious adverse event occurred.\n\n")
+```
+
+<!-- if: report == "csr" -->
+## Clinical laboratory evaluation
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Clinical laboratory
+
+<!-- end -->
+```{r lab, tab.id="tbl-lab", tab.cap="Laboratory values at baseline and at the last visit"}
+tlf_change(d$adlb)
+```
+
+```{r lab-shift, tab.id="tbl-lab-shift", tab.cap="Alanine aminotransferase against the reference range"}
+last <- tail(levels(d$adlb$AVISIT), 1)
+tlf_shift(subset(d$adlb, PARAMCD == "ALT" & AVISIT == last))
+```
+
+<!-- if: report == "csr" -->
+## Vital signs, physical findings and other observations related to safety
+
+<!-- end -->
+<!-- if: report == "tables" -->
+## Vital signs
+
+<!-- end -->
+Table \@ref(tab:tbl-vitals) gives blood pressure and pulse rate at baseline, which is the end of the run-in, and at the end of the randomised treatment. `r if (nrow(outside) == 0) "No value was outside the limits of the analysis plan." else paste(nrow(outside), "values of", length(unique(outside$USUBJID)), "participants were outside the limits of the analysis plan.")`
+
+```{r vitals, tab.id="tbl-vitals", tab.cap="Vital signs"}
+tlf_change(d$advs)
+```
+
+<!-- if: report == "csr" -->
+## Safety conclusions
+
+Product W 100 mg once daily was taken for up to 52 weeks: 16 weeks open and up to 36 weeks blinded. Of the `r nrow(both)` adverse events, `r severe` were severe. Adverse events led `r sum(run_in$RUNREAS %in% "Adverse event")` participants to stop Product W in the run-in, and `r if (deaths == 0) "no participant died" else paste(deaths, "participants died")`. Under placebo the randomised treatment was shorter, so the numbers of participants with an adverse event compare different times on treatment. In the first 4 weeks after the switch to placebo, `r early[[arms[2]]]` participants had an adverse event, against `r early[[arms[1]]]` under Product W.
+
+# Discussion and overall conclusions
+
+The trial showed that the effect of Product W is maintained: of the participants who had responded to 16 weeks of open treatment, fewer had a relapse within 36 weeks when they continued Product W than when they switched to placebo. The result applies to responders, who were `r fmt_num(share[1], 0)`% of those who started the run-in. It does not tell how well Product W works in patients who have not taken it, a question that the run-in answers only without a control [@fda2019]. Relapses after 36 weeks, and the response to Product W taken again after a relapse, were not studied here. With `r sum(eff$CNSR == 0)` relapses, the subgroup results are imprecise.
+
+**Conclusions.** Continuing Product W 100 mg once daily after a response kept the response in more participants than stopping it; most adverse events were mild or moderate.
+
+# Tables, figures and graphs referred to but not included in the text
+
+The tables and figures of section 14 are in the text:
+
+- demographic data (14.1): Figure \@ref(fig:fig-flow), Tables \@ref(tab:tbl-disposition) to \@ref(tab:tbl-compliance) and Table \@ref(tab:tbl-exposure);
+- efficacy data (14.2): Tables \@ref(tab:tbl-primary) to \@ref(tab:tbl-centres) and Figures \@ref(fig:fig-survival) and \@ref(fig:fig-forest);
+- safety data (14.3): Tables \@ref(tab:tbl-ae-run-in) to \@ref(tab:tbl-vitals), with the narratives next to Table \@ref(tab:tbl-sae).
+
+# Reference list
+
+::: {#refs}
+:::
+
+# Appendices
+
+```{r appendix-list, tab.id="tbl-appendices", tab.cap="Appendices"}
+text_table(widths = c(1, 5.5), "
+Number | Content
+16.1.1 | Protocol and protocol amendments
+16.1.2 | Sample case report form
+16.1.3 | List of ethics committees; written information for patients and consent form
+16.1.4 | Investigators and other important participants
+16.1.5 | Signatures
+16.1.6 | Participants who received product from specific batches
+16.1.7 | Randomisation scheme and codes
+16.1.8 | Audit certificates
+16.1.9 | Documentation of statistical methods, with the statistical analysis plan
+16.1.10 | Laboratory standardisation and quality assurance
+16.1.11 | Publications based on the study
+16.1.12 | Important publications referenced in the report
+16.2 | Patient data listings
+16.3 | Case report forms
+")
+```
+
+<!-- end -->
+<!-- if: report == "tables" -->
+# Changes to the planned analyses {#changes}
+
+None. The analyses followed the analysis plan, `r document_version("sap")`.
+
+# Software
+
+```{r software, results="asis"}
+# The packages used in this session, for the record
+info <- sessionInfo()
+used <- vapply(info$otherPkgs, function(p) paste(p$Package, p$Version), "")
+cat(info$R.version$version.string, " with the packages ", paste(sort(used), collapse = ", "), ".\n", sep = "")
+```
+<!-- end -->
+
+<!---BLOCK_LANDSCAPE_START--->
+
+<!-- if: report == "csr" -->
+# Patient data listings {.appendix}
+<!-- end -->
+<!-- if: report == "tables" -->
+# Listings {.appendix}
+<!-- end -->
+
+```{r listing-disc, tab.id="tbl-listing-disc", tab.cap="Discontinued participants"}
+tlf_listing(subset(randomised, EOSSTT == "DISCONTINUED"), sort_by = "USUBJID", c(
+  "Participant" = "USUBJID", "Centre" = "SITEID",
+  "Treatment" = "TRT01P",
+  sets, "Reason" = "DCSREAS"
+), empty = "No participant discontinued the trial.")
+```
+
+```{r listing-ae, tab.id="tbl-listing-ae", tab.cap="Adverse events"}
+tlf_listing(d$adae, sort_by = c("USUBJID", "ASTDY"), c(
+  "Participant" = "USUBJID", "Treatment" = "TRTA", "System organ class" = "AEBODSYS",
+  "Preferred term" = "AEDECOD", "Onset (day)" = "ASTDY", "End (day)" = "AENDY",
+  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",
+  "Outcome" = "AEOUT"
+))
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->

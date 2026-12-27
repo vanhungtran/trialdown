@@ -87,15 +87,17 @@ current_study <- function() {
 #'
 #' @param design `"parallel"`, `"crossover"`, `"within_person"`, `"dose_escalation"`, `"single_arm"`,
 #'   `"adaptive"`, `"dose_selection"`, `"factorial"`, `"bioequivalence"`,
-#'   `"equivalence"` for the parallel trial with `comparison = "equivalence"`, or
-#'   `"diagnostic"` for the study of the accuracy of two rapid tests.
+#'   `"equivalence"` for the parallel trial with `comparison = "equivalence"`,
+#'   `"diagnostic"` for the study of the accuracy of two rapid tests, or `"withdrawal"`
+#'   for the randomised withdrawal after an open run-in.
 #' @return A file path.
 #' @export
 #' @examples
 #' study <- read_study(example_study("crossover"))
 #' study$title
 example_study <- function(design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm", "adaptive",
-                                     "dose_selection", "factorial", "bioequivalence", "equivalence", "diagnostic")) {
+                                     "dose_selection", "factorial", "bioequivalence", "equivalence", "diagnostic",
+                                     "withdrawal")) {
   design <- match.arg(design)
   pkg_file("examples", design, "study.yml")
 }

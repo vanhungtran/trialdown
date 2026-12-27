@@ -299,8 +299,13 @@ If participants are recruited after the randomisation of their cluster by somebo
 ## Study variables
 
 ```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+# if: withdrawal
+schedule_table("schedule.csv")
+# end
+# if: !withdrawal
 # More than about 8 columns need a landscape page: see the help of schedule_table()
 schedule_table("schedule.csv", orientation = "portrait")
+# end
 ```
 
 # Determination of sample size {#sample-size}
@@ -2053,7 +2058,7 @@ fig_flow(sets = sets)
 fig_survival(xlab = "Months after randomisation")
 # end
 # if: withdrawal
-fig_survival(xlab = "Weeks after randomisation")
+fig_survival(xlab = "Weeks after randomisation", ylab = "Without a relapse (%)")
 # end
 ```
 

@@ -51,7 +51,10 @@ not randomised (\code{RUNREAS}); \code{share_randomised} of \verb{sample_size:} 
 \code{adtte} has the time from randomisation to relapse in weeks, in a randomised period of
 36 weeks; with a binary endpoint, \code{adeff} has instead the maintained response (no relapse
 from randomisation up to the visit) at weeks 4, 12, 24 and 36. \code{adae} has the events of
-the run-in and of the randomised period, told apart by \code{APHASE}.
+the run-in and of the randomised period, told apart by \code{APHASE}. The randomised period
+ends at a relapse, when a participant leaves, or after 36 weeks: the duration of
+treatment in \code{adex}, the study days of adverse events and protocol deviations, and the
+last laboratory visit (\code{"End of treatment"}) follow this time.
 
 The data follow \verb{primary_endpoint:} in the study file. If it is \code{binary}, \code{adeff} has
 the response as \code{"Y"} or \code{"N"} in \code{AVALC} and as 1 or 0 in \code{AVAL}. If it is

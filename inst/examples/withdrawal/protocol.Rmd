@@ -1,0 +1,456 @@
+---
+output:
+  trialdown::trial_docx:
+    document: protocol
+bibliography: references.bib
+link-citations: true
+---
+
+<!--
+Protocol of the invented trial DEMO-13, a randomised withdrawal trial. Facts that
+the documents share stand in study.yml and are printed from there. render_trial() writes the
+Word file.
+-->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "protocol")
+```
+
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Contacts {.unnumbered}
+
+```{r contacts}
+contacts_table()
+```
+
+# Signatures {.unnumbered}
+
+The undersigned have read this protocol and approve it. They will conduct the trial in accordance with it, with Good Clinical Practice as in ICH E6(R3) and with the applicable law.
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Synopsis {.unnumbered}
+
+```{r synopsis}
+synopsis_table()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+\newpage
+
+# Background
+
+## Disease and need for the trial
+
+Atopic dermatitis is a common inflammatory skin disease with recurrent eczema and intense itch. It affects people of all ages and has no cure [@langan2020]. In an international survey 2.1% to 4.9% of adults had the disease, depending on the country, and the severe form was less common than the mild and moderate forms [@barbarot2018].
+
+Patients whose disease is not controlled by treatment of the skin receive a systemic treatment [@wollenberg2022]. When the eczema has cleared, patients and physicians want to know whether the treatment can be stopped: the disease runs a relapsing course, and a treatment taken for years brings risks for years. A trial that shows how often and how fast the eczema returns after a treatment that worked is stopped answers this question directly.
+
+## Previous data
+
+Product W is a tablet. Its active substance is a small molecule that blocks the signalling of several cytokines of the inflammation in atopic dermatitis inside immune cells. In animals, daily doses for up to 9 months gave exposures more than 10 times that of 100 mg in humans; the main findings were lower counts of lymphocytes and of red blood cells, which recovered after the end of dosing. The substance was not genotoxic. Studies of embryonic and fetal development showed malformations in rats at 8 times the exposure of 100 mg in humans.
+
+Three clinical trials have been completed (Table \@ref(tab:tbl-previous)). In all, 234 people have taken Product W: 36 healthy adults for up to 14 days and 198 patients for 16 weeks, of whom 41 continued 100 mg for another 36 weeks.
+
+```{r previous, tab.id="tbl-previous", tab.cap="Previous clinical trials of Product W"}
+text_table(widths = c(0.6, 1.6, 2.0, 2.3), "
+Trial | Participants | Treatment | Main results
+101 | 48 healthy adults, 36 on Product W and 12 on placebo | Single doses from 10 to 400 mg, then 50, 100 or 200 mg once daily for 14 days, or placebo | Half-life about 14 hours; neutrophil count lower with higher doses, normal again within 2 weeks of the last dose; nausea and headache more frequent at 200 mg
+202 | 264 adults with moderate to severe atopic dermatitis, 66 in each arm | Product W 30 mg, 100 mg or 200 mg, or placebo, once daily for 16 weeks | EASI-75 at weeks 12 and 16 in 21%, 55% and 58% (placebo 9%); acne, nausea and upper respiratory tract infections more frequent under Product W; herpes simplex in 1, 2, 3 and 1 participants
+203 | 82 adults who reached EASI-75 on Product W in trial 202 | Product W 100 mg once daily or placebo, double-blind, for 36 weeks | Relapse in 31 of 41 participants on placebo and 12 of 41 on Product W; 28 of the 31 with a relapse on placebo reached EASI-75 again within 16 weeks of open Product W; no withdrawal effect and no new safety finding
+")
+```
+
+## Benefits and risks
+
+All participants take Product W for 16 weeks, and more than half of them are expected to reach EASI-75. Half of the randomised participants then receive placebo. This is acceptable because the disease is not dangerous, a relapse is seen early at the visits every 4 weeks or at an unscheduled visit, a relapse ends the blinded treatment at once, and the participant can then receive Product W again, which worked before.
+
+Table \@ref(tab:tbl-risks) lists the risks and the measures against them. The trial answers whether Product W has to be taken without a break to keep its effect, a question for every patient who takes it. The benefits are therefore judged to outweigh the risks.
+
+```{r risks, tab.id="tbl-risks", tab.cap="Risks and measures"}
+text_table(widths = c(1.9, 1.8, 2.8), "
+Risk | Source | Measure
+Infections, including herpes simplex and herpes zoster | Trial 202; the action of the substance on immune cells | No inclusion with an active or chronic infection; questions and examination of the skin at each visit; treatment interrupted during a serious infection
+Low neutrophil or lymphocyte count, anaemia | Trial 101; studies in animals | Blood count at each visit; limits for interrupting and stopping the treatment
+Acne, nausea | Trial 202 | Tablet taken with food; usual treatment of acne allowed
+Raised liver values | Single participants in trial 202 | Laboratory tests at each visit; limits for repeating the test and for stopping the treatment
+Harm to an unborn child | Malformations in rats | Contraception and pregnancy tests; the treatment is stopped in pregnancy
+Return of the eczema after the switch to placebo | Design of the trial | Visits every 4 weeks and unscheduled visits; a relapse ends the blinded treatment
+Effects of stopping Product W other than a relapse | None seen in trial 203 | Events of the first 4 weeks after randomisation are analysed apart
+Bruising or fainting after blood sampling | Trial procedure | Samples of about 10 mL; trained staff
+Loss of confidentiality | Data processing | Data under a participant number; list of names only at the centre
+")
+```
+
+## Reasons for the design, the dose and the comparator {#reasons}
+
+**Randomised withdrawal.** The question of this trial is whether the effect of Product W lasts when it is continued, and what happens when it is stopped. A randomised withdrawal answers it directly: all participants take Product W open label for 16 weeks, and those who respond are randomised to continue it or to switch to placebo [@fda2019]. Fewer participants take placebo, and for a shorter time, than in a parallel trial of a year. The trial estimates the effect of continuing Product W in participants who responded to it, not the effect of starting it (ICH E9(R1), A.4); that effect is the subject of two parallel trials of 16 weeks.
+
+**Stopping the treatment.** After an effective treatment is stopped, atopic dermatitis can return within days or weeks. It is not dangerous when it returns, and it responds to treatment again: in trial 203, 28 of the 31 participants with a relapse on placebo reached EASI-75 again within 16 weeks of open Product W.
+
+**Effects of stopping.** No rebound and no other withdrawal effect was seen in trial 203, and with a half-life of about 14 hours the substance is gone within 3 days of the last dose. The dose is therefore not tapered. Events in the first 4 weeks after randomisation are analysed apart, so that effects of stopping would be seen (ICH E10, 2.1.5.2.4).
+
+**Duration and criterion.** In trial 202 the share with EASI-75 still rose between weeks 8 and 12 and was stable between weeks 12 and 16. The run-in therefore lasts 16 weeks, and the criterion asks for EASI-75 at both weeks 12 and 16, so that only a stable response leads to randomisation. 36 weeks of randomised treatment bring the whole treatment to one year.
+
+**Dose and comparator.** Product W 100 mg gave nearly the same response as 200 mg in trial 202, with fewer changes of the blood count and less nausea; it is the dose of the phase 3 programme. Placebo tablets that look like Product W keep the switch blind, so that neither a relapse nor its judgement depends on knowing the treatment.
+
+**Endpoint.** An international group of patients, clinicians and researchers recommends the EASI for the signs of atopic dermatitis in every clinical trial of the disease [@williams2022], and it is reliable in the hands of trained assessors [@hanifin2001]. A relapse is the loss of at least half of the improvement reached in the run-in. In most participants this loss is larger than 6.6 points, the smallest change estimated to matter to a single patient [@schram2012].
+
+# Details of the trial
+
+## Objectives, endpoints and estimands
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+Table \@ref(tab:tbl-estimand) states precisely what is to be estimated for the primary objective.
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
+estimand_table()
+```
+
+## Design
+
+`r study$design_text`.
+The trial has two periods. In the open run-in all participants take `r study$run_in$treatment` for `r study$run_in$duration`. Participants who meet the criterion for randomisation at the end of the run-in (`r study$run_in$criterion`) are randomised in the ratio 1:1 to continue the test product or to switch to placebo, double-blind. The randomised period lasts up to 36 weeks and ends early at a relapse. Participants who do not meet the criterion end the trial after the run-in.
+The trial is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The whole trial is planned to last from `r study$planned_period`. It ends with the last visit of the last participant.
+
+```{r fig-schema, fig.cap="Design of the trial"}
+fig_schema()
+```
+
+## Study population
+
+`r sample_size()$randomised` adults with moderate to severe atopic dermatitis are randomised. About `r sample_size()$enrolled` have to start the run-in for this, and about 165 have to be screened. They are recruited in the outpatient clinics of the centres and through referring dermatologists.
+
+### Inclusion criteria
+
+Participants must meet all of the following criteria:
+
+`r eligibility_list("inclusion")`
+
+### Exclusion criteria
+
+Participants who meet any of the following criteria are not included:
+
+`r eligibility_list("exclusion")`
+
+### Contraception and restrictions
+
+Women who can become pregnant use an effective method of contraception (appendix \@ref(contraception)) from screening to 4 weeks after the last dose. The tablet is taken with food; there are no other restrictions on food, alcohol, smoking or exercise.
+
+### Screening failures
+
+Participants who sign the consent form but are not randomised are screening failures. Demographic data, the reason and any serious adverse event are recorded. They may be screened once more under a new number if the reason has passed, for example an infection.
+
+## Trial procedures
+
+**Screening (visit 1)**, up to 14 days before the run-in: consent, eligibility, medical history, physical examination, vital signs, laboratory tests, pregnancy test, EASI and IGA.
+
+**Run-in (visits 2 to 6).** On day 1 the eligibility is confirmed, the EASI and the IGA are assessed, and open Product W is dispensed. The visits at weeks 4, 8, 12 and 16 assess the EASI, the IGA, adverse events, vital signs and laboratory values, and count the returned tablets. At week 16 the investigator checks the criterion for randomisation from the EASI at weeks 12 and 16.
+
+**Randomised period (visits 7 to 15).** Participants who meet the criterion are randomised at the week 16 visit and receive blinded tablets. The visits 4, 8 to 32 and 36 weeks after randomisation assess relapse, the EASI, the IGA, adverse events, vital signs and laboratory values. A participant who notices the eczema coming back comes for an unscheduled visit within 3 days.
+
+**Follow-up (visit 16)**, 4 weeks after the last dose: adverse events, vital signs and concomitant medication. Participants who do not meet the criterion at week 16, and participants with a relapse, go to this visit after their last dose.
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+schedule_table("schedule.csv")
+```
+
+## Assessments
+
+### Efficacy
+
+The EASI (appendix \@ref(easi)) and the IGA (appendix \@ref(iga)) are assessed at every visit by an assessor who was trained and tested before the first participant, who is not the treating investigator and who does not ask about the treatment or about adverse events. Where possible, the same assessor sees a participant at all visits.
+
+The EASI on the first day of the run-in is the reference for EASI-75. At weeks 12 and 16 of the run-in the investigator checks whether the EASI is at least 75% lower than on that day; a participant with EASI-75 at both visits, without an adverse event that stopped Product W, is randomised.
+
+A relapse is a loss of at least 50% of the improvement reached at week 16 of the run-in: an EASI at least as high as the EASI at week 16 plus half of the difference between the first day and week 16. It is assessed at every visit of the randomised period and at the unscheduled visits, and it has to be confirmed at a second visit within 14 days. Rescue treatment counts as a relapse on the day it starts. A committee of three dermatologists who do not know the treatment confirms each relapse from the EASI values and the photographs of the visits; its decision counts for the analysis.
+
+### Safety
+
+Adverse events are recorded as described in section \@ref(ae). Physical examination and vital signs are done as Table \@ref(tab:tbl-schedule) shows; blood pressure and pulse are measured after 5 minutes of rest in the sitting position. The laboratory tests are listed in the appendix. The investigator judges each value outside the reference range as clinically significant or not.
+
+# Investigational products
+
+## Description and dose
+
+```{r arms, tab.id="tbl-arms", tab.cap="Investigational products"}
+arms_table()
+```
+
+Example Pharma makes the Product W 100 mg tablets and the placebo tablets. Both are white, round film-coated tablets of the same size, weight and taste; the placebo tablets contain the same excipients without the active substance. One tablet is taken in the morning with food and water. The dose is not changed. The investigator interrupts the treatment for up to 14 days during a serious infection or if the neutrophil count falls below 1000 per microlitre, and stops it if the count falls below 500 per microlitre or the infection does not resolve.
+
+## Packaging, labelling and storage
+
+The product is packed and labelled by Example Pharma according to Annex VI of Regulation (EU) No 536/2014.
+It is stored at 15 to 25 °C in a locked place with access for authorised staff only. The temperature is recorded on each working day.
+
+## Accountability
+
+The investigator keeps records of all products received, dispensed, returned and destroyed. Participants return their bottles at each visit; unused tablets are counted and destroyed at the centre after written release by the sponsor.
+
+## Randomisation {#randomisation}
+
+Only participants who meet the criterion for randomisation at the end of the run-in are randomised, at the visit that ends it, in the ratio 1:1, in blocks of random size, stratified by the EASI on the first day of the run-in (up to 30, above 30). Participants who started the run-in keep their participant number.
+The list is generated by a statistician of Example Statistics who has no other task in the trial, with R, version 4.6.1, and the package blockrand, version 1.5. The investigators enrol the participants. At the week 16 visit, after the criterion has been checked, the investigator randomises the participant in the electronic data capture system, which then shows the number of the bottle to dispense and nothing else. The block sizes are kept in a separate document.
+
+## Blinding and disclosure of the treatment
+
+Participants, investigators, assessors, the relapse committee, the monitors and the trial statistician do not know the randomised treatment until the database is locked. Product W and placebo tablets look, weigh and taste the same and are packed in identical bottles. The code of one participant may be opened in an emergency if the treatment has to be known for medical care. The investigator documents the time and the reason and informs the sponsor within 24 hours, without giving the treatment.
+The run-in is open. From randomisation on, the placebo looks like the test product, so that neither the participant nor the investigator knows whether the drug was stopped. The dose is not tapered (section \@ref(reasons)).
+
+## Compliance
+
+The tablets returned at each visit are counted. Compliance is the number of tablets taken divided by the number planned, in percent, for the run-in and for the randomised period up to a relapse. A compliance below `r study$facts$compliance`% in the randomised period is an important protocol deviation.
+
+# Concomitant medication
+
+All medication taken from 30 days before screening to the end of the trial is recorded with substance, dose, reason and dates.
+
+## Permitted medication
+
+Emollients without an active substance are used at least once a day throughout the trial. Treatments for other diseases may be continued if their dose has been stable for at least 4 weeks before the run-in. Inactivated vaccines are allowed.
+
+## Prohibited medication
+
+Systemic treatments for atopic dermatitis and phototherapy from 4 weeks before the run-in (monoclonal antibodies from 12 weeks), and topical corticosteroids and calcineurin inhibitors from 1 week before the run-in, to the end of the randomised period, except as rescue treatment. Live vaccines and the medicines that the investigator's brochure names as changing the breakdown of Product W in the liver are not allowed during the whole trial.
+
+## Rescue medication
+
+Rescue treatment is `r study$facts$rescue`. The investigator may give it at any time if the eczema becomes intolerable; the visits continue afterwards.
+A relapse ends the randomised treatment. The participant has the follow-up visit and may then receive Product W open label in a separate extension trial. Rescue treatment before a relapse counts as a relapse on the day it starts.
+
+# Completion, discontinuation and withdrawal {#withdrawal}
+
+Participants who do not meet the criterion for randomisation at the end of the run-in, or who stop the test product during it, end the trial with a follow-up visit 4 weeks after the last dose; they belong to the run-in set.
+A participant completes the trial with the last planned visit. Two situations are kept apart:
+
+- **Discontinuation of treatment.** The participant stops the product but stays in the trial, and the visits continue as planned.
+- **Withdrawal from the trial.** The participant withdraws consent or cannot be followed. A final examination is offered.
+
+Treatment is discontinued if the participant wishes so, an adverse event makes it necessary, the participant becomes pregnant, a serious infection does not resolve, or the neutrophil count falls below 500 per microlitre. The reason and the date are recorded. Participants who withdraw are not replaced.
+
+The sponsor may stop the trial or close a centre if new data change the balance of benefits and risks, if too few participants are recruited, or if a centre does not follow the protocol. The investigators, the ethics committees and the authorities are informed at once.
+
+# Adverse events {#ae}
+
+## Definitions
+
+An **adverse event** (AE) is any untoward medical occurrence in a participant who has received an investigational product. It does not need to have a causal relationship with the treatment. Abnormal laboratory values are adverse events if they are clinically significant.
+
+An **adverse drug reaction** is an adverse event for which a causal relationship with the product is at least a reasonable possibility.
+
+A **serious adverse event** (SAE) is an adverse event that, at any dose,
+
+- results in death,
+- is life-threatening,
+- requires or prolongs a stay in hospital,
+- results in persistent or significant disability or incapacity, or
+- is a congenital anomaly or birth defect.
+
+Other important medical events may be judged serious if they put the participant at risk or need treatment to prevent one of these outcomes.
+
+A **suspected unexpected serious adverse reaction** (SUSAR) is a serious adverse reaction whose nature, severity or outcome does not agree with the reference safety information in section 7 of the investigator's brochure of Product W.
+
+**Events of special interest** are serious infections, herpes zoster, eczema herpeticum, a neutrophil count below 1000 per microlitre and malignancies. Time of onset, severity and action taken are recorded for each of them, and they are reported within 24 hours like serious adverse events.
+
+## Severity and causality
+
+The investigator grades the severity as
+
+- **mild**: noticed, but daily activities are not affected;
+- **moderate**: daily activities are affected;
+- **severe**: daily activities are not possible.
+
+
+The causal relationship with the product is judged as **related**, if there is a reasonable possibility that the product caused the event, or **not related**. Time course, known effects of the product, other causes and the course after stopping are considered.
+
+## Recording
+
+Adverse events are recorded from the signature of the consent form to the follow-up visit. At each visit the participant is asked an open question such as "How have you been since the last visit?". Diagnosis, onset, end, severity, causality, seriousness, action taken and outcome are recorded. Events that continue at the last visit are followed until they are resolved or stable, for at most 30 days. Untoward events between the consent and the first dose are recorded in the same way and are listed only.
+
+## Reporting of serious adverse events
+
+The investigator reports every SAE to Drug safety of Example Pharma within 24 hours of becoming aware of it, and sends further information as soon as it is available. SAEs that the investigator learns of after the end of the trial and regards as related are reported as well.
+
+The sponsor reports SUSARs to EudraVigilance: fatal or life-threatening ones within 7 days, all others within 15 days of first knowledge. Investigators and ethics committees are informed as the law requires. A safety report is sent once a year.
+
+## Pregnancy
+
+A pregnancy of a participant or of the partner of a participant is reported to the sponsor within 24 hours. Treatment is stopped, and the pregnancy is followed to its outcome.
+
+# Data management
+
+Data are entered at the centre into an electronic case report form (eCRF) with Example EDC, version 9. Entries are checked by automatic rules and by the data manager; questions are answered by the centre in the system, and each change is recorded with time, person and reason. Laboratory values come from the central laboratory by electronic transfer, and the relapse committee enters its decisions in the same system.
+
+Participants are identified by a number. The list that links numbers and names stays at the centre.
+
+Medical history and adverse events are coded with the Medical Dictionary for Regulatory Activities (MedDRA), medication with the WHO Drug Dictionary; the versions are given in the data management plan (DMP).
+
+The database is locked after all questions are answered, coding is complete, serious adverse events agree with the safety database, and deviations have been classified.
+The treatment codes are opened after the lock.
+
+# Quality control and monitoring
+
+The trial is monitored by Example Monitoring. Monitoring is based on the risks of the trial and is described in the monitoring plan. Monitors compare entries with source documents for all consent forms, criteria for randomisation, relapses and serious adverse events, and for a sample of the other data. The investigator gives monitors, auditors and authorities access to the source documents.
+
+A deviation from the protocol is recorded with its reason. A deviation is allowed without prior approval only to remove an immediate hazard to a participant. Serious breaches are reported as the law requires.
+
+There is no data monitoring committee: the disease is not life-threatening, a relapse ends the blinded treatment, the safety of Product W 100 mg is known from trials 202 and 203, and no interim analysis is planned. The medical monitor reviews the blinded safety data once a month.
+
+# Statistics
+
+A statistical analysis plan (SAP) with the details of the analyses is finalised before the database lock.
+
+## Sample size
+
+`r sample_size_text()`
+
+## Analysis sets
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+analysis_sets_table()
+```
+
+## Primary analysis
+
+`r study$statistics`
+
+The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level.
+Intercurrent events are handled as stated in Table \@ref(tab:tbl-estimand).
+A participant without an event is censored at the last assessment. The primary analysis assumes that the risk of an event afterwards is the same as that of the participants who stay in the trial; sensitivity analyses examine other assumptions.
+The population of the estimand is the participants who respond to and tolerate the test product in the run-in, as the criterion for randomisation defines them; the result applies to them and not to all patients with the disease (ICH E9(R1), A.4).
+
+## Secondary analyses
+
+The proportions without a relapse at weeks 12, 24 and 36 are Kaplan-Meier estimates with 95% confidence intervals for each arm, and the mean time without a relapse up to week 36 is compared between the arms. These analyses are not confirmatory, and their p-values are not adjusted for multiplicity. Hazard ratios in subgroups by sex and age are exploratory: about 39 relapses are too few for conclusions within them.
+The response in the run-in is described by the proportion of the participants who started it who meet the criterion for randomisation, with its 95% confidence interval, and the reasons of the others.
+
+## Safety
+
+Adverse events of the run-in are summarised for the run-in set, and those of the randomised period by treatment in the safety set, with the number and percentage of participants and the number of events. Events in the first 4 weeks after randomisation are also shown by treatment, because effects of stopping the test product would appear then. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done.
+
+## Interim analysis {#interim-analysis}
+
+None is planned.
+
+# Ethics and regulatory aspects
+
+## Applicable rules
+
+The trial is conducted in accordance with this protocol, the Declaration of Helsinki, ICH E6(R3) Good Clinical Practice (GCP), Regulation (EU) No 536/2014 and the national law of the two countries.
+
+## Approval and amendments
+
+The trial starts after the approval of the competent authorities and the ethics committees. Substantial changes to the protocol need their approval before they are applied, except where an immediate hazard has to be removed. All changes are listed in the version history.
+
+## Informed consent
+
+The investigator explains the trial to each participant in plain language, orally and in writing, and gives time for questions and for a decision. Consent is given in writing before any trial procedure. Participants can withdraw at any time without giving a reason and without disadvantage. Only adults who can consent for themselves are included. No samples are stored for later research.
+
+## Data protection
+
+Personal data are processed according to Regulation (EU) 2016/679 (GDPR). Participants are told which data are collected, who receives them and what their rights are. The sponsor receives data under the participant number only and does not send them to countries outside the European Economic Area. A data breach is reported to the supervisory authority within 72 hours, and the participants concerned are informed if it puts their rights at high risk.
+
+## Insurance and compensation
+
+Example Pharma has taken out an insurance that covers damage to the health of participants caused by the trial. Insurer, policy number and conditions are part of the information for participants. Participants are paid their travel expenses and 40 euros for each visit. They do not pay for the study treatment, the rescue treatment or the examinations.
+
+## Registration, publication and data sharing
+
+The trial is registered in the two registries named on the cover page before the first participant is included. The results are published in the registry within 12 months of the end of the trial and submitted to a journal whatever they are. Authorship follows the recommendations of the International Committee of Medical Journal Editors. The protocol and the SAP are published with the results, and data of single participants are shared on reasoned request.
+
+## Records
+
+The trial master file and the investigator site file are kept for at least 25 years after the end of the trial.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+# Laboratory tests {.appendix}
+
+```{r laboratory, tab.id="tbl-laboratory", tab.cap="Laboratory tests"}
+text_table(widths = c(1.5, 5), "
+Group | Tests
+Haematology | Haemoglobin, haematocrit, erythrocytes, leucocytes with differential count, platelets
+Chemistry | Sodium, potassium, creatinine, urea, bilirubin, ALT, AST, GGT, alkaline phosphatase, albumin, glucose
+Urinalysis | pH, protein, glucose, blood, leucocytes, nitrite
+Pregnancy | Human chorionic gonadotrophin in urine, for women who can become pregnant
+Other | Total cholesterol and triglycerides at screening, at the end of the run-in and at week 36; tests for tuberculosis, hepatitis B and C and HIV infection at screening
+")
+```
+
+# Eczema Area and Severity Index {#easi .appendix}
+
+The body is divided into four regions. The assessor looks at each of them and notes two things: how much of the region is affected (Table \@ref(tab:tbl-easi-area)), and how severe four signs are on average in the affected skin.
+
+```{r easi-area, tab.id="tbl-easi-area", tab.cap="Area score of a region"}
+text_table(widths = c(1.5, 0.7, 0.7, 0.7, 0.7, 0.7, 0.7, 0.8), "
+Affected part | 0% | 1% to 9% | 10% to 29% | 30% to 49% | 50% to 69% | 70% to 89% | 90% to 100%
+Score | 0 | 1 | 2 | 3 | 4 | 5 | 6
+")
+```
+
+The four signs are redness (erythema), thickness (papules, induration and swelling), scratch marks (excoriation) and coarse skin lines (lichenification). Each is rated as 0 (absent), 1 (mild), 2 (moderate) or 3 (severe); half points are allowed between 1 and 3.
+
+The score of a region is the sum of the four signs, multiplied by the area score and by a factor for the size of the region. In adults the factor is 0.1 for head and neck, 0.2 for the arms, 0.3 for the trunk and 0.4 for the legs. The EASI is the sum of the four regions and lies between 0 and 72.
+
+# Investigator's Global Assessment {#iga .appendix}
+
+The assessor rates the overall severity of the eczema on the whole body (Table \@ref(tab:tbl-iga)).
+
+```{r iga, tab.id="tbl-iga", tab.cap="Investigator's Global Assessment"}
+text_table(widths = c(0.8, 1.4, 4.3), "
+Score | Severity | Description
+0 | Clear | No inflammatory signs of atopic dermatitis
+1 | Almost clear | Barely perceptible redness and thickening
+2 | Mild | Slight but definite redness and thickening
+3 | Moderate | Clearly perceptible redness and thickening, with or without oozing or crusting
+4 | Severe | Marked redness and thickening, with oozing or crusting
+")
+```
+
+# Contraception {#contraception .appendix}
+
+A woman can become pregnant from her first menstruation until she is postmenopausal, unless she is permanently sterile. She is postmenopausal after 12 months without menstruation for which there is no other medical reason. She is permanently sterile after removal of the uterus, of both ovaries or of both fallopian tubes.
+
+The following methods count as effective in this trial:
+
+- hormonal contraception that prevents ovulation, taken by mouth, by injection, as an implant, as a ring or as a patch;
+- an intrauterine device or an intrauterine system that releases a hormone;
+- closure of both fallopian tubes;
+- a partner who had a vasectomy with confirmed success, if he is the only partner;
+- sexual abstinence, if this is the usual way of life of the participant.
+
+A condom alone, withdrawal and the calendar method are not sufficient. The method is discussed at screening and is recorded at every visit. It is used for 4 weeks after the last dose, which is more than five half-lives of the substance and the length of one cycle.

@@ -119,6 +119,50 @@ sim_maintained <- function(adsl, study) {
   out
 }
 
+# The randomised period ends at a relapse, when the participant leaves, or after 36 weeks.
+# Exposure, the days of adverse events and protocol deviations, and the last laboratory visit
+# follow this time. No random numbers are drawn, so the other data stay as they are.
+treated_days <- function(out) {
+  if (!is.null(out$adtte)) {
+    x <- out$adtte[out$adtte$PARAMCD == "PRIM", ]
+    return(stats::setNames(pmax(1, round(7 * x$AVAL)), x$USUBJID))
+  }
+  # Binary endpoint: the visit at which the response was lost, the last visit with a value,
+  # or week 36
+  e <- out$adeff
+  week <- e$AVISITN
+  lost <- tapply(ifelse(e$AVAL %in% 0, week, Inf), e$USUBJID, min)
+  seen <- tapply(ifelse(is.na(e$AVAL), -Inf, week), e$USUBJID, max)
+  stats::setNames(pmax(1, 7 * ifelse(is.finite(lost), lost, pmax(0, seen))), names(lost))
+}
+
+withdrawal_timing <- function(out) {
+  days <- treated_days(out)
+  out$adex$TRTDURD <- unname(days[out$adex$USUBJID])
+  # Events that began before randomisation belong to the run-in, which has its own events
+  ae <- out$adae[out$adae$ASTDY >= 1, ]
+  long <- ae$AENDY - ae$ASTDY
+  span <- days[ae$USUBJID]
+  stop <- ae$AEACN %in% c("DRUG WITHDRAWN", "DEVICE WITHDRAWN")
+  # The events of sim_events() begin in the first 70 days: spread them over the time on
+  # treatment and the 4 weeks of follow-up; an event that stopped the treatment ends it
+  ae$ASTDY <- ifelse(stop, span, pmax(1, ceiling(ae$ASTDY * (span + 28) / 70)))
+  ae$AENDY <- ae$ASTDY + long
+  rownames(ae) <- NULL
+  out$adae <- ae
+  dv <- out$addv
+  dv$DVSTDY <- pmax(1, ceiling(dv$DVSTDY * days[dv$USUBJID] / 84))
+  out$addv <- dv[order(dv$USUBJID, dv$DVSTDY), ]
+  rownames(out$addv) <- NULL
+  # Laboratory values at the end of the run-in (baseline), week 4 and the end of treatment
+  lb <- out$adlb
+  lb <- lb[!(lb$AVISIT == "Week 4" & days[lb$USUBJID] < 28), ]
+  levels(lb$AVISIT)[levels(lb$AVISIT) == "Week 12"] <- "End of treatment"
+  rownames(lb) <- NULL
+  out$adlb <- lb
+  out
+}
+
 # Adverse events of the open run-in, for all who started it, with APHASE "Run-in"; those of
 # the randomised period get APHASE "Randomised period". ASTDY counts from the first dose of
 # the phase.

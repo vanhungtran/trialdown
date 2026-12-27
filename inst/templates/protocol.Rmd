@@ -338,10 +338,10 @@ Participants who sign the consent form but are not enrolled are screening failur
 
 <!-- end -->
 ```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
-# if: tumour
+# if: tumour || withdrawal
 schedule_table("schedule.csv")
 # end
-# if: !tumour
+# if: !tumour && !withdrawal
 # More than about 8 columns need a landscape page: see the help of schedule_table()
 schedule_table("schedule.csv", orientation = "portrait")
 # end

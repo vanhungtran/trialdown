@@ -1,0 +1,256 @@
+# An invented trial. The products, the sponsor, the people and all numbers do not
+# exist; the file shows what a complete study.yml looks like.
+
+id: "DEMO-13"
+title: "A randomised, double-blind, placebo-controlled withdrawal trial of Product W tablets in adults with moderate to severe atopic dermatitis who responded to Product W in a 16-week open run-in"
+short_title: "Product W tablets in atopic dermatitis, randomised withdrawal, phase 3"
+phase: "3"
+# parallel, crossover, within_person, dose_escalation or single_arm; a randomised withdrawal
+# is a parallel trial with the section run_in: below
+design: parallel
+design_text: "Randomised, double-blind, placebo-controlled, multicentre withdrawal trial in two parallel groups after a 16-week open run-in with Product W"
+primary_endpoint: time_to_event   # continuous, binary or time_to_event
+comparison: superiority       # superiority, noninferiority or equivalence
+product_type: drug            # drug or device
+style: navy
+indication: "Moderate to severe atopic dermatitis"
+centres: "8 centres in 2 countries"
+planned_period: "April 2027 to June 2029"
+duration: "up to 58 weeks (screening up to 2 weeks, open run-in 16 weeks, randomised period up to 36 weeks, follow-up 4 weeks)"
+confidentiality: "This document is confidential and belongs to Example Pharma. The trial is an invented example: the sponsor, the products, the people and the data do not exist."
+
+registry:
+  EU CT number: "2099-000013-00-00 (invented)"
+  ClinicalTrials.gov: "NCT00000013 (invented)"
+
+sponsor:
+  name: "Example Pharma"
+  address: "1 Example Street, 1000 Exampletown"
+
+contacts:
+  - role: Sponsor representative
+    name: "Dr A. Example"
+    organisation: "Example Pharma"
+    address: "1 Example Street, 1000 Exampletown"
+    phone: "+00 000 000 01"
+    email: "a.example@example.org"
+  - role: Principal investigator
+    name: "Prof. B. Sample"
+    organisation: "Example University Hospital"
+    address: "2 Example Road, 1000 Exampletown"
+    phone: "+00 000 000 02"
+    email: "b.sample@example.org"
+  - role: Medical monitor
+    name: "Dr F. Model"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 03"
+    email: "f.model@example.org"
+  - role: Drug safety
+    name: "G. Pattern"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 04"
+    email: "safety@example.org"
+  - role: Trial statistician
+    name: "C. Demo"
+    organisation: "Example Statistics"
+    email: "c.demo@example.org"
+  - role: Data management
+    name: "D. Test"
+    organisation: "Example Data"
+    email: "d.test@example.org"
+  - role: Monitoring
+    name: "E. Trial"
+    organisation: "Example Monitoring"
+    email: "e.trial@example.org"
+  - role: Central laboratory
+    name: "H. Specimen"
+    organisation: "Example Laboratory"
+    email: "h.specimen@example.org"
+
+# All participants take Product W open label in the run-in; those who meet the criterion
+# are randomised to continue it or to switch to placebo. share_randomised under
+# sample_size: gives the number who start the run-in.
+run_in:
+  treatment: "Product W 100 mg once daily, open label"
+  duration: "16 weeks"
+  criterion: "EASI-75 at weeks 12 and 16 of the run-in, without an adverse event that stopped Product W"
+
+arms:
+  - id: A
+    label: "Product W 100 mg"
+    product: "Product W 100 mg tablets"
+    dose: "One tablet once daily, as in the run-in"
+    route: "Oral"
+  - id: B
+    label: "Placebo"
+    product: "Placebo tablets that look like Product W 100 mg tablets"
+    dose: "One tablet once daily"
+    route: "Oral"
+    control: true
+
+schema:
+  screening: "up to 2 weeks"
+  treatment: "36 weeks"
+  follow_up: "4 weeks"
+
+objectives:
+  # The population of the estimand is the group that the run-in selects (ICH E9(R1), A.4).
+  - type: primary
+    objective: "To show that the effect of Product W is maintained: to compare the time to relapse between participants who continue Product W and participants who switch to placebo"
+    endpoint: "Time from randomisation to the first relapse: a loss of at least 50% of the improvement in the EASI reached at the end of the run-in, confirmed at a second visit within 14 days, or rescue treatment; each relapse is confirmed by a committee that does not know the treatment"
+    estimand:
+      population: "Adults with moderate to severe atopic dermatitis who reached EASI-75 on open Product W at weeks 12 and 16 of the run-in without an adverse event that stopped it"
+      treatment: "Continuing Product W 100 mg once daily compared with switching to placebo after the run-in"
+      variable: "Time from randomisation to the first relapse"
+      summary: "Hazard ratio of Product W to placebo"
+      intercurrent_events:
+        - event: "Discontinuation of the randomised treatment without a relapse"
+          strategy: treatment policy
+          detail: "Visits continue, and a relapse after the discontinuation counts"
+        - event: "Rescue treatment for atopic dermatitis before a relapse"
+          strategy: composite variable
+          detail: "The rescue treatment counts as a relapse on the day it starts"
+  - type: secondary
+    objective: "To compare the proportion of participants without a relapse at fixed times after randomisation"
+    endpoint: "No relapse up to weeks 12, 24 and 36 after randomisation (Kaplan-Meier estimates)"
+  - type: secondary
+    objective: "To describe the response in the open run-in"
+    endpoint: "Proportion of the participants who start the run-in who reach EASI-75 at weeks 12 and 16"
+  - type: safety
+    objective: "To describe the safety of Product W in the run-in and after randomisation, and the events after a switch to placebo"
+    endpoint: "Adverse events, laboratory values and vital signs up to the end of the follow-up"
+
+inclusion:
+  - "Age 18 to 75 years"
+  - "Atopic dermatitis by the criteria of Hanifin and Rajka for at least 1 year"
+  - "EASI of at least 16 and IGA of 3 or 4 at screening and on the first day of the run-in"
+  - "Atopic dermatitis on at least 10% of the body surface on the first day of the run-in"
+  - "Inadequate response to topical treatment within 6 months before screening, or topical treatment not advisable"
+  - "For women who can become pregnant: negative pregnancy test and effective contraception from screening to 4 weeks after the last dose"
+  - "Written informed consent given before any trial procedure"
+exclusion:
+  - "Systemic treatment for atopic dermatitis within 4 weeks before the run-in, or treatment with a monoclonal antibody for it within 12 weeks"
+  - "Earlier treatment with Product W"
+  - "Active or chronic infection that needs systemic treatment, including tuberculosis, hepatitis B or C, and HIV infection"
+  - "Neutrophil count below 1500 per microlitre, lymphocyte count below 800 per microlitre, haemoglobin below 10 g/dL, or alanine aminotransferase above 2 times the upper limit of normal at screening"
+  - "Malignancy within 5 years, except a treated basal cell or squamous cell carcinoma of the skin"
+  - "Pregnancy or breast-feeding"
+  - "Participation in another trial with an investigational product within 4 weeks before the run-in"
+  - "Any other condition that, in the judgement of the investigator, would put the participant at risk or disturb the assessments"
+
+sample_size:
+  type: time_to_event
+  hazard_ratio: 0.35
+  event_control: 0.75
+  alpha: 0.05
+  sides: 2
+  power: 0.90
+  dropout: 0.10
+  share_randomised: 0.55
+  planned:
+  rationale: "In the phase 2 withdrawal trial 203 (invented), 31 of 41 participants switched to placebo and 12 of 41 who continued Product W had a relapse within 36 weeks; 75% is assumed for the placebo arm. A hazard ratio of 0.35, larger than the 0.25 that trial 203 suggests, means that 38% have a relapse within 36 weeks under Product W; a smaller advantage would not justify long-term treatment with its risks. In the 16-week phase 2 trial 202 (invented), 55% of the participants on 100 mg reached EASI-75 at weeks 12 and 16."
+
+analysis_sets:
+  - name: Screened set
+    definition: "All participants who gave informed consent."
+    use: "Disposition"
+  - name: Run-in set
+    definition: "All participants who took at least one dose of the test product in the open run-in."
+    use: "Disposition, response in the run-in, safety of the run-in"
+  - name: Full analysis set (FAS)
+    definition: "All randomised participants, analysed in the arm to which they were randomised."
+    use: "Primary and secondary efficacy analyses"
+  - name: Per-protocol set (PPS)
+    definition: "Participants of the FAS without an important protocol deviation that could affect the primary endpoint: randomised without EASI-75 at weeks 12 and 16, compliance below 80% in the randomised period before a relapse, or treatment for atopic dermatitis that the protocol does not allow, other than rescue treatment."
+    use: "Supplementary analysis of the primary endpoint"
+  - name: Safety set
+    definition: "All randomised participants who took at least one dose of the randomised treatment, analysed by the treatment received."
+    use: "Safety analyses"
+
+statistics: "The time from randomisation to the first relapse is compared between the arms by a log-rank test stratified by the EASI on the first day of the run-in (up to 30, above 30); the hazard ratio of Product W to placebo comes from a Cox model with the same strata, with its 95% confidence interval. Participants without a relapse are censored at their last assessment. The proportions without a relapse at weeks 12, 24 and 36 are Kaplan-Meier estimates."
+
+# Facts that more than one document uses. The documents read them as study$facts$...
+facts:
+  rescue: "a topical corticosteroid of medium potency, or a systemic treatment for atopic dermatitis"
+  compliance: 80              # percent; a lower compliance is an important deviation
+  strata: "EASI on the first day of the run-in up to 30, or above 30"
+
+milestones:
+  approval: 2027-03-01         # last decision of the two Member States
+  database_lock: 2029-07-20    # the last visit of the trial was on 8 June
+  unblinding: 2029-07-23
+
+schedule_notes:
+  - "Screening takes place up to 14 days before the first dose of the run-in. Visits after it have a window of plus or minus 3 days."
+  - "In the randomised period the visits are every 4 weeks. A participant who notices the eczema coming back comes for an unscheduled visit within 3 days."
+  - "Adverse events are recorded from the signature of the consent form."
+
+documents:
+  protocol:
+    version: "1.0"
+    date: 2026-12-14
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2026-10-12
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2026-12-14
+        author: "C. Demo"
+        changes: "Comments of the investigators included; first version for submission"
+    signatures:
+      - role: Sponsor representative
+        name: "Dr A. Example"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Trial statistician
+        name: "C. Demo"
+  sap:
+    version: "1.0"
+    date: 2027-05-10
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2027-04-05
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2027-05-10
+        author: "C. Demo"
+        changes: "Censoring rules, the second sensitivity analysis and the events after the switch to placebo added; version for signature"
+    signatures:
+      - role: Trial statistician (author)
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+  report:
+    title: Clinical Study Report
+    version: "1.0"
+    date: 2029-10-26
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2029-09-14
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2029-10-26
+        author: "C. Demo"
+        changes: "Comments of the investigators and of the sponsor included; version for signature"
+    signatures:
+      - role: Trial statistician
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+
+abbreviations:
+  EASI: Eczema Area and Severity Index
+  HIV: human immunodeficiency virus
+  EASI-75: improvement of at least 75% in the EASI from the first day of the run-in
+  IGA: Investigator's Global Assessment
+  WHODrug: WHO Drug Dictionary (WHODrug Global)
