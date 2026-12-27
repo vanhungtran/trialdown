@@ -194,8 +194,33 @@ fig_schema <- function(study = current_study()) {
     within_person = schema_within(study),
     dose_escalation = schema_escalation(study),
     single_arm = schema_single(study),
+    diagnostic = schema_diagnostic(study),
     schema_parallel(study)
   )
+}
+
+# Enrolment, the index tests side by side, the reference standard and follow-up
+schema_diagnostic <- function(study) {
+  tests <- index_tests(study)
+  labels <- if (nrow(tests)) tests$label else "[Index test]"
+  k <- length(labels)
+  e <- c(1.15, 1.35, 1.55, 3.05, 3.25, 3.45, 4.95, 5.15, 6.4) * diagram_width() / 6.4
+  head <- fit(labels, e[4] - e[3], TRUE)
+  h <- box_height(head, "", 0.42)
+  y <- row_centres(k, h, 0.2)
+  mid <- mean(range(y))
+  ref_head <- fit("Reference standard", e[7] - e[6], TRUE)
+  ref_label <- if (is_blank(study$reference_standard)) "" else fit(study$reference_standard, e[7] - e[6])
+  boxes <- rbind(
+    side_box(study, "screening", "Enrolment", 0, e[1], y),
+    arm_box(e[3], e[4], y, h, "", head, arm_hues[seq_len(k)]),
+    box(e[6], e[7], mid, box_height(ref_head, ref_label, max(0.5, diff(range(y)) * 0.6 + 0.3)), ref_label, ref_head),
+    side_box(study, "follow_up", "Follow-up", e[8], e[9], y)
+  )
+  arrows <- rbind(split_lines(e[1:3], y), join_lines(e[4:6], y), line(e[7], mid, e[8], mid))
+  note <- if (k > 1) "Each participant has all tests on the same day; the readers of each test do not know the other results." else
+    "Each participant has the index test and the reference standard; the readers of each do not know the other result."
+  diagram(boxes, arrows, notes = note)
 }
 
 schema_parallel <- function(study) {
@@ -382,6 +407,11 @@ schema_single <- function(study) {
 #'   the labels to print as names.
 #' @param cluster Column with the cluster of a participant, in a trial that randomises
 #'   clusters.
+#' @param results In a diagnostic accuracy study: the results, one row for each participant
+#'   and index test with the columns `PARAMCD`, `AVALC` and `REFC` of `adeff` (see
+#'   [example_trial_data()]). The diagram then has one column for each index test, as
+#'   STARD 2015 asks for in item 19: the results of the test, the participants without a
+#'   result of the reference standard and those in the 2 x 2 table.
 #' @inheritParams cover_page
 #' @return A ggplot. [fig_height()] gives the height that suits it.
 #' @export
@@ -392,9 +422,19 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
                      failure = "SFREAS", discontinued = "DCSREAS",
                      sets = c("Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL",
                               "Safety set" = "SAFFL"),
-                     cluster = if (is_cluster(study)) "CLUSTID", study = current_study()) {
+                     cluster = if (is_cluster(study)) "CLUSTID", results = NULL, study = current_study()) {
   shell <- is.null(adsl)
-  if (shell) {
+  # A diagnostic accuracy study: one column for each index test, from its results
+  dx <- is_diagnostic(study)
+  if (dx) {
+    if (!shell && is.null(results)) stop2("A diagnostic accuracy study needs its results: fig_flow(adsl, results = adeff).")
+    tests <- dx_columns(if (!shell) results, NULL, "PARAMCD", "PARAM", study)
+    groups <- unname(tests)
+    if (!shell) {
+      need(adsl, randomised)
+      flag <- adsl[[randomised]] %in% "Y"
+    }
+  } else if (shell) {
     groups <- if (identical(study$design, "crossover")) unlist(study$sequences) else
       if (is_within_person(study)) within_allocations(study)$label else NULL
     groups <- groups %||% arm_labels(study)
@@ -430,7 +470,7 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
   out <- as_label(c(count(entry(study)$no, if (!shell) sum(!flag)),
                     if (shell || has(failure)) reasons(if (!shell) adsl[[failure]][!flag])), wide - centre - 0.45)
   mid <- count(entry(study)$yes, if (!shell) sum(flag))
-  per <- lapply(groups, function(g) {
+  per <- if (dx) flow_tests(results, tests, shell, count, below, if (!shell) sum(flag)) else lapply(groups, function(g) {
     rows <- if (!shell) flag & as.character(adsl[[arm]]) %in% g
     disc <- if (has(discontinued)) adsl[[discontinued]][rows]
     not_treated <- if (has(treated)) sum(rows) - yes(rows, treated) else 0
@@ -447,7 +487,8 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
   label <- lapply(c("allocated", "stopped", "analysed"), function(f) vapply(per, function(p) as_label(p[[f]], col_w), ""))
 
   # Heights of the six rows, with room for the name of the phase beside the last three
-  phase <- c("Enrolment", if (is_single(study)) "Treatment" else "Allocation", "Follow-up", "Analysis")
+  phase <- if (dx) c("Enrolment", "Index tests", "Reference", "Analysis") else
+    c("Enrolment", if (is_single(study)) "Treatment" else "Allocation", "Follow-up", "Analysis")
   h <- c(rep(0.3, 3), text_width(phase[2:4], look$note, bold = TRUE) + 0.1)
   h <- pmax(h, 0.15 + line_height() * vapply(c(list(top, out, mid), label), function(x) max(lines_of(x)), 0))
   space <- c(0.1, 0.1, 0.36, 0.22, 0.22)
@@ -456,7 +497,7 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
   tinted <- function(ymid, h, label) {
     box(centre - 1.25, centre + 1.25, ymid, h, label, fill = trial_palette()$label, border = trial_palette()$main)
   }
-  cols <- arm_colours_of(groups, study)
+  cols <- if (dx) arm_hues[seq_along(groups)] else arm_colours_of(groups, study)
   row <- function(i, band = NA_character_) box(x0, x0 + col_w, y[3 + i], h[3 + i], label[[i]], band = band, left = TRUE)
   boxes <- rbind(tinted(y[1], h[1], top), box(centre + 0.45, wide, y[2], h[2], out, left = TRUE),
                  tinted(y[3], h[3], mid), row(1, cols), row(2), row(3))
@@ -473,6 +514,28 @@ fig_flow <- function(adsl = NULL, arm = "TRT01P", randomised = entry(study)$flag
   )
   phases <- data.frame(label = phase, ymin = y[3:6] - h[3:6] / 2, ymax = y[c(1, 4:6)] + h[c(1, 4:6)] / 2)
   diagram(boxes, arrows, phases = phases, shell = shell, numbers = "printed")
+}
+
+# The three boxes of each index test in the flow of a diagnostic accuracy study: enrolled
+# participants without the test and the results of those with it, the participants without a
+# result of the reference standard, and those in the 2 x 2 table
+flow_tests <- function(results, tests, shell, count, below, enrolled) {
+  lapply(names(tests), function(id) {
+    z <- if (!shell) results[as.character(results$PARAMCD) == id, ]
+    t <- if (!shell) dx_code(z$AVALC)
+    r <- if (!shell) dx_code(z$REFC)
+    n <- function(x) if (shell) NA else sum(x)
+    known <- r %in% c("pos", "neg")
+    table <- known & t %in% c("pos", "neg")
+    list(allocated = c(tests[[id]],
+                       below(count(c("Not done", "Positive", "Negative", "Indeterminate", "No result"),
+                                   if (!shell) c(enrolled - length(t), sum(t %in% "pos"), sum(t %in% "neg"), sum(t %in% "ind"),
+                                                 sum(is.na(t)))))),
+         stopped = count("No result of the reference standard", n(!known)),
+         analysed = c(count("In the 2 x 2 table", n(table)),
+                      below(count(c("With the target condition", "Without the target condition"),
+                                  if (!shell) c(sum(table & r == "pos"), sum(table & r == "neg"))))))
+  })
 }
 
 arm_colours_of <- function(groups, study) {

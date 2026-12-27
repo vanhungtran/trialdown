@@ -167,3 +167,68 @@ test_that("the simulated data of a diagnostic study have the assumed accuracy an
   wrong_b <- with$AVALC[with$PARAMCD == "B"] %in% "Negative"
   expect_gt(mean(wrong_a & wrong_b), mean(wrong_a) * mean(wrong_b))
 })
+
+test_that("tlf_accuracy() prints the counts and score intervals of each index test", {
+  study <- dx_full()
+  d <- example_trial_data(study)
+  ft <- tlf_accuracy(d$adeff, study = study)
+  expect_match(headers(ft)[2], "Test A")
+  expect_match(headers(ft)[3], "Test B")
+  for (measure in c("Sensitivity", "Specificity")) {
+    m <- block(ft, measure)
+    for (col in 1:2) {
+      z <- d$adeff[d$adeff$PARAMCD == c("A", "B")[col], ]
+      a <- accuracy(z$AVALC, z$REFC)
+      i <- match(measure, a$measure)
+      expect_identical(unname(m["n/N (%)", col]), frac_pct(a$n[i], a$N[i]))
+      expect_identical(unname(m["95% CI (%)", col]), limits_text(100 * a$lower[i], 100 * a$upper[i]))
+    }
+  }
+  x <- block(ft, "Not in the 2 x 2 table, n")
+  k <- attr(accuracy(d$adeff$AVALC[d$adeff$PARAMCD == "A"], d$adeff$REFC[d$adeff$PARAMCD == "A"]), "counts")
+  expect_identical(unname(x[, 1]), as.character(k[c("indeterminate_with", "indeterminate_without", "missing_test")]))
+  shell <- rows_of(tlf_accuracy(study = study))
+  expect_identical(unname(shell["n/N (%)", ][1]), "XX/XX (XX.X)")
+})
+
+test_that("tlf_cross() cross-tabulates each index test against the reference standard", {
+  study <- dx_full()
+  d <- example_trial_data(study)
+  m <- block(tlf_cross(d$adeff, study = study), "Test B")
+  z <- d$adeff[d$adeff$PARAMCD == "B" & d$adeff$REFC %in% c("Positive", "Negative"), ]
+  expect_identical(unname(m["Positive", 1:2]), as.character(c(sum(z$AVALC %in% "Positive" & z$REFC == "Positive"),
+                                                             sum(z$AVALC %in% "Positive" & z$REFC == "Negative"))))
+  expect_identical(unname(m["No result", 3]), as.character(sum(is.na(z$AVALC))))
+  expect_identical(unname(m["Total", 3]), as.character(nrow(z)))
+})
+
+test_that("tlf_paired() gives the discordant pairs, the difference and the McNemar test", {
+  study <- dx_full()
+  d <- example_trial_data(study)
+  m <- rows_of(tlf_paired(d$adeff, study = study))
+  a <- d$adeff[d$adeff$PARAMCD == "A", ]
+  b <- d$adeff[d$adeff$PARAMCD == "B", ]
+  p <- paired_accuracy(a$AVALC, b$AVALC[match(a$USUBJID, b$USUBJID)], a$REFC)
+  expect_identical(unname(m["Participants, n", ]), as.character(p$N))
+  expect_identical(unname(m["p-value, exact McNemar test", ]), fmt_p(p$p))
+  expect_identical(unname(m["Difference, percentage points (95% CI)", 1]),
+                   paste0(fmt_num(100 * p$difference[1]), " (", limits_text(100 * p$lower[1], 100 * p$upper[1]), ")"))
+  expect_error(tlf_paired(d$adeff, tests = "A", study = study), "compares two index tests")
+})
+
+test_that("the schema and the flow of a diagnostic study show the index tests", {
+  study <- dx_full()
+  study$reference_standard <- "Culture"
+  words <- function(p) unlist(lapply(p$layers, function(l) if (is.data.frame(l$data)) c(l$data$label, l$data$head)))
+  w <- words(fig_schema(study))
+  expect_true(all(c("Test A", "Test B", "Reference standard", "Culture") %in% gsub("\n", " ", w)))
+  d <- example_trial_data(study)
+  w <- gsub("\u00a0", " ", words(fig_flow(d$adsl, results = d$adeff, study = study)))
+  z <- d$adeff[d$adeff$PARAMCD == "A", ]
+  n <- sum(z$REFC %in% c("Positive", "Negative") & z$AVALC %in% c("Positive", "Negative"))
+  expect_true(any(grepl(paste0("In the 2 x 2 table (n = ", n, ")"), w, fixed = TRUE)))
+  expect_true(any(grepl("Enrolled (n = 183)", w, fixed = TRUE)))
+  expect_true(any(grepl("Not done (n = 2)", w, fixed = TRUE)))
+  expect_s3_class(fig_flow(study = study), "ggplot")
+  expect_error(fig_flow(d$adsl, study = study), "needs its results")
+})

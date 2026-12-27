@@ -125,6 +125,7 @@ reference:
   desc: One or two index tests against a reference standard. Sensitivity, specificity, predictive values and likelihood ratios with their intervals, and the paired comparison of two tests.
   contents:
   - accuracy
+  - tlf_accuracy
 
 - title: Data of the report
   desc: Simulated data to try the report, and your own data sets.
