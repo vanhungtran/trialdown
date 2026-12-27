@@ -113,7 +113,12 @@ cover_page()
 synopsis_table()
 ```
 
+<!-- if: !bioequivalence -->
 [Results: disposition, efficacy, safety, each with numbers.] [Conclusion.]
+<!-- end -->
+<!-- if: bioequivalence -->
+[Results: disposition, pharmacokinetics and bioequivalence, safety, each with numbers.] [Conclusion.]
+<!-- end -->
 
 ::: guidance
 Not more than about three pages, with numbers and not only p-values (ICH E3 2).
@@ -314,8 +319,11 @@ tlf_selection()
 <!-- if: goal -->
 [Each change with its date and reason, and whether results of the primary endpoint were known at that time, or: none.]
 <!-- end -->
-<!-- if: design != "single_arm" -->
+<!-- if: design != "single_arm" && !bioequivalence -->
 [Each change with its date and reason, and whether it was made before or after the data were unblinded, or: none.]
+<!-- end -->
+<!-- if: bioequivalence -->
+[Each change with its date and reason, and whether it was made before or after the results of the bioanalysis were known, or: none.]
 <!-- end -->
 
 # Study patients
@@ -438,11 +446,11 @@ tlf_terms(d$addv, arm_n(enrolled, "TRT01P"), class = "DVCAT", term = "DVTERM",
 [Deviations that concern the tumour assessments or the diagnosis of the cohort.]
 <!-- end -->
 
-<!-- if: report == "csr" && design != "dose_escalation" -->
+<!-- if: report == "csr" && design != "dose_escalation" && !bioequivalence -->
 # Efficacy evaluation
 
 <!-- end -->
-<!-- if: report == "csr" && design == "dose_escalation" -->
+<!-- if: report == "csr" && (design == "dose_escalation" || bioequivalence) -->
 # Pharmacokinetic evaluation
 
 <!-- end -->
@@ -521,15 +529,19 @@ tlf_terms(d$adcm, N, class = "CMCLAS", term = "CMDECOD", any = "Any concomitant 
 
 ## Treatment compliance
 
-<!-- if: !tumour -->
+<!-- if: !tumour && !bioequivalence -->
 ```{r compliance, tab.id="tbl-compliance", tab.cap="Treatment compliance"}
 tlf_baseline(d$adex, vars = c("Compliance (%)" = "COMPL"), arm = "TRTA", total = FALSE)
 ```
+<!-- end -->
+<!-- if: bioequivalence -->
+Each dose was taken in the unit under supervision. The doses taken are given with the exposure (Table \@ref(tab:tbl-exposure)).
 <!-- end -->
 <!-- if: tumour -->
 The dose taken in relation to the dose planned is given with the exposure (Table \@ref(tab:tbl-exposure)).
 <!-- end -->
 
+<!-- if: !bioequivalence -->
 <!-- if: design != "dose_escalation" && report == "csr" -->
 ## Efficacy results
 
@@ -1605,6 +1617,7 @@ Give for each endpoint the number of participants analysed and the result with i
 :::
 <!-- end -->
 <!-- end -->
+<!-- end -->
 
 <!-- if: pk && report == "tables" -->
 # Pharmacokinetics
@@ -1631,12 +1644,54 @@ fig_individual(d$adpc, arm = "TRTA", xlab = "Hours after the dose", ylab = "Conc
 ## Pharmacokinetic parameters
 
 ```{r parameters, tab.id="tbl-parameters", tab.cap="Pharmacokinetic parameters"}
+# if: !bioequivalence
 tlf_pk(d$adpp)
+# end
+# if: bioequivalence
+# The number of points and the adjusted R-squared of lambda z are listed, not summarised
+tlf_pk(droplevels(subset(d$adpp, !PARAMCD %in% c("LAMZNPT", "R2ADJ"))))
+# end
 ```
 
+<!-- if: !bioequivalence -->
 ```{r fig-parameters, fig.cap="Cmax and AUC0-inf"}
 fig_box(droplevels(subset(d$adpp, grepl("^Cmax|^AUC0-inf", PARAM))), arm = "TRTA", panel = "PARAM", ylab = NULL, log = TRUE)
 ```
+<!-- end -->
+<!-- end -->
+<!-- if: bioequivalence -->
+
+## Bioequivalence analysis
+
+```{r be-model, include=FALSE}
+# The pharmacokinetic set. Periods that the rules of the analysis plan leave out are
+# removed here as well, for example
+#   pp <- subset(pp, !(USUBJID == "..." & APERIOD == 2))
+pp <- subset(d$adpp, USUBJID %in% adsl$USUBJID[adsl$PKFL == "Y"])
+be <- be_anova(pp)
+```
+
+Table \@ref(tab:tbl-be) and Figure \@ref(fig:fig-be) show the ratios of the geometric means with their 90% confidence intervals, and Table \@ref(tab:tbl-be-anova) the analysis of variance tables. [For each parameter one sentence: the ratio with its 90% confidence interval, and whether the interval lies inside 80.00% to 125.00%.]
+
+```{r be, tab.id="tbl-be", tab.cap="Ratios of the geometric means with 90% confidence intervals"}
+tlf_be(be)
+```
+
+```{r fig-be, fig.cap="Ratios of the geometric means with 90% confidence intervals"}
+fig_be(be)
+```
+
+```{r be-anova, tab.id="tbl-be-anova", tab.cap="Analysis of variance tables of the bioequivalence analysis"}
+tlf_be_anova(be)
+```
+
+[Periods left out of the analysis, with the reasons, or: none.] [Supportive analyses of the analysis plan, or: none.]
+<!-- if: report == "csr" -->
+
+## Pharmacokinetic conclusions
+
+[Whether the test product is bioequivalent to the reference product, with the intervals for Cmax and AUC0-t.]
+<!-- end -->
 <!-- end -->
 <!-- if: pk && design == "dose_escalation" -->
 
@@ -1667,8 +1722,13 @@ A slope of 1 means that the parameter rises in proportion to the dose. [Position
 ## Extent of exposure
 
 ```{r exposure, tab.id="tbl-exposure", tab.cap="Exposure"}
-# if: !tumour
+# if: !tumour && !bioequivalence
 tlf_baseline(d$adex, vars = c("Duration of treatment (days)" = "TRTDURD"), arm = "TRTA", total = FALSE)
+# end
+# if: bioequivalence
+# One single dose of each product that a participant received
+tlf_table(data.frame(Product = names(N), `Participants who took a dose` = as.vector(N), check.names = FALSE),
+          widths = c(2.5, 2.5))
 # end
 # if: tumour
 exposure <- d$adex
@@ -1857,7 +1917,12 @@ ICH E3 13; CONSORT 2025 items 29 and 30.
 
 # Tables, figures and graphs referred to but not included in the text
 
+<!-- if: !bioequivalence -->
 [14.1 Demographic data; 14.2 Efficacy data; 14.3 Safety data.]
+<!-- end -->
+<!-- if: bioequivalence -->
+[14.1 Demographic data; 14.2 Pharmacokinetic data; 14.3 Safety data.]
+<!-- end -->
 
 # Reference list
 
@@ -1908,8 +1973,11 @@ ICH E3 16. Signatures belong to appendix 16.1.5; `signature_page()` prints them.
 <!-- if: goal -->
 [Each difference from the analysis plan, with the reason and whether results of the primary endpoint were known when it was decided, or: none.]
 <!-- end -->
-<!-- if: design != "single_arm" -->
+<!-- if: design != "single_arm" && !bioequivalence -->
 [Each difference from the analysis plan, with the reason and whether it was decided before or after the data were unblinded, or: none.]
+<!-- end -->
+<!-- if: bioequivalence -->
+[Each difference from the analysis plan, with the reason and whether it was decided before or after the results of the bioanalysis were known, or: none.]
 <!-- end -->
 
 # Software
@@ -2001,5 +2069,24 @@ tlf_listing(d$adae, sort_by = c("USUBJID", "ASTDY"), c(
   "Outcome" = "AEOUT"
 ))
 ```
+<!-- if: bioequivalence -->
+
+```{r listing-pk, tab.id="tbl-listing-pk", tab.cap="Pharmacokinetic parameters by participant and period"}
+# One row per participant and period, with three significant digits. The concentrations
+# and their actual times (d$adpc) are listed in the same way.
+keep <- c("Cmax (ng/mL)" = "CMAX", "Tmax (h)" = "TMAX", "AUC0-t (ng h/mL)" = "AUCLST",
+          "AUC0-inf (ng h/mL)" = "AUCIFO", "AUC0-t/AUC0-inf (%)" = "AUCPCT", "t1/2 (h)" = "LAMZHL",
+          "Points for λz" = "LAMZNPT")
+pk_list <- unique(d$adpp[c("USUBJID", "TRTSEQP", "APERIOD", "TRTA")])
+for (k in names(keep)) {
+  v <- subset(d$adpp, PARAMCD == keep[[k]])
+  pk_list[[k]] <- signif(v$AVAL[match(paste(pk_list$USUBJID, pk_list$APERIOD), paste(v$USUBJID, v$APERIOD))], 3)
+}
+tlf_listing(pk_list, sort_by = c("USUBJID", "APERIOD"), c(
+  "Participant" = "USUBJID", "Sequence" = "TRTSEQP", "Period" = "APERIOD", "Product" = "TRTA",
+  stats::setNames(names(keep), names(keep))
+))
+```
+<!-- end -->
 
 <!---BLOCK_LANDSCAPE_STOP--->

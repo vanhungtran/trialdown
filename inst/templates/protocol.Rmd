@@ -114,6 +114,13 @@ SPIRIT-factorial items 6a and 8 [@kahan2023spirit]: the reasons for the factoria
 <!-- if: cluster -->
 [Why clusters and not participants are randomised, for example because the treatment is given to a whole cluster, or because participants of one cluster would influence each other.]
 <!-- end -->
+<!-- if: bioequivalence -->
+[Why the study is done in healthy participants, and under fasting or fed conditions.] [Elimination half-life of the substance, and the washout that follows from it.] [Strength that is studied, and why.] [Batches of both products, and the difference between their measured contents.]
+
+::: guidance
+ICH M13A 2.1.2 recommends a randomised, single-dose, two-period cross-over. The washout has to be long enough, for example at least five elimination half-lives, and the highest strength is usually studied [@ich2024m13a].
+:::
+<!-- end -->
 
 ::: guidance
 ICH M11 4.2; SPIRIT 2025 item 9b for the comparator.
@@ -274,6 +281,9 @@ The criteria are kept in `study.yml`, so that the synopsis and this section agre
 ### Contraception and restrictions
 
 [Contraception for participants who can become pregnant or father a child, with the duration.] [Restrictions on food, alcohol, smoking and exercise.]
+<!-- if: bioequivalence -->
+[On the days of dosing: fasting before and after the dose, fluids, standard meals, posture and physical activity. Food and drinks that are not allowed, for example grapefruit juice, alcohol and drinks with caffeine, and for how long before each dose.]
+<!-- end -->
 
 ### Screening failures
 
@@ -338,10 +348,19 @@ After progression the participants are contacted every [12 weeks]. The date and 
 
 Adverse events are recorded as described in section \@ref(ae). Physical examination, vital signs [and electrocardiogram] are done [method, position, resting time]. The laboratory tests are listed in the appendix. The investigator judges each value outside the reference range as clinically significant or not.
 
-<!-- if: pk -->
+<!-- if: pk && !bioequivalence -->
 ### Pharmacokinetics
 
 Blood samples of [volume] are taken before the dose and [times] after it. The actual time is recorded. [Processing, storage and shipment.] Concentrations are measured by [laboratory] with [method]; the lower limit of quantification is [limit]. The total volume of blood is [volume] per participant.
+<!-- end -->
+<!-- if: bioequivalence -->
+### Pharmacokinetics
+
+In each period, blood samples of [volume] are taken before the dose and [times] after it. The actual time is recorded. [Processing, storage and shipment.] Concentrations of [the substance] are measured by [laboratory] with [method], validated according to [ICH M10]; the lower limit of quantification is [limit]. [The laboratory receives the samples without the product and the sequence.] The total volume of blood is [volume] per participant.
+
+::: guidance
+ICH M13A 2.1.8 asks for a sample before the dose, enough samples in the absorption phase and around Tmax so that Cmax is not the first sample, sampling over at least three terminal half-lives, and an AUC0-t that covers at least 80% of AUC0-inf; section 4 asks for the bioanalytical data according to ICH M10 [@ich2024m13a].
+:::
 <!-- end -->
 
 ::: guidance
@@ -415,7 +434,12 @@ ICH M11 6.7; SPIRIT 2025 items 21a to 23. If participants are recruited after th
 
 ## Blinding and disclosure of the treatment
 
+<!-- if: !bioequivalence -->
 [Who is blinded: participants, investigators, assessors, analysts.] [How the products are made to look, smell and taste alike.] The code of one participant may be opened in an emergency if the treatment has to be known for medical care. The investigator documents the time and the reason and informs the sponsor [within 24 hours], without giving the treatment.
+<!-- end -->
+<!-- if: bioequivalence -->
+The study is open-label: participants and staff of the unit know which product is given. [The bioanalytical laboratory does not know the sequences until the concentrations are final.] The trial statistician receives the randomisation list after the database lock.
+<!-- end -->
 <!-- if: interim != "none" -->
 Results of an interim analysis by arm are seen only by [the independent statistician who prepares it] and the independent data monitoring committee (section \@ref(interim-analysis)).
 <!-- end -->
@@ -424,7 +448,12 @@ Results of an interim analysis by arm are seen only by [the independent statisti
 <!-- end -->
 
 ::: guidance
+<!-- if: !bioequivalence -->
 SPIRIT 2025 items 24a to 24c. Describe the emergency access and test it before the first participant is included.
+<!-- end -->
+<!-- if: bioequivalence -->
+SPIRIT 2025 items 24a to 24c. In an open-label study, say who is kept unaware of the products, and how.
+<!-- end -->
 :::
 <!-- end -->
 <!-- if: goal -->
@@ -456,7 +485,12 @@ ICH E9 2.3.1. Say who sees which results while the trial is running.
 
 ## Compliance
 
+<!-- if: !bioequivalence -->
 [How compliance is measured and from which value it is regarded as sufficient.]
+<!-- end -->
+<!-- if: bioequivalence -->
+Each dose is taken in the unit under the supervision of [staff]. The time of the dose is recorded, and [the mouth and the hands are checked] afterwards.
+<!-- end -->
 
 <!-- if: product == "device" -->
 ## Device deficiencies
@@ -476,7 +510,7 @@ All medication taken from [30 days] before screening to the end of the trial is 
 
 [Substances that affect the endpoints or are unsafe with the product, with the time before the first dose for which they are stopped.]
 
-<!-- if: !tumour -->
+<!-- if: !tumour && !bioequivalence -->
 ## Rescue medication
 
 [Substance, dose, when it may be used, and whether assessments continue afterwards.]
@@ -497,10 +531,15 @@ ICH M11 6.9.2 and 6.10. The start of a new anticancer therapy decides which asse
 
 # Completion, discontinuation and withdrawal {#withdrawal}
 
-<!-- if: !tumour -->
+<!-- if: !tumour && !bioequivalence -->
 A participant completes the trial with the last planned visit. Two situations are kept apart:
 
 - **Discontinuation of treatment.** The participant stops the product but stays in the trial, and the visits continue as planned.
+<!-- end -->
+<!-- if: bioequivalence -->
+A participant completes the trial with the last planned visit. Two situations are kept apart:
+
+- **No dose in the second period.** The participant does not take the second product but stays in the trial until the follow-up visit.
 <!-- end -->
 <!-- if: tumour -->
 Treatment goes on until [progression, unacceptable toxicity or withdrawal]. A participant who has died, or who was followed until the end of the trial, has completed it. Two situations are kept apart:
@@ -517,7 +556,12 @@ Treatment is discontinued if [the participant wishes so; an adverse event makes 
 The sponsor may stop the trial or close a centre for [reasons]. The investigators, the ethics committees and the authorities are informed at once.
 
 ::: guidance
+<!-- if: !bioequivalence -->
 Collecting data after treatment has stopped is needed for the treatment policy strategy (ICH M11 7.1 to 7.3; SPIRIT 2025 item 15b).
+<!-- end -->
+<!-- if: bioequivalence -->
+ICH M13A 2.1.3: the number of participants allows for those who drop out, and spare participants are not acceptable; extra cohorts are allowed only if the protocol plans them and they are added before the results of the bioanalysis are known [@ich2024m13a].
+<!-- end -->
 :::
 
 # Adverse events {#ae}
@@ -614,8 +658,11 @@ Participants are identified by a number. The list that links numbers and names s
 Medical history and adverse events are coded with the Medical Dictionary for Regulatory Activities (MedDRA), medication with the WHO Drug Dictionary; the versions are given in the data management plan (DMP).
 
 The database is locked after all questions are answered, coding is complete, serious adverse events agree with the safety database, and deviations have been classified.
-<!-- if: design != "single_arm" -->
+<!-- if: design != "single_arm" && !bioequivalence -->
 The treatment codes are opened after the lock.
+<!-- end -->
+<!-- if: bioequivalence -->
+The randomisation list is merged with the data after the lock.
 <!-- end -->
 <!-- if: tumour -->
 For the decision after stage 1 and for each analysis before the end of the trial, the data up to a cut-off date are cleaned in the same way.
@@ -758,6 +805,21 @@ Table \@ref(tab:tbl-decision) gives the criterion. Intercurrent events are handl
 
 `r study$statistics`
 <!-- end -->
+<!-- if: bioequivalence -->
+## Pharmacokinetic parameters
+
+Cmax, Tmax, AUC0-t, AUC0-inf and t1/2 are calculated by non-compartmental analysis from the actual sampling times, AUC0-t with the [linear trapezoidal rule]. Concentrations below the lower limit of quantification count as zero and are left out of the estimate of the terminal elimination rate constant.
+
+## Bioequivalence analysis
+
+`r study$statistics` The 90% confidence interval corresponds to two one-sided tests, each at the level of 5%. AUC0-inf is analysed in the same way as a supportive parameter; Tmax is only summarised.
+
+A period is left out of the bioequivalence analysis if the concentration before the dose is above 5% of the Cmax of that period, if the participant vomited within [twice the median Tmax of the reference product] after the dose, [or if AUC0-t is below 5% of the geometric mean AUC0-t of the same product in the other participants, for at most one participant]. Values are not removed because they look like outliers. The SAP gives the details.
+
+::: guidance
+ICH M13A 2.2.1, 2.2.3 and 2.2.4: the model is fixed in advance, a test for carry-over is not relevant, and extreme values are not removed on statistical grounds alone [@ich2024m13a].
+:::
+<!-- end -->
 
 ## Safety
 
@@ -878,6 +940,8 @@ Other | [Tests]
 [Form.]
 <!-- end -->
 
+<!-- if: !bioequivalence -->
 # Scales and questionnaires {.appendix}
 
 [Copy of each instrument, with the permission to use it.]
+<!-- end -->

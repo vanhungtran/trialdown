@@ -146,7 +146,8 @@ be_text <- function(study, n, show, past) {
   if (is.na(n$dropout) || n$dropout > 0) {
     text <- paste0(text, " To allow for ", show("dropout", "10%"), " of participants who do not complete both periods, ",
                    count(n$randomised), " ", if (past) "were" else "are", " to be ", entry(study)$text,
-                   ". Participants who leave the study are not replaced.")
+                   if (past) ". Participants who left the study were not replaced." else
+                     ". Participants who leave the study are not replaced.")
   }
   text
 }
@@ -421,7 +422,7 @@ tlf_be <- function(x = NULL, notes = NULL, study = current_study()) {
   } else {
     r <- x$results
     labels <- r$parameter
-    g <- function(v) formatC(v, format = "fg", digits = 4, flag = "#")
+    g <- function(v) fmt_sig(v, 4)
     cells <- data.frame(as.character(r$n), g(r$gmean_test), g(r$gmean_reference), be_percent(r$ratio),
                         paste(be_percent(r$lower), "to", be_percent(r$upper)), formatC(100 * r$cv, format = "f", digits = 1))
   }

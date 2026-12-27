@@ -735,6 +735,15 @@ tlf_shift <- function(data = NULL, base = "BNRIND", post = "ANRIND", arm = "TRTA
   output_ft(do.call(rbind, parts), shell = shell, notes = note)
 }
 
+# Significant digits, rounded as SAS does (a final 5 away from zero), without a trailing
+# decimal point; "-" for a missing value
+fmt_sig <- function(x, digits = 3) {
+  last <- digits - 1 - floor(log10(abs(x)))
+  out <- formatC(ifelse(x == 0, 0, round_half(x, last)), format = "fg", digits = digits, flag = "#", big.mark = "")
+  out <- sub("\\.$", "", trimws(out))
+  ifelse(is.na(x) | !is.finite(x), "-", out)
+}
+
 #' Pharmacokinetic parameters
 #'
 #' Arithmetic and geometric statistics per parameter and arm. Times such as Tmax
@@ -774,12 +783,7 @@ tlf_pk <- function(data = NULL, param = "PARAM", value = "AVAL", arm = "TRTA",
     params <- if (is.factor(p)) levels(droplevels(p)) else unique(as.character(p))
     N <- header_n(N, data, a, arms)
   }
-  sig <- function(x) {
-    last <- digits - 1 - floor(log10(abs(x)))
-    out <- formatC(ifelse(x == 0, 0, round_half(x, last)), format = "fg", digits = digits, flag = "#", big.mark = "")
-    out <- sub("\\.$", "", trimws(out))
-    ifelse(is.na(x) | !is.finite(x), "-", out)
-  }
+  sig <- function(x) fmt_sig(x, digits)
   full <- c("n", "Mean (SD)", "CV (%)", "Geometric mean", "Geometric CV (%)", "Median", "Minimum, maximum")
   short <- c("n", "Median", "Minimum, maximum")
   rows <- list()

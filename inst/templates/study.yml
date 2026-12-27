@@ -51,7 +51,7 @@ primary_endpoint: binary      # continuous, binary or time_to_event
 primary_endpoint: time_to_event   # continuous, binary or time_to_event
 # end
 # end
-# if: design == "crossover"
+# if: design == "crossover" && !bioequivalence
 design: crossover             # parallel, crossover, dose_escalation or single_arm
 # if: !noninferiority
 design_text: "[Randomised, double-blind, placebo-controlled, two-period cross-over trial]"
@@ -61,6 +61,12 @@ design_text: "[Randomised, double-blind, active-controlled, two-period cross-ove
 # end
 sequences: ["A then B", "B then A"]
 washout: "[Length of the washout period]"
+# end
+# if: bioequivalence
+design: crossover             # a bioequivalence study is a cross-over with the section bioequivalence: below
+design_text: "[Randomised, open-label, single-dose, two-period, two-sequence cross-over study]"
+sequences: ["Test then Reference", "Reference then Test"]
+washout: "[Length of the washout, at least 5 terminal half-lives of the substance]"
 # end
 # if: comparative && !noninferiority
 comparison: superiority       # superiority or noninferiority
@@ -293,6 +299,21 @@ arms:
     dose: "[Dose and regimen]"
     route: "[Route]"
 # end
+# if: bioequivalence
+  # The reference product is the control. The sequences above and the tables use the
+  # labels Test and Reference.
+  - id: T
+    label: "Test"
+    product: "[Test product: substance, strength, form and manufacturer]"
+    dose: "[Single dose, for example 1 tablet with 240 mL of water after a fast of at least 10 hours]"
+    route: "[Route]"
+  - id: R
+    label: "Reference"
+    product: "[Reference medicinal product: substance, strength, form, and the country where it was bought]"
+    dose: "[As for the test product]"
+    route: "[Route]"
+    control: true
+# end
 
 # Lengths printed in the design figure
 schema:
@@ -302,6 +323,17 @@ schema:
 # end
   follow_up: "[length]"
 
+# if: bioequivalence
+# The parameters that decide bioequivalence, those estimated in the same way for
+# support, the acceptance limits of the ratio test/reference in percent, and the
+# confidence level in percent. See ?be_anova.
+bioequivalence:
+  parameters: [Cmax, AUC0-t]
+  supportive: [AUC0-inf]
+  limits: [80.00, 125.00]
+  level: 90
+
+# end
 # type: primary, secondary, exploratory or safety. The primary objective needs an
 # estimand. Strategies (ICH E9(R1)): treatment policy, hypothetical, composite
 # variable, while on treatment, principal stratum.
@@ -442,6 +474,29 @@ objectives:
     objective: "[To describe effects on pharmacodynamic markers]"
     endpoint: "[Marker and time points]"
 # end
+# if: bioequivalence
+  - type: primary
+    objective: "[To show that a single dose of the test product is bioequivalent to a single dose of the reference product under fasting conditions]"
+    endpoint: "[Cmax and AUC0-t of the substance in plasma]"
+    estimand:
+      population: "[Healthy adults as defined by the eligibility criteria]"
+      treatment: "[A single dose of the test product compared with a single dose of the reference product, taken with water after a fast]"
+      variable: "[Cmax and AUC0-t of the substance in plasma], each on the log scale"
+      summary: "Ratio of the geometric means, test to reference, with its 90% confidence interval"
+      intercurrent_events:
+        - event: "[Vomiting within twice the median Tmax of the reference product after the dose]"
+          strategy: hypothetical
+          detail: "The period is left out, and the analysis estimates the ratio had the whole dose been absorbed"
+        - event: "Second dose not taken"
+          strategy: hypothetical
+          detail: "The participant has values for one product only and does not contribute to the comparison"
+  - type: secondary
+    objective: "[To compare the extent of exposure to infinity and the time to the maximum concentration]"
+    endpoint: "[AUC0-inf, Tmax and t1/2 of the substance in plasma]"
+  - type: safety
+    objective: "[To describe the safety and tolerability of single doses of both products]"
+    endpoint: "[Adverse events, vital signs, ECG and laboratory values]"
+# end
 # if: goal
   - type: primary
     objective: "[To show that the success rate with the test product is above the performance goal of ... %]"
@@ -502,19 +557,38 @@ objectives:
 # end
 
 inclusion:
+# if: !bioequivalence
   - "[Age range and sex]"
   - "[Diagnosis or health status and how it is confirmed]"
+# end
+# if: bioequivalence
+  - "[Age range, for example 18 to 55 years]"
+  - "[Range of the body mass index, for example 18.5 to 30.0 kg/m²]"
+  - "[Healthy according to medical history, physical examination, vital signs, ECG and laboratory values at screening]"
+  - "[Non-smoker; effective contraception for women who can become pregnant]"
+# end
 # if: tumour
   - "[At least one measurable lesion by RECIST version 1.1]"
 # end
   - "Written informed consent given before any trial procedure"
 exclusion:                    # not printed in the analysis plan
+# if: !bioequivalence
   - "[Condition or treatment that would make participation unsafe]"
   - "[Condition or treatment that would affect the endpoints]"
+# end
+# if: bioequivalence
+  - "[Disease, medicine or food that could change the absorption, distribution, metabolism or excretion of the substance]"
+  - "[Known hypersensitivity to the substance or to a component of the products]"
+  - "[Abuse of alcohol or drugs; donation of blood within 3 months]"
+# end
   - "[Pregnancy or breast-feeding]"
 
 # if: comparative
 # type: continuous, binary, time_to_event or none. See ?sample_size.
+# end
+# if: bioequivalence
+# type: bioequivalence or none. cv is the intra-subject coefficient of variation, the
+# larger of those expected for the parameters. See ?sample_size.
 # end
 # if: goal
 # type: performance_goal or none. See ?sample_size.
@@ -635,6 +709,15 @@ sample_size:
   rationale: "[Source of the assumptions.]"
 # end
 # end
+# if: bioequivalence
+  type: bioequivalence
+  cv: "[intra-subject coefficient of variation, for example 0.25]"
+  ratio: 0.95                 # assumed ratio test/reference
+  alpha: 0.05                 # level of each one-sided test: a 90% confidence interval
+  power: "[power, for example 0.90]"
+  dropout: "[proportion of participants who do not complete both periods, for example 0.10]"
+  rationale: "[Source of the coefficient of variation and of the assumed ratio, for example an earlier study of the same products]"
+# end
 # if: design == "dose_escalation"
   type: none
   planned: "[number of participants in the protocol]"
@@ -699,6 +782,11 @@ analysis_sets:
   - name: Screened set
     definition: "All participants who gave informed consent."
     use: "Disposition"
+# if: bioequivalence
+  - name: Randomised set
+    definition: "All randomised participants, by the randomised sequence."
+    use: "Disposition, demographic data"
+# end
 # if: comparative || goal
   - name: Full analysis set (FAS)
 # if: design == "parallel" && !cluster
@@ -728,8 +816,11 @@ analysis_sets:
 # end
 # if: !tumour
   - name: Safety set
-# if: product == "drug" && !goal
+# if: product == "drug" && !goal && !bioequivalence
     definition: "All participants who received at least one dose, analysed by the treatment received."
+# end
+# if: bioequivalence
+    definition: "All participants who took at least one dose; an event is assigned to the product taken last before its onset."
 # end
 # if: product == "drug" && goal
     definition: "All participants who received at least one dose."
@@ -744,17 +835,26 @@ analysis_sets:
 # end
 # if: pk
   - name: Pharmacokinetic set
-# if: !tumour
+# if: !tumour && !bioequivalence
     definition: "Participants of the safety set who received the test product and have at least one measurable concentration without a deviation that affects pharmacokinetics."
 # end
 # if: tumour
     definition: "Participants of the FAS who have at least one measurable concentration without a deviation that affects pharmacokinetics."
 # end
+# if: bioequivalence
+    definition: "All participants who took both products and have Cmax and AUC0-t for both of them, without the periods that the rules of the analysis plan leave out."
+    use: "Bioequivalence analysis and the other pharmacokinetic analyses"
+# end
+# if: !bioequivalence
     use: "Pharmacokinetic analyses"
+# end
 # end
 
 # not printed in the analysis plan
-# if: design != "single_arm" && !factorial
+# if: bioequivalence
+statistics: "Cmax and AUC0-t are log-transformed and analysed by an analysis of variance with sequence, participant within sequence, period and formulation as fixed effects. The products are bioequivalent if the 90% confidence interval of the ratio of the geometric means, test to reference, lies inside 80.00% to 125.00% for both parameters."
+# end
+# if: design != "single_arm" && !factorial && !bioequivalence
 statistics: "[Primary analysis in one or two sentences: model, effect measure, confidence level, and how missing values are handled]"
 # end
 # if: factorial
@@ -774,6 +874,10 @@ milestones:
 schedule_notes:
 # if: !tumour
   - "[a: Time window, for example plus or minus 2 days]"
+# end
+# if: bioequivalence
+  - "[Times of the blood samples, for example before the dose and 0.25, 0.5, 1, 1.5, 2, 3, 4, 6, 8, 12, 24, 36 and 48 hours after it]"
+  - "[Stay in the unit, for example from the evening before each dose to 24 hours after it]"
 # end
 # if: tumour
   - "[Tumour assessments are counted from the first dose, whatever the date of the cycles: every 8 weeks (plus or minus 7 days) until progression.]"

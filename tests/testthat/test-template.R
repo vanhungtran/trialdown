@@ -14,7 +14,7 @@ combinations <- expand.grid(design = c(designs, "single_arm"),
                             comparison = c("superiority", "noninferiority"), cluster = c(FALSE, TRUE),
                             product = c("drug", "device"), pk = c(FALSE, TRUE), multicentre = c(FALSE, TRUE),
                             report = c("tables", "csr"), interim = c("none", "group_sequential", "adaptive", "dose_selection"),
-                            factorial = c(FALSE, TRUE), stringsAsFactors = FALSE)
+                            factorial = c(FALSE, TRUE), bioequivalence = c(FALSE, TRUE), stringsAsFactors = FALSE)
 # Those that the templates have text for
 possible <- vapply(seq_len(nrow(combinations)), function(i) {
   !inherits(try(do.call(template_options, combinations[i, ]), silent = TRUE), "try-error")
@@ -41,9 +41,11 @@ test_that("the options fit each other, or the message says what does", {
   # 16 kinds of parallel trial without and 9 with interim analyses (2 endpoints, 2 products and 2
   # designs, and the selection of a dose for a drug and a continuous endpoint), 1 factorial
   # (drug, continuous, superiority), 4 of a cross-over, 2 of a dose escalation, and of one arm 2 with a tumour response
-  # (drug) and 4 with a success rate; each with or without pk, in both reports
+  # (drug) and 4 with a success rate; each with or without pk, in both reports. A bioequivalence
+  # study is a cross-over (drug, no endpoint, superiority), with or without several centres
   n <- table(combinations$design)
-  expect_equal(as.vector(n[c("parallel", "crossover", "dose_escalation", "single_arm")]), c((16 + 9 + 1) * 8, 4 * 8, 2 * 8, 2 * 4 + 2 * 8))
+  expect_equal(as.vector(n[c("parallel", "crossover", "dose_escalation", "single_arm")]), c((16 + 9 + 1) * 8, 4 * 8 + 8, 2 * 8, 2 * 4 + 2 * 8))
+  expect_equal(sum(combinations$bioequivalence), 8)
   expect_equal(sum(combinations$factorial), 8)
   expect_equal(sum(combinations$interim != "none"), 9 * 8)
   expect_equal(sum(combinations$interim == "dose_selection"), 8)

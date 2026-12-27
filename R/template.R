@@ -17,6 +17,7 @@ template_options <- function(design = "parallel", product = "drug", pk = FALSE,
       stop2("A bioequivalence study has pharmacokinetic parameters as endpoints; leave endpoint out.")
     }
     endpoint <- "none"
+    pk <- TRUE
   }
   endpoint <- endpoint %||% usual_endpoint(design, product)
   check_options(design, product, multicentre, endpoint, comparison, cluster, interim, factorial, bioequivalence)

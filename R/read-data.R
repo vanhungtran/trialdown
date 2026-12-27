@@ -132,7 +132,8 @@ check_trial_data <- function(d, study = current_study()) {
 # The data sets of the report and the columns that it uses
 needed_columns <- function(study = current_study()) {
   design <- study$design %||% "parallel"
-  type <- if (design == "dose_escalation") "none" else primary_type(study)
+  be <- is_bioequivalence(study)
+  type <- if (design == "dose_escalation" || be) "none" else primary_type(study)
   cluster <- is_cluster(study)
   tumour <- is_tumour(study)
   cross <- design == "crossover"
@@ -145,11 +146,11 @@ needed_columns <- function(study = current_study()) {
     adsl = c("USUBJID", "SITEID", entry(study)$flag, "SFREAS", if (cluster) "CLUSTID", if (type == "time_to_event") "STRAT1R",
              if (cross) "TRTSEQP" else c("TRT01P", "TRT01A"), if (tumour || interim_type(study) != "none") "STAGE",
              "AGE", "SEX", "RACE", if (!tumour) "HEIGHTBL", "WEIGHTBL", "BMIBL", if (tumour) c("ECOGBL", "PRIORLN"),
-             if (design != "dose_escalation") "FASFL", if (tumour) "RESPFL",
-             if (design != "dose_escalation" && !tumour) "PPROTFL", "SAFFL", if (pk) "PKFL",
+             if (design != "dose_escalation" && !be) "FASFL", if (tumour) "RESPFL",
+             if (design != "dose_escalation" && !tumour && !be) "PPROTFL", "SAFFL", if (pk) "PKFL",
              if (tumour) "DCTREAS" else "EOSSTT", "DCSREAS", if (tumour) c("DTHFL", "DTHCAUS", "LDDTHGR1")),
     adtrt = c("USUBJID", "TRTA"),
-    adeff = if (cross) c("USUBJID", "TRTSEQP", "APERIOD", "TRTP", "ATPTN", "ATPT", "BASE", "AVAL", "CHG", "RESCFL") else
+    adeff = if (cross && !be) c("USUBJID", "TRTSEQP", "APERIOD", "TRTP", "ATPTN", "ATPT", "BASE", "AVAL", "CHG", "RESCFL") else
       if (type %in% c("continuous", "binary")) c("USUBJID", "SITEID", if (cluster) "CLUSTID", "TRTP", visits, "BASE", "AVAL",
                                                  if (type == "binary") "AVALC" else "CHG", "RESCFL"),
     adrs = if (tumour) c("USUBJID", "TRT01A", "STAGE", "AVALC", "PCHGBEST", "DCRFL"),
@@ -166,7 +167,7 @@ needed_columns <- function(study = current_study()) {
     addv = c("USUBJID", if (cross) "TRTSEQP" else "TRTP", "DVCAT", "DVTERM"),
     adex = c("USUBJID", "TRTA", if (tumour) c("TRTDURM", "ONGOFL", "NCYCLE", "AVGDOSE", "RDI", "NINTER", "NREDUC") else c("TRTDURD", "COMPL")),
     adpc = if (pk) c("USUBJID", "TRTA", "ATPTN", "AVAL", "BLQFL"),
-    adpp = if (pk) c("USUBJID", "TRTA", "PARAM", "AVAL", if (design == "dose_escalation") "DOSE")
+    adpp = if (pk) c("USUBJID", "TRTA", "PARAM", "AVAL", if (design == "dose_escalation") "DOSE", if (be) c("TRTSEQP", "APERIOD"))
   )
   out[lengths(out) > 0]
 }

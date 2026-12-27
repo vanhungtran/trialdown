@@ -85,7 +85,14 @@ example_trial_data <- function(study = current_study(), seed = 2027) {
     addv = sim_deviations(adsl[adsl$RANDFL == "Y", ], treated),
     adex = sim_exposure(treated, design)
   ), if (be) sim_be(treated, study) else sim_pk(treated, study))
-  out$adsl$PKFL <- ifelse(adsl$USUBJID %in% out$adpc$USUBJID, "Y", "N")
+  pk_ids <- out$adpc$USUBJID
+  # In a study of bioequivalence the pharmacokinetic set needs Cmax and AUC0-t of both products
+  if (be) {
+    pp <- out$adpp[out$adpp$PARAMCD %in% c("CMAX", "AUCLST") & !is.na(out$adpp$AVAL) & out$adpp$AVAL > 0, ]
+    k <- tapply(paste(pp$TRTA, pp$PARAMCD), pp$USUBJID, function(x) length(unique(x)))
+    pk_ids <- names(k)[k %in% 4]
+  }
+  out$adsl$PKFL <- ifelse(adsl$USUBJID %in% pk_ids, "Y", "N")
   # Who is not randomised as a person is enrolled
   names(out$adsl)[names(out$adsl) == "RANDFL"] <- entry(study)$flag
   the$simulated <- TRUE
