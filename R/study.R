@@ -105,6 +105,7 @@ print.trial_study <- function(x, ...) {
   writeLines(strwrap(paste0("<trial> ", x$id %||% "[no id]", ": ", x$title %||% "[no title]"), exdent = 2))
   cat("  design:    ", x$design %||% "?", if (interim_type(x) != "none") paste0(", ", sub("_", " ", interim_type(x))),
       if (is_factorial(x)) ", 2 x 2 factorial",
+      if (is_withdrawal(x)) ", randomised withdrawal after an open run-in",
       " (", x$product_type %||% "drug", ")\n", sep = "")
   cat(if (is_single(x)) "  cohorts:   " else "  arms:      ", paste(arm_labels(x), collapse = ", "), "\n", sep = "")
   for (doc in names(x$documents)) {
@@ -319,6 +320,7 @@ check_study <- function(study = current_study()) {
           "endpoint, without an interim analysis")
     }
   }
+  if (is_withdrawal(study)) for (p in withdrawal_problems(study)) add("error", "run_in", p)
   if (is_equivalence(study) && (!identical(study$design %||% "parallel", "parallel") || length(study$arms) != 2 ||
                                 is_cluster(study) || !primary_type(study) %in% c("continuous", "binary"))) {
     add("error", "comparison", "equivalence is written for two arms in parallel groups with a continuous or binary ",

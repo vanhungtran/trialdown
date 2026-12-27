@@ -10,7 +10,7 @@
 template_options <- function(design = "parallel", product = "drug", pk = FALSE,
                              multicentre = !cluster, report = "tables", endpoint = NULL,
                              comparison = "superiority", cluster = FALSE, interim = "none", factorial = FALSE,
-                             bioequivalence = FALSE) {
+                             bioequivalence = FALSE, withdrawal = FALSE) {
   # The endpoints of a bioequivalence study are pharmacokinetic parameters
   if (bioequivalence) {
     if (!is.null(endpoint) && !identical(endpoint, "none")) {
@@ -19,8 +19,9 @@ template_options <- function(design = "parallel", product = "drug", pk = FALSE,
     endpoint <- "none"
     pk <- TRUE
   }
-  endpoint <- endpoint %||% usual_endpoint(design, product)
-  check_options(design, product, multicentre, endpoint, comparison, cluster, interim, factorial, bioequivalence)
+  # The primary endpoint of a randomised withdrawal is usually the time to relapse
+  endpoint <- endpoint %||% if (withdrawal) "time_to_event" else usual_endpoint(design, product)
+  check_options(design, product, multicentre, endpoint, comparison, cluster, interim, factorial, bioequivalence, withdrawal)
   if (design == "diagnostic" && pk) stop2("A study of diagnostic accuracy has no pharmacokinetic sections; use pk = FALSE.")
   tumour <- endpoint == "tumour_response"
   list(design = design, product = product, pk = pk, multicentre = multicentre, report = report, endpoint = endpoint,
@@ -28,13 +29,14 @@ template_options <- function(design = "parallel", product = "drug", pk = FALSE,
        cluster = cluster,
        comparative = design %in% c("parallel", "crossover", "within_person") && !bioequivalence, tumour = tumour, goal = design == "single_arm" && !tumour,
        interim = interim, bounds = interim %in% c("group_sequential", "adaptive"), selection = interim == "dose_selection",
-       factorial = factorial, bioequivalence = bioequivalence, diagnostic = design == "diagnostic")
+       factorial = factorial, bioequivalence = bioequivalence, diagnostic = design == "diagnostic", withdrawal = withdrawal)
 }
 
 # A group sequential, adaptive or dose-selection trial is a parallel trial with an interim analysis:
 # study.yml has design: parallel and a section interim:. A factorial trial is a parallel trial
 # with a section factors: (see factorial.R), a bioequivalence study a cross-over with a section
-# bioequivalence: (see be.R)
+# bioequivalence: (see be.R), a randomised withdrawal a parallel trial with a section run_in:
+# (see withdrawal.R)
 interim_designs <- c("group_sequential", "adaptive", "dose_selection")
 interim_type <- function(study) {
   type <- tolower(study$interim$type %||% "none")
@@ -46,6 +48,7 @@ interim_type <- function(study) {
 design_name <- function(study) {
   if (is_bioequivalence(study)) return("bioequivalence")
   if (is_factorial(study)) return("factorial")
+  if (is_withdrawal(study)) return("withdrawal")
   type <- interim_type(study)
   if (type == "none") study$design %||% "parallel" else type
 }
@@ -54,6 +57,7 @@ design_name <- function(study) {
 example_name <- function(options) {
   if (isTRUE(options$bioequivalence)) return("bioequivalence")
   if (isTRUE(options$factorial)) return("factorial")
+  if (isTRUE(options$withdrawal)) return("withdrawal")
   if (isTRUE(options$equivalence)) return("equivalence")
   if (is.null(options$interim) || identical(options$interim, "none")) options$design else options$interim
 }
@@ -64,7 +68,7 @@ usual_endpoint <- function(design, product = "drug") {
 
 # The kinds of trial for which the templates have text
 check_options <- function(design, product, multicentre, endpoint, comparison, cluster, interim = "none", factorial = FALSE,
-                          bioequivalence = FALSE) {
+                          bioequivalence = FALSE, withdrawal = FALSE) {
   if (bioequivalence && (design != "crossover" || comparison != "superiority" || cluster || interim != "none" ||
                          factorial || product != "drug")) {
     stop2("The text on bioequivalence is written for a single dose of a drug in a 2 x 2 cross-over, without an interim analysis.")
@@ -78,6 +82,11 @@ check_options <- function(design, product, multicentre, endpoint, comparison, cl
                     interim != "none" || product != "drug")) {
     stop2("The text on factorial trials is written for a drug in parallel groups, a test of superiority and ",
           "endpoint = \"continuous\", without an interim analysis.")
+  }
+  if (withdrawal && (design != "parallel" || !endpoint %in% c("time_to_event", "binary") || comparison != "superiority" ||
+                     cluster || interim != "none" || factorial || product != "drug")) {
+    stop2("The text on randomised withdrawal is written for a drug in two parallel groups after an open run-in, a test of ",
+          "superiority and endpoint = \"time_to_event\" or \"binary\", without clusters or an interim analysis.")
   }
   known <- if (bioequivalence) "none" else endpoint_types[[design]] %||% "none"
   if (!endpoint %in% known) {
@@ -184,7 +193,11 @@ resolve_template <- function(lines, options = template_options()) {
 #'   `study.yml`; see [be_anova()]. `"diagnostic"` is a study of the accuracy of one or
 #'   two index tests against a reference standard in one group of participants, with
 #'   `index_tests:`, `target_condition:` and `reference_standard:` in `study.yml`; see
-#'   [accuracy()] and [tlf_accuracy()].
+#'   [accuracy()] and [tlf_accuracy()]. `"withdrawal"` is a randomised withdrawal: all
+#'   participants take the test product open label in a run-in, and those who meet the
+#'   criterion for randomisation are randomised to continue it or to switch to placebo; a
+#'   parallel trial with a `run_in:` section in `study.yml`, for a drug, with the time to
+#'   relapse (the default) or a relapse by a fixed time as primary endpoint.
 #' @param product `"drug"` or `"device"`. A device changes the safety
 #'   definitions, the identifiers and the title of the protocol. The text on diagnostic
 #'   accuracy is written for index tests that are devices, so there the default is
@@ -232,7 +245,7 @@ resolve_template <- function(lines, options = template_options()) {
 create_trial <- function(path,
                          design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm",
                                     "group_sequential", "adaptive", "dose_selection", "factorial", "bioequivalence",
-                                    "diagnostic"),
+                                    "diagnostic", "withdrawal"),
                          product = c("drug", "device"),
                          documents = c("protocol", "sap", "report"),
                          report = if (example) "csr" else "tables",
@@ -246,7 +259,8 @@ create_trial <- function(path,
   design <- match.arg(design)
   interim <- if (design %in% interim_designs) design else "none"
   factorial <- design == "factorial"
-  if (interim != "none" || factorial) design <- "parallel"
+  withdrawal <- design == "withdrawal"
+  if (interim != "none" || factorial || withdrawal) design <- "parallel"
   bioequivalence <- design == "bioequivalence"
   if (bioequivalence) {
     design <- "crossover"
@@ -260,7 +274,7 @@ create_trial <- function(path,
   comparison <- match.arg(comparison)
   if (!is.null(endpoint)) endpoint <- match.arg(endpoint, unique(unlist(endpoint_types)))
   opts <- template_options(design, product, pk, multicentre, report, endpoint, comparison, cluster, interim, factorial,
-                           bioequivalence)
+                           bioequivalence, withdrawal)
   if (example) check_example(opts)
 
   new <- trial_files(documents, opts, example)
@@ -335,6 +349,7 @@ check_example <- function(options) {
                           pk = design == "dose_escalation" || isTRUE(options$bioequivalence),
                           multicentre = design %in% c("parallel", "single_arm", "diagnostic"), interim = options$interim %||% "none",
                           factorial = isTRUE(options$factorial), bioequivalence = isTRUE(options$bioequivalence),
+                          withdrawal = isTRUE(options$withdrawal),
                           comparison = if (isTRUE(options$equivalence)) "equivalence" else "superiority")
   for (k in c("pk", "endpoint", "comparison", "cluster", "multicentre")) {
     if (!identical(options[[k]], own[[k]])) {
@@ -470,7 +485,8 @@ use_document <- function(document, path, design = NULL, example = FALSE, report 
     multicentre = multicentre %||% (own %in% c("parallel", "single_arm", "diagnostic") && !has$cluster),
     report = report %||% "tables",
     endpoint = if (is_bioequivalence(study)) NULL else has$endpoint, comparison = has$comparison, cluster = has$cluster,
-    interim = interim_type(study), factorial = is_factorial(study), bioequivalence = is_bioequivalence(study)
+    interim = interim_type(study), factorial = is_factorial(study), bioequivalence = is_bioequivalence(study),
+    withdrawal = is_withdrawal(study)
   )
   if (example) {
     check_example(options)

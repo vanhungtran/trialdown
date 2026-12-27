@@ -26,7 +26,8 @@ two-stage design, and with an interim analysis \code{interim} (from \code{\link[
 \code{fixed_per_arm} (the number for a single analysis), \code{looks_per_arm} (the number per
 arm at each analysis), \code{expected_per_arm} (without and with the assumed effect, if the
 size is not changed) and for an adaptive design \code{largest_per_arm} and
-\code{largest_randomised}. A diagnostic accuracy study has \code{with_condition} and
+\code{largest_randomised}. A randomised withdrawal has \code{share_randomised} and \code{enrolled} (the
+number to start the run-in). A diagnostic accuracy study has \code{with_condition} and
 \code{without_condition}, the participants needed with and without the target condition.
 A design that selects a dose (\code{\link[=selection_test]{selection_test()}}) has \code{per_arm}
 for the selected dose and the control, \code{stage_per_arm} and \code{randomised_per_arm} (each
@@ -56,6 +57,11 @@ deviation \code{sd * sqrt(2 * (1 - correlation))} (Pandis et al. 2017).
 proportion of the control group that has an event during follow-up. The proportion
 in the other arm follows from proportional hazards.
 }
+
+In a randomised withdrawal (a \verb{run_in:} section in \code{study.yml}) the numbers are those
+randomised; \code{share_randomised}, the proportion of the participants who start the open
+run-in that is expected to meet the criterion for randomisation, gives \code{enrolled}, the
+number who are to start the run-in.
 
 With more than two arms the number per arm is that for one comparison with
 the control, at the \code{alpha} stated.

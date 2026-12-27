@@ -14,7 +14,8 @@ combinations <- expand.grid(design = c(designs, "single_arm", "within_person", "
                             comparison = c("superiority", "noninferiority", "equivalence"), cluster = c(FALSE, TRUE),
                             product = c("drug", "device"), pk = c(FALSE, TRUE), multicentre = c(FALSE, TRUE),
                             report = c("tables", "csr"), interim = c("none", "group_sequential", "adaptive", "dose_selection"),
-                            factorial = c(FALSE, TRUE), bioequivalence = c(FALSE, TRUE), stringsAsFactors = FALSE)
+                            factorial = c(FALSE, TRUE), bioequivalence = c(FALSE, TRUE), withdrawal = c(FALSE, TRUE),
+                            stringsAsFactors = FALSE)
 # Those that the templates have text for
 possible <- vapply(seq_len(nrow(combinations)), function(i) {
   !inherits(try(do.call(template_options, combinations[i, ]), silent = TRUE), "try-error")
@@ -42,9 +43,13 @@ test_that("the options fit each other, or the message says what does", {
   # designs, and the selection of a dose for a drug and a continuous endpoint), 1 factorial
   # (drug, continuous, superiority), 2 of equivalence (continuous, 2 products), 4 of a cross-over, 2 of a dose escalation, and of one arm 2 with a tumour response
   # (drug) and 4 with a success rate; each with or without pk, in both reports. A bioequivalence
-  # study is a cross-over (drug, no endpoint, superiority), with or without several centres
+  # study is a cross-over (drug, no endpoint, superiority), with or without several centres. A
+  # randomised withdrawal is a parallel trial of a drug with the time to relapse or a relapse by a
+  # fixed time
   n <- table(combinations$design)
-  expect_equal(as.vector(n[c("parallel", "crossover", "dose_escalation", "single_arm")]), c((16 + 9 + 1 + 2) * 8, 4 * 8 + 8, 2 * 8, 2 * 4 + 2 * 8))
+  expect_equal(as.vector(n[c("parallel", "crossover", "dose_escalation", "single_arm")]), c((16 + 9 + 1 + 2 + 2) * 8, 4 * 8 + 8, 2 * 8, 2 * 4 + 2 * 8))
+  expect_equal(sum(combinations$withdrawal), 2 * 8)
+  expect_true(all(combinations$product[combinations$withdrawal] == "drug"))
   expect_equal(sum(combinations$bioequivalence), 8)
   # A diagnostic study: a device and its accuracy, with or without several centres, in both reports
   expect_equal(sum(combinations$design == "diagnostic"), 4)
@@ -130,6 +135,7 @@ test_that("every combination gives a study file without errors", {
     expect_identical(is_cluster(s), combinations$cluster[i])
     expect_identical(interim_type(s), combinations$interim[i])
     expect_identical(is_factorial(s), combinations$factorial[i])
+    expect_identical(is_withdrawal(s), combinations$withdrawal[i])
   }
 })
 

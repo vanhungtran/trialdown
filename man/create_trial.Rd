@@ -8,7 +8,7 @@ create_trial(
   path,
   design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm",
     "group_sequential", "adaptive", "dose_selection", "factorial", "bioequivalence",
-    "diagnostic"),
+    "diagnostic", "withdrawal"),
   product = c("drug", "device"),
   documents = c("protocol", "sap", "report"),
   report = if (example) "csr" else "tables",
@@ -42,7 +42,11 @@ bioequivalence of pharmacokinetic parameters, with a \verb{bioequivalence:} sect
 \code{study.yml}; see \code{\link[=be_anova]{be_anova()}}. \code{"diagnostic"} is a study of the accuracy of one or
 two index tests against a reference standard in one group of participants, with
 \verb{index_tests:}, \verb{target_condition:} and \verb{reference_standard:} in \code{study.yml}; see
-\code{\link[=accuracy]{accuracy()}} and \code{\link[=tlf_accuracy]{tlf_accuracy()}}.}
+\code{\link[=accuracy]{accuracy()}} and \code{\link[=tlf_accuracy]{tlf_accuracy()}}. \code{"withdrawal"} is a randomised withdrawal: all
+participants take the test product open label in a run-in, and those who meet the
+criterion for randomisation are randomised to continue it or to switch to placebo; a
+parallel trial with a \verb{run_in:} section in \code{study.yml}, for a drug, with the time to
+relapse (the default) or a relapse by a fixed time as primary endpoint.}
 
 \item{product}{\code{"drug"} or \code{"device"}. A device changes the safety
 definitions, the identifiers and the title of the protocol. The text on diagnostic

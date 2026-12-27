@@ -20,6 +20,11 @@
 #'   proportion of the control group that has an event during follow-up. The proportion
 #'   in the other arm follows from proportional hazards.
 #'
+#' In a randomised withdrawal (a `run_in:` section in `study.yml`) the numbers are those
+#' randomised; `share_randomised`, the proportion of the participants who start the open
+#' run-in that is expected to meet the criterion for randomisation, gives `enrolled`, the
+#' number who are to start the run-in.
+#'
 #' With more than two arms the number per arm is that for one comparison with
 #' the control, at the `alpha` stated.
 #'
@@ -97,7 +102,8 @@
 #'   `fixed_per_arm` (the number for a single analysis), `looks_per_arm` (the number per
 #'   arm at each analysis), `expected_per_arm` (without and with the assumed effect, if the
 #'   size is not changed) and for an adaptive design `largest_per_arm` and
-#'   `largest_randomised`. A diagnostic accuracy study has `with_condition` and
+#'   `largest_randomised`. A randomised withdrawal has `share_randomised` and `enrolled` (the
+#'   number to start the run-in). A diagnostic accuracy study has `with_condition` and
 #'   `without_condition`, the participants needed with and without the target condition.
 #'   A design that selects a dose ([selection_test()]) has `per_arm`
 #'   for the selected dose and the control, `stage_per_arm` and `randomised_per_arm` (each
@@ -141,6 +147,8 @@ sample_size <- function(study = current_study()) {
   crossover <- identical(study$design, "crossover") || within
   empty <- list(type = type, per_arm = NA_integer_, per_comparison = NA_integer_, evaluable = NA_integer_,
                 randomised = NA_integer_, planned = planned, crossover = crossover, arms = k)
+  # A randomised withdrawal randomises a share of those who start the open run-in
+  if (is_withdrawal(study)) empty <- c(empty, list(share_randomised = num("share_randomised"), enrolled = NA_integer_))
   if (type == "none") return(empty)
   if (type == "accuracy" || is_diagnostic(study)) {
     if (type != "accuracy" || !is_diagnostic(study)) stop2("type accuracy belongs to design: diagnostic, which has type accuracy or none")
@@ -265,6 +273,7 @@ sample_size <- function(study = current_study()) {
       out$largest_randomised <- as.integer(ceiling(out$largest_per_arm / (1 - a$dropout) - 1e-9) * k)
     }
   }
+  if (is_withdrawal(study)) out <- run_in_size(out)
   out
 }
 
@@ -458,6 +467,7 @@ sample_size_text <- function(study = current_study(), document = NULL) {
     text <- paste0(text, " If the second stage is enlarged as far as allowed, ", count(n$largest_randomised / n$arms), " per arm (",
                    count(n$largest_randomised), " in total) ", if (past) "were" else "are", " to be ", entry(study)$text, ".")
   }
+  if (is_withdrawal(study)) text <- paste0(text, run_in_text(n, show, past))
   if (!is.na(n$planned) && known && n$planned > n$randomised) text <- paste(text, plan)
   paste(c(text, rationale), collapse = " ")
 }
