@@ -8,7 +8,11 @@
 #' * `type: continuous` compares means with a t-test ([stats::power.t.test()]):
 #'   two-sample for a parallel design, paired for a cross-over design, where `sd` is
 #'   the standard deviation of the within-participant differences. `delta` is the
-#'   difference to detect.
+#'   difference to detect. A within-person design is paired too: `sd` is the standard
+#'   deviation of the within-participant differences between the two sites, or, with
+#'   `correlation` (the correlation between the two sites of a participant), the
+#'   standard deviation at one site, so that the differences have the standard
+#'   deviation `sd * sqrt(2 * (1 - correlation))` (Pandis et al. 2017).
 #' * `type: binary` compares two proportions, `p_control` and `p_test`
 #'   ([stats::power.prop.test()]).
 #' * `type: time_to_event` gives the number of events for a log-rank test (Schoenfeld
@@ -121,7 +125,9 @@ sample_size <- function(study = current_study()) {
   if (!is.na(planned)) planned <- as.integer(planned)
   single <- is_single(study)
   k <- max(if (single) 1L else 2L, length(study$arms))
-  crossover <- identical(study$design, "crossover")
+  # Paired: a cross-over, or two sites of each participant
+  within <- is_within_person(study)
+  crossover <- identical(study$design, "crossover") || within
   empty <- list(type = type, per_arm = NA_integer_, per_comparison = NA_integer_, evaluable = NA_integer_,
                 randomised = NA_integer_, planned = planned, crossover = crossover, arms = k)
   if (type == "none") return(empty)
@@ -154,6 +160,16 @@ sample_size <- function(study = current_study()) {
             delta = num("delta", if (inferiority) 0 else NA), sd = num("sd"), p_control = num("p_control"), p_test = num("p_test"),
             hazard_ratio = num("hazard_ratio", if (inferiority) 1 else NA), event_control = num("event_control"),
             margin = num("margin"), cluster_size = num("cluster_size"), icc = num("icc"), cluster_cv = num("cluster_cv", 0))
+  # Within-person: the standard deviation at one site and the correlation between the two
+  # sites give the standard deviation of the within-participant differences
+  if (within && !is_blank(s$correlation)) {
+    a$correlation <- num("correlation")
+    if (!is.na(a$correlation) && (a$correlation <= -1 || a$correlation >= 1)) {
+      stop2("correlation is the correlation between the two sites of a participant, between -1 and 1")
+    }
+    a$sd_site <- a$sd
+    a$sd <- a$sd * sqrt(2 * (1 - a$correlation))
+  }
   needed <- c("alpha", "power", "sides", "dropout",
               switch(type, continuous = c("delta", "sd"), binary = c("p_control", "p_test"),
                      time_to_event = c("hazard_ratio", "event_control")),
@@ -426,7 +442,11 @@ comparison_text <- function(study, n, raw, show, count, cluster) {
       binary = paste0("a difference between ", show("p_test", "proportion"), " and ", show("p_control", "proportion")),
       time_to_event = paste0("a hazard ratio of ", raw("hazard_ratio", "hazard ratio"))))
   }
-  spread <- if (n$type == "continuous") paste0(
+  spread <- if (n$type == "continuous" && !is.null(n$sd_site)) paste0(
+    if (n$inferiority) " and " else " if ", "the standard deviation at one site is ", raw("sd", "SD"), unit,
+    " and the correlation between the two sites of a participant ", raw("correlation", "correlation"),
+    ", so that the standard deviation of the within-participant differences is ",
+    if (is.na(n$sd)) "[SD]" else format(signif(n$sd, 3)), unit) else if (n$type == "continuous") paste0(
     if (n$inferiority) " and " else " if ", "the standard deviation ",
     if (n$crossover) "of the within-participant differences ", "is ", raw("sd", "SD"), unit)
   who <- if (cluster) {

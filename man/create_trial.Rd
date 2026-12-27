@@ -6,7 +6,7 @@
 \usage{
 create_trial(
   path,
-  design = c("parallel", "crossover", "dose_escalation", "single_arm",
+  design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm",
     "group_sequential", "adaptive", "dose_selection", "factorial", "bioequivalence"),
   product = c("drug", "device"),
   documents = c("protocol", "sap", "report"),
@@ -24,7 +24,9 @@ create_trial(
 \item{path}{Folder to create. It may exist, but files in it are not
 overwritten.}
 
-\item{design}{\code{"parallel"}, \code{"crossover"}, \code{"dose_escalation"} (single and
+\item{design}{\code{"parallel"}, \code{"crossover"}, \code{"within_person"} (two treatments at the
+same time on two body sites of each participant, such as the left and the right
+side; also called split-body or split-face), \code{"dose_escalation"} (single and
 multiple ascending doses), \code{"single_arm"} (one treatment without a control),
 \code{"group_sequential"} (two arms in parallel groups with interim analyses that can stop
 the trial), \code{"adaptive"} (two arms in parallel groups with one interim analysis

@@ -5,12 +5,12 @@
 \title{Path to the study file of a finished example}
 \usage{
 example_study(
-  design = c("parallel", "crossover", "dose_escalation", "single_arm", "adaptive",
-    "dose_selection", "factorial", "bioequivalence", "equivalence")
+  design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm",
+    "adaptive", "dose_selection", "factorial", "bioequivalence", "equivalence")
 )
 }
 \arguments{
-\item{design}{\code{"parallel"}, \code{"crossover"}, \code{"dose_escalation"}, \code{"single_arm"},
+\item{design}{\code{"parallel"}, \code{"crossover"}, \code{"within_person"}, \code{"dose_escalation"}, \code{"single_arm"},
 \code{"adaptive"}, \code{"dose_selection"}, \code{"factorial"}, \code{"bioequivalence"}, or
 \code{"equivalence"} for the parallel trial with \code{comparison = "equivalence"}.}
 }

@@ -25,7 +25,7 @@ template_options <- function(design = "parallel", product = "drug", pk = FALSE,
   list(design = design, product = product, pk = pk, multicentre = multicentre, report = report, endpoint = endpoint,
        comparison = comparison, noninferiority = comparison == "noninferiority", equivalence = comparison == "equivalence",
        cluster = cluster,
-       comparative = design %in% c("parallel", "crossover") && !bioequivalence, tumour = tumour, goal = design == "single_arm" && !tumour,
+       comparative = design %in% c("parallel", "crossover", "within_person") && !bioequivalence, tumour = tumour, goal = design == "single_arm" && !tumour,
        interim = interim, bounds = interim %in% c("group_sequential", "adaptive"), selection = interim == "dose_selection",
        factorial = factorial, bioequivalence = bioequivalence)
 }
@@ -81,8 +81,8 @@ check_options <- function(design, product, multicentre, endpoint, comparison, cl
   if (endpoint == "tumour_response" && product == "device") {
     stop2("The text on a tumour response is written for a drug. For a device use endpoint = \"binary\".")
   }
-  if (comparison == "noninferiority" && !design %in% c("parallel", "crossover")) {
-    stop2("Non-inferiority needs a control group: use design = \"parallel\" or \"crossover\".")
+  if (comparison == "noninferiority" && !design %in% c("parallel", "crossover", "within_person")) {
+    stop2("Non-inferiority needs a control group: use design = \"parallel\", \"crossover\" or \"within_person\".")
   }
   if (comparison == "equivalence" && (design != "parallel" || endpoint != "continuous" || cluster)) {
     stop2("The text on equivalence is written for two arms in parallel groups with endpoint = \"continuous\", ",
@@ -160,7 +160,9 @@ resolve_template <- function(lines, options = template_options()) {
 #'
 #' @param path Folder to create. It may exist, but files in it are not
 #'   overwritten.
-#' @param design `"parallel"`, `"crossover"`, `"dose_escalation"` (single and
+#' @param design `"parallel"`, `"crossover"`, `"within_person"` (two treatments at the
+#'   same time on two body sites of each participant, such as the left and the right
+#'   side; also called split-body or split-face), `"dose_escalation"` (single and
 #'   multiple ascending doses), `"single_arm"` (one treatment without a control),
 #'   `"group_sequential"` (two arms in parallel groups with interim analyses that can stop
 #'   the trial), `"adaptive"` (two arms in parallel groups with one interim analysis
@@ -215,7 +217,7 @@ resolve_template <- function(lines, options = template_options()) {
 #' check_placeholders("example-trial")
 #' setwd(old)
 create_trial <- function(path,
-                         design = c("parallel", "crossover", "dose_escalation", "single_arm",
+                         design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm",
                                     "group_sequential", "adaptive", "dose_selection", "factorial", "bioequivalence"),
                          product = c("drug", "device"),
                          documents = c("protocol", "sap", "report"),

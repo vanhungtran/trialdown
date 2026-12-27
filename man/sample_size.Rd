@@ -42,7 +42,11 @@ protocol, the synopsis and the analysis plan then print the same numbers, and
 \item \code{type: continuous} compares means with a t-test (\code{\link[stats:power.t.test]{stats::power.t.test()}}):
 two-sample for a parallel design, paired for a cross-over design, where \code{sd} is
 the standard deviation of the within-participant differences. \code{delta} is the
-difference to detect.
+difference to detect. A within-person design is paired too: \code{sd} is the standard
+deviation of the within-participant differences between the two sites, or, with
+\code{correlation} (the correlation between the two sites of a participant), the
+standard deviation at one site, so that the differences have the standard
+deviation \code{sd * sqrt(2 * (1 - correlation))} (Pandis et al. 2017).
 \item \code{type: binary} compares two proportions, \code{p_control} and \code{p_test}
 (\code{\link[stats:power.prop.test]{stats::power.prop.test()}}).
 \item \code{type: time_to_event} gives the number of events for a log-rank test (Schoenfeld

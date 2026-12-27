@@ -85,7 +85,7 @@ current_study <- function() {
 #' The filled-in `study.yml` of a trial that does not exist. With `create_trial(example
 #' = TRUE)` you get a copy of it together with the finished documents of that trial.
 #'
-#' @param design `"parallel"`, `"crossover"`, `"dose_escalation"`, `"single_arm"`,
+#' @param design `"parallel"`, `"crossover"`, `"within_person"`, `"dose_escalation"`, `"single_arm"`,
 #'   `"adaptive"`, `"dose_selection"`, `"factorial"`, `"bioequivalence"`, or
 #'   `"equivalence"` for the parallel trial with `comparison = "equivalence"`.
 #' @return A file path.
@@ -93,7 +93,7 @@ current_study <- function() {
 #' @examples
 #' study <- read_study(example_study("crossover"))
 #' study$title
-example_study <- function(design = c("parallel", "crossover", "dose_escalation", "single_arm", "adaptive",
+example_study <- function(design = c("parallel", "crossover", "within_person", "dose_escalation", "single_arm", "adaptive",
                                      "dose_selection", "factorial", "bioequivalence", "equivalence")) {
   design <- match.arg(design)
   pkg_file("examples", design, "study.yml")
@@ -152,9 +152,11 @@ arm_ids <- function(study = current_study()) {
 
 # Without a control the entries under `arms:` are cohorts with one treatment
 is_single <- function(study) identical(study$design, "single_arm")
+# Two treatments at the same time on two body sites (or eyes, or lesions) of each participant
+is_within_person <- function(study) identical(study$design, "within_person")
 
 # Kind of the primary endpoint. Files from before version 0.2 have no entry for it.
-endpoint_types <- list(parallel = c("continuous", "binary", "time_to_event"), crossover = "continuous",
+endpoint_types <- list(parallel = c("continuous", "binary", "time_to_event"), crossover = "continuous", within_person = "continuous",
                        single_arm = c("tumour_response", "binary"))
 primary_type <- function(study) {
   if (is_bioequivalence(study)) return("none")
@@ -228,7 +230,7 @@ check_study <- function(study = current_study()) {
   for (f in c("id", "title", "design")) {
     if (is_blank(study[[f]])) add("error", f, "is empty")
   }
-  designs <- c("parallel", "crossover", "dose_escalation", "single_arm")
+  designs <- c("parallel", "crossover", "within_person", "dose_escalation", "single_arm")
   if (!is_blank(study$design) && !study$design %in% designs) {
     add("error", "design", "is '", study$design, "'; use ", paste(designs, collapse = ", "))
   }
@@ -242,6 +244,17 @@ check_study <- function(study = current_study()) {
   }
   if (!is_blank(study$comparison) && !study$comparison %in% c("superiority", "noninferiority", "equivalence")) {
     add("error", "comparison", "is '", study$comparison, "'; use superiority, noninferiority or equivalence")
+  }
+  if (is_within_person(study)) {
+    if (length(study$arms) != 2) add("error", "arms", "a within-person trial has two treatments, one for each of the two sites")
+    if (is_cluster(study) || !is.null(study$interim) || is_equivalence(study)) {
+      add("error", "design", "within_person is written for two sites of each participant and a test of superiority or ",
+          "non-inferiority, without clusters or an interim analysis")
+    }
+    r <- study$sample_size$correlation
+    if (!is_blank(r) && !(is.numeric(r) && length(r) == 1 && r > -1 && r < 1)) {
+      add("error", "sample_size: correlation", "is the correlation between the two sites of a participant, between -1 and 1")
+    }
   }
   if (!is.null(study$interim)) {
     it <- tryCatch(interim_design(study), error = function(e) e)
