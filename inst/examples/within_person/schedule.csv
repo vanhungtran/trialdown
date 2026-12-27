@@ -1,0 +1,23 @@
+Activity,Screening,Day 1,Week 1,Week 2,Week 4,Follow-up
+Visit number,1,2,3,4,5,6
+Eligibility and consent,,,,,,
+Informed consent,X,,,,,
+Inclusion and exclusion criteria,X,X,,,,
+Demographic data and medical history,X,,,,,
+Prior and concomitant medication,X,X,X,X,X,X
+Choice and marking of the two target lesions,X,X,,,,
+Randomisation of the creams to the lesions,,X,,,,
+Treatment,,,,,,
+Dispensing of a kit with the two creams,,X,X,X,,
+Return and weighing of the tubes,,,X,X,X,
+Review of the diary card,,,X,X,X,
+Efficacy,,,,,,
+Target lesion sign score of each lesion,,X,X,X,X,
+Photographs of the target lesions,X,X,,,X,
+Safety,,,,,,
+Physical examination,X,,,,X,
+Local reactions at each lesion,,X,X,X,X,X
+Vital signs,X,X,,X,X,X
+Clinical laboratory,X,,,X,X,
+Pregnancy test (if applicable),X,X,,,X,
+Adverse events,X,X,X,X,X,X

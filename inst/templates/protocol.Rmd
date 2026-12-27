@@ -866,8 +866,11 @@ ICH M13A 2.2.1, 2.2.3 and 2.2.4: the model is fixed in advance, a test for carry
 <!-- if: goal -->
 Adverse events are summarised with the number and percentage of participants and the number of events. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done.
 <!-- end -->
-<!-- if: design != "single_arm" -->
+<!-- if: design != "single_arm" && design != "within_person" -->
 Adverse events are summarised by treatment with the number and percentage of participants and the number of events. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done.
+<!-- end -->
+<!-- if: design == "within_person" -->
+Adverse events at a treated site are summarised by the treatment of that site, with the number and percentage of participants and the number of events. All other adverse events, laboratory values and vital signs cannot be assigned to one treatment; they are summarised by allocation, laboratory values and vital signs by visit with the change from baseline. No tests are done.
 <!-- end -->
 <!-- if: tumour -->
 Adverse events are summarised by cohort and for all participants, with the number and percentage of participants, by the highest grade. Laboratory values and vital signs are summarised by cycle with the change from baseline. No tests are done.

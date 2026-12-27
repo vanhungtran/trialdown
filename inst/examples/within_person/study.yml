@@ -1,0 +1,209 @@
+# An invented trial. The product, the sponsor, the people and all numbers do not
+# exist; the file shows what a complete study.yml looks like.
+
+id: "DEMO-11"
+title: "A randomised, double-blind, vehicle-controlled, within-person trial of Product Z 0.1% cream on two matched target lesions in adults with mild to moderate atopic dermatitis"
+short_title: "Product Z cream on matched lesions in atopic dermatitis"
+phase: "2"
+design: within_person         # parallel, crossover, within_person, dose_escalation or single_arm
+design_text: "Randomised, double-blind, vehicle-controlled, within-person (split-body), single-centre trial"
+sites: ["Left", "Right"]
+site_text: "two target lesions of similar severity in the same body region, one on the left and one on the right side of the body"   # printed in a sentence
+sequences: ["Product Z left, vehicle right", "Vehicle left, Product Z right"]
+comparison: superiority       # superiority, noninferiority or equivalence
+product_type: drug            # drug or device
+style: navy
+indication: "Mild to moderate atopic dermatitis"
+centres: "1 centre in 1 country"
+planned_period: "May 2029 to March 2030"
+duration: "up to 8 weeks (screening up to 2 weeks, treatment 4 weeks, follow-up 2 weeks)"   # printed in a sentence
+confidentiality: "This document is confidential and belongs to Example Pharma. The trial is an invented example: the sponsor, the product, the people and the data do not exist."
+registry:
+  EU CT number: "2099-000011-00-00 (invented)"
+  ClinicalTrials.gov: "NCT00000011 (invented)"
+sponsor:
+  name: "Example Pharma"
+  address: "1 Example Street, 1000 Exampletown"
+contacts:                     # not printed in the analysis plan
+  - role: Sponsor representative
+    name: "Dr A. Example"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 01"
+    email: "a.example@example.org"
+  - role: Principal investigator
+    name: "Prof. B. Sample"
+    organisation: "Example University Hospital, Department of Dermatology"
+    phone: "+00 000 000 02"
+    email: "b.sample@example.org"
+  - role: Drug safety
+    name: "G. Pattern"
+    organisation: "Example Pharma"
+    phone: "+00 000 000 04"
+    email: "safety@example.org"
+  - role: Trial statistician
+    name: "C. Demo"
+    organisation: "Example Statistics"
+    email: "c.demo@example.org"
+  - role: Data management
+    name: "D. Test"
+    organisation: "Example Data"
+    email: "d.test@example.org"
+  - role: Monitoring
+    name: "E. Trial"
+    organisation: "Example Monitoring"
+    email: "e.trial@example.org"
+arms:
+  - id: A
+    label: "Product Z"
+    product: "Product Z 0.1% cream"
+    dose: "Thin layer on one target lesion, twice daily for 4 weeks"
+    route: "Topical"
+  - id: B
+    label: "Vehicle"
+    product: "Vehicle cream: the same cream without Product Z"
+    dose: "Thin layer on the other target lesion, twice daily for 4 weeks"
+    route: "Topical"
+    control: true
+schema:
+  screening: "up to 2 weeks"
+  follow_up: "2 weeks"
+objectives:
+  - type: primary
+    objective: "To compare the effect of Product Z 0.1% cream with that of its vehicle on the signs of atopic dermatitis in a target lesion after 4 weeks"
+    endpoint: "Change from baseline to week 4 in the target lesion sign score (0 to 15) of each lesion"
+    estimand:
+      population: "Adults with mild to moderate atopic dermatitis and two matched target lesions as defined by the eligibility criteria"
+      treatment: "Product Z 0.1% cream compared with vehicle cream, each twice daily on one of the two target lesions of the same participant, with the same emollient elsewhere"
+      variable: "Change from baseline to week 4 in the target lesion sign score of the lesion"
+      summary: "Difference between the treatments in mean change within participants (Product Z minus vehicle)"
+      intercurrent_events:
+        - event: "Discontinuation of the study creams for any reason"
+          strategy: treatment policy
+          detail: "Scores after the event are collected and used"
+        - event: "Use of a topical corticosteroid or of another treatment for atopic dermatitis on a target lesion"
+          strategy: hypothetical
+          detail: "Scores of that lesion after the event are set to missing, and the analysis estimates the outcome had no such treatment been used"
+  - type: secondary
+    objective: "To compare how soon the effect appears"
+    endpoint: "Change from baseline to weeks 1 and 2 in the target lesion sign score of each lesion"
+  - type: safety
+    objective: "To describe the safety and local tolerability of Product Z 0.1% cream"
+    endpoint: "Adverse events and reactions at each target lesion up to week 6, laboratory values and vital signs up to week 4"
+inclusion:
+  - "Age 18 to 65 years"
+  - "Atopic dermatitis by the criteria of Hanifin and Rajka for at least 1 year, mild or moderate by the investigator's global assessment"
+  - "Two target lesions of 10 to 100 square centimetres each, one on each side of the body in the same region (arms, legs or trunk), at least 10 cm from each other"
+  - "Target lesion sign score of 6 to 12 at each lesion at screening and at baseline, with a difference of at most 2 points between the two lesions at baseline"
+  - "For women who can become pregnant: negative pregnancy test and effective contraception from screening to 2 weeks after the last application"
+  - "Willing and able to apply each cream to its own lesion and to attend the visits"
+  - "Written informed consent given before any trial procedure"
+exclusion:                    # not printed in the analysis plan
+  - "Systemic treatment for atopic dermatitis within 4 weeks before baseline, or treatment with a monoclonal antibody for it within 12 weeks"
+  - "Topical treatment of a target lesion other than emollients within 2 weeks before baseline"
+  - "Phototherapy within 4 weeks before baseline"
+  - "Infection, scar, tattoo or another skin disease at a target lesion"
+  - "Known hypersensitivity to a component of Product Z cream or of the vehicle"
+  - "Pregnancy or breast-feeding"
+  - "Participation in another trial with an investigational product within 4 weeks before baseline"
+  - "Any other condition that, in the judgement of the investigator, would put the participant at risk or disturb the assessments"
+sample_size:
+  type: continuous
+  delta: 1.5
+  sd: 2.5                     # standard deviation of the change at one lesion
+  correlation: 0.6            # between the two lesions of a participant
+  unit: "points"
+  alpha: 0.05
+  sides: 2
+  power: 0.90
+  dropout: 0.10
+  planned: 30                 # number in the protocol; check_study() compares it
+  rationale: "In the open pilot study 102 of the vehicle cream on the same kind of lesions, the standard deviation of the change after 4 weeks was 2.5 points at one lesion, and the correlation between the changes at the two lesions of a participant was 0.6. A difference of 1.5 points means one step less on one or two of the five signs, which the investigators of study 102 judged to be visible to patients. The 10% are participants without a score at week 4."
+analysis_sets:
+  - name: Screened set
+    definition: "All participants who gave informed consent."
+    use: "Disposition"
+  - name: Full analysis set (FAS)
+    definition: "All randomised participants, each lesion analysed under the treatment to which it was randomised."
+    use: "Primary and secondary efficacy analyses"
+  - name: Per-protocol set (PPS)
+    definition: "Participants of the FAS without an important protocol deviation that could affect the primary endpoint, such as creams applied to the wrong lesion."
+    use: "Supplementary analysis of the primary endpoint"
+  - name: Safety set
+    definition: "All participants who applied the study creams at least once. Events at a target lesion count for the treatment of that lesion."
+    use: "Safety analyses"
+statistics: "The change from baseline to week 4 in the target lesion sign score of each lesion is analysed by a linear mixed model with treatment, side and the baseline score of the lesion as fixed effects and the participant as a random effect. The difference between the treatments within participants is given with its 95% confidence interval. Missing scores, and scores set to missing after a topical corticosteroid on a target lesion, are not replaced: the model uses all available scores, under the assumption that they are missing at random."
+# Facts that more than one document uses. The documents read them as study$facts$...
+facts:
+  rescue: "hydrocortisone 1% cream"
+  compliance: 80              # percent of the planned applications; a lower compliance is an important deviation
+milestones:
+  approval: 2029-04-10         # decision of the Member State
+  database_lock: 2030-04-22
+  unblinding: 2030-04-23
+schedule_notes:
+  - "Screening takes place 7 to 14 days before day 1. Visits after day 1 have a window of plus or minus 2 days."
+  - "The two target lesions are chosen and photographed at screening and marked on a body chart."
+  - "Adverse events are recorded from the signature of the consent form."
+documents:
+  protocol:
+    version: "1.0"
+    date: 2029-02-12
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2028-12-04
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2029-02-12
+        author: "C. Demo"
+        changes: "Comments of the investigators included; first version for submission"
+    signatures:
+      - role: Sponsor representative
+        name: "Dr A. Example"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Trial statistician
+        name: "C. Demo"
+  sap:
+    version: "1.0"
+    date: 2029-04-30
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2029-03-19
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2029-04-30
+        author: "C. Demo"
+        changes: "Paired t-test added as a sensitivity analysis; version for signature"
+    signatures:
+      - role: Trial statistician (author)
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+  report:
+    title: Clinical Study Report
+    version: "1.0"
+    date: 2030-06-24
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2030-05-27
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2030-06-24
+        author: "C. Demo"
+        changes: "Comments of the investigator and of the sponsor included; version for signature"
+    signatures:
+      - role: Trial statistician
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+abbreviations:

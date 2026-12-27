@@ -1,0 +1,380 @@
+---
+output:
+  trialdown::trial_docx:
+    document: protocol
+bibliography: references.bib
+link-citations: true
+---
+
+<!--
+Protocol of the invented trial DEMO-11. Facts that the documents share stand in
+study.yml and are printed from there. render_trial() writes the Word file.
+-->
+
+```{r setup, include=FALSE}
+library(trialdown)
+study <- trial_setup("study.yml", "protocol")
+```
+
+```{r cover}
+cover_page()
+```
+
+\newpage
+
+# Contacts {.unnumbered}
+
+```{r contacts}
+contacts_table()
+```
+
+# Signatures {.unnumbered}
+
+The undersigned have read this protocol and approve it. They will conduct the trial in accordance with it, with Good Clinical Practice as in ICH E6(R3) and with the applicable law.
+
+```{r signatures}
+signature_page()
+```
+
+# Version history {.unnumbered}
+
+```{r versions}
+version_history()
+```
+
+\newpage
+
+# Synopsis {.unnumbered}
+
+```{r synopsis}
+synopsis_table()
+```
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+<!---BLOCK_TOC--->
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+\newpage
+
+# Background
+
+## Disease and need for the trial
+
+Atopic dermatitis is a common inflammatory skin disease with recurrent eczema and intense itch. A genetic predisposition, a defect of the skin barrier and inflammation driven by T cells contribute to it. It affects people of all ages and has no cure [@langan2020]. In an international survey 2.1% to 4.9% of adults had the disease, depending on the country, and the severe form was less common than the mild and moderate forms [@barbarot2018].
+
+Patients with mild or moderate disease are treated with emollients and with an anti-inflammatory cream or ointment on the lesions [@wollenberg2022]. Topical corticosteroids act well, but prolonged use can cause atrophy of the skin, striae, acne, rosacea and perioral dermatitis [@hengge2006]. A cream without a corticosteroid that acts on the lesions and is well tolerated would be useful for long-term treatment.
+
+## Previous data
+
+Product Z is a non-steroidal anti-inflammatory substance for use on the skin. In animal models of eczema it reduced the inflammation of the skin; little of it was absorbed, and no toxic effect was seen at 30 times the exposure expected in this trial (investigator's brochure, edition 3).
+
+In study 101, 36 healthy volunteers applied Product Z 0.1% cream to 10% of the body surface twice daily for 14 days. The concentration in the blood stayed below the lower limit of quantification in 30 of them, and the most common adverse event was mild burning where the cream was applied, in 5 participants. In the open pilot study 102, 24 adults with atopic dermatitis applied the vehicle cream to two target lesions for 4 weeks; the scores of the two lesions of a participant changed in a similar way.
+
+## Benefits and risks
+
+One of the two lesions of a participant may improve; later patients may gain a cream without a corticosteroid. The known risks of Product Z are burning, stinging and redness where it is applied. The lesion treated with the vehicle may stay as it is or worsen during the 4 weeks, and an allergic reaction to a component of either cream is possible. People with a known hypersensitivity are excluded, both lesions are examined at every visit, and a lesion that worsens markedly may be treated with the rescue medication. The risks are limited to two small areas of the skin and to 4 weeks, and they are acceptable for what the trial can show.
+
+## Reasons for the design, the dose and the comparator
+
+Comparing the two treatments on two lesions of the same participant removes the differences between participants from the comparison, so that about 30 participants are enough where a parallel design would need several times as many. Four weeks are long enough for a topical anti-inflammatory product to change the signs of a lesion, and short enough to leave a lesion on vehicle without active treatment. The strength of 0.1% and the application twice daily are those of study 101, in which they were well tolerated. The vehicle is the same cream without Product Z, so that the comparison shows the effect of the substance itself.
+Atopic dermatitis often affects both sides of the body alike, so that two lesions of similar severity can be found in the same region. Product Z acts where it is applied: after application to 10% of the body surface it could not be measured in the blood of most participants of study 101, so the treatment of one lesion is not expected to act on the other. The investigator chooses the two target lesions at screening: one on each side of the body in the same region, 10 to 100 square centimetres each and at least 10 cm from each other, with a sign score of 6 to 12 and a difference of at most 2 points between them. Their outlines are marked on a body chart and photographed.
+
+# Details of the trial
+
+## Objectives, endpoints and estimands
+
+```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
+objectives_table()
+```
+
+Table \@ref(tab:tbl-estimand) states precisely what is to be estimated for the primary objective.
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
+estimand_table()
+```
+
+## Design
+
+`r study$design_text`.
+Each participant receives both treatments at the same time, one on each of `r study$site_text`. Which treatment goes to which site is randomised.
+The trial is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The trial ends with the last visit of the last participant.
+
+```{r fig-schema, fig.cap="Design of the trial"}
+fig_schema()
+```
+
+## Study population
+
+`r study$sample_size$planned` adults with mild to moderate atopic dermatitis are randomised. About 40 people have to be screened for this. They are recruited in the outpatient clinic of the Department of Dermatology of Example University Hospital and through referring dermatologists.
+
+### Inclusion criteria
+
+Participants must meet all of the following criteria:
+
+`r eligibility_list("inclusion")`
+
+The diagnosis follows the criteria of Hanifin and Rajka [@hanifin1980].
+
+### Exclusion criteria
+
+Participants who meet any of the following criteria are not included:
+
+`r eligibility_list("exclusion")`
+
+### Contraception and restrictions
+
+Women who can become pregnant use an effective method of contraception, such as hormonal contraception or an intrauterine device, from screening to 2 weeks after the last application. A pregnancy test in urine is done at screening, on day 1 and at week 4. Men need no additional contraception, because little of the substance reaches the blood. Participants put nothing but the study creams on the target lesions, do not expose them to sunbeds, and do not swim for 2 hours after an application. There are no restrictions on food, alcohol, smoking or exercise.
+
+### Screening failures
+
+Participants who sign the consent form but are not randomised are screening failures. Demographic data, the reason and any serious adverse event are recorded. They may be screened once more under a new number if the reason has passed, for example an infection of the skin.
+
+## Trial procedures
+
+At screening (visit 1) the investigator checks the criteria, chooses the two target lesions, marks them on a body chart and photographs them, and blood is taken for the laboratory tests. On day 1 (visit 2) the criteria are checked again, both lesions are scored, the participant is randomised and receives a kit with two tubes, and the first application is made at the centre under supervision. At weeks 1, 2 and 4 (visits 3 to 5) both lesions are scored and examined for local reactions, adverse events and medication are recorded, and the tubes are weighed; new tubes are dispensed at weeks 1 and 2. Blood is taken again at weeks 2 and 4. The last application is made on the evening before the visit at week 4. At the follow-up visit (visit 6), 2 weeks later, the lesions are examined and adverse events are recorded.
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+# More than about 8 columns need a landscape page: see the help of schedule_table()
+schedule_table("schedule.csv", orientation = "portrait")
+```
+
+## Assessments
+
+### Efficacy
+
+The target lesion sign score is the sum of five signs of the lesion: erythema, oedema and papulation, excoriation, lichenification, and oozing and crusting, each scored from 0 (absent) to 3 (severe), so that it ranges from 0 to 15 (appendix \@ref(scales-and-questionnaires)). It is scored on day 1 before the first application and at weeks 1, 2 and 4. The assessors are dermatologists of the centre who were trained with a set of photographs before the trial. The same assessor scores both lesions of a participant at a visit, if possible the same one at all visits.
+Each lesion is scored on its own, by an assessor who does not hand out the creams and does not know which treatment each lesion received. Participants do not bring the tubes into the examination room.
+
+### Safety
+
+Adverse events are recorded as described in section \@ref(ae). Physical examination and vital signs are done as in Table \@ref(tab:tbl-schedule); blood pressure and pulse are measured after 5 minutes of rest in a sitting position. At each visit the investigator asks about burning, stinging, redness and itching at each target lesion and examines both lesions; a reaction that goes beyond the eczema is an adverse event at that lesion. The laboratory tests are listed in the appendix. The investigator judges each value outside the reference range as clinically significant or not.
+
+# Investigational products
+
+## Description and dose
+
+```{r arms, tab.id="tbl-arms", tab.cap="Investigational products"}
+arms_table()
+```
+
+Product Z 0.1% cream and the vehicle cream are made by Example Pharma. Both are white creams of the same consistency and smell, filled in identical 30 g tubes. A thin layer of each cream is applied to its own lesion twice daily, in the morning and in the evening, and the hands are washed after the first cream. The dose is not changed. If a reaction at a lesion cannot be borne, the application of both creams may be interrupted for up to 3 days; the interruption is recorded.
+
+## Packaging, labelling and storage
+
+The product is packed and labelled by Example Pharma according to Annex VI of Regulation (EU) No 536/2014.
+It is stored at 15 °C to 25 °C in a locked place with access for authorised staff only. The temperature is recorded on each working day.
+
+## Accountability
+
+The investigator keeps records of all products received, dispensed, returned and destroyed. Used and unused tubes are returned to the sponsor after the trial and destroyed after written release by the sponsor.
+
+## Randomisation {#randomisation}
+
+Participants who meet all criteria are randomised in the ratio 1:1 to the two allocations of the treatments to the two lesions, in blocks of random size: Product Z on the left lesion and the vehicle on the right lesion, or the reverse.
+The list is generated by a statistician of Example Statistics who has no other task in the trial, with R, version 4.6.1. The kits are numbered in the order of the list. The investigator enrols the participant and hands out the kit with the lowest number left, so that nobody at the centre knows the allocation before it is made. The block sizes are kept in a separate document.
+
+## Blinding and disclosure of the treatment
+
+Participants, investigators, assessors and the trial statistician do not know which lesion receives which cream until the database is locked. The two creams look, feel and smell alike. The code of one participant may be opened in an emergency if the treatment has to be known for medical care. The investigator documents the time and the reason and informs the sponsor within 24 hours, without giving the treatment.
+The two tubes of a kit look alike and are marked only with the kit number and with "left" or "right"; at the first application the participant is shown which tube goes to which lesion.
+
+## Compliance
+
+Compliance is the number of applications recorded on the diary card divided by the number planned up to the end of treatment (two a day), in percent. A compliance below `r study$facts$compliance`% is an important protocol deviation. The weight of the tubes shows how much cream was used and is compared with the diary card at each visit.
+
+# Concomitant medication
+
+All medication taken from 30 days before screening to the end of the trial is recorded with substance, dose, reason and dates.
+
+## Permitted medication
+
+Emollients, the same one on the whole body throughout the trial and not within 2 hours before a visit on the target lesions; oral antihistamines at a dose that has been stable since 2 weeks before screening; medication for other diseases.
+
+## Prohibited medication
+
+Systemic treatments for atopic dermatitis (stopped 4 weeks before day 1, monoclonal antibodies 12 weeks), phototherapy (4 weeks), and any product on a target lesion other than the study cream and the emollient (2 weeks).
+
+## Rescue medication
+
+If a target lesion worsens so much that the participant cannot bear it, the investigator may prescribe `r study$facts$rescue` once daily on that lesion. The study cream on that lesion is stopped; the other lesion is treated as planned, and both lesions are scored at all visits.
+
+# Completion, discontinuation and withdrawal {#withdrawal}
+
+A participant completes the trial with the last planned visit. Two situations are kept apart:
+
+- **Discontinuation of treatment.** The participant stops the product but stays in the trial, and the visits continue as planned.
+- **Withdrawal from the trial.** The participant withdraws consent or cannot be followed. A final examination is offered.
+
+Treatment is discontinued if the participant wishes so, an adverse event makes it necessary or the participant becomes pregnant. The reason and the date are recorded. Participants who withdraw are not replaced.
+
+The sponsor may stop the trial or close a centre for new data that change the balance of benefits and risks, or if too few participants are recruited. The investigators, the ethics committees and the authorities are informed at once.
+
+# Adverse events {#ae}
+
+## Definitions
+
+An **adverse event** (AE) is any untoward medical occurrence in a participant who has received an investigational product. It does not need to have a causal relationship with the treatment. Abnormal laboratory values are adverse events if they are clinically significant.
+
+An **adverse drug reaction** is an adverse event for which a causal relationship with the product is at least a reasonable possibility.
+
+A **serious adverse event** (SAE) is an adverse event that, at any dose,
+
+- results in death,
+- is life-threatening,
+- requires or prolongs a stay in hospital,
+- results in persistent or significant disability or incapacity, or
+- is a congenital anomaly or birth defect.
+
+Other important medical events may be judged serious if they put the participant at risk or need treatment to prevent one of these outcomes.
+
+A **suspected unexpected serious adverse reaction** (SUSAR) is a serious adverse reaction whose nature, severity or outcome does not agree with the reference safety information in section 7 of the investigator's brochure.
+
+Reactions at a target lesion that go beyond the eczema, such as burning, stinging, redness or itching after an application, are adverse events of special interest. They are recorded with the lesion at which they occur.
+
+## Severity and causality
+
+The investigator grades the severity as
+
+- **mild**: noticed, but daily activities are not affected;
+- **moderate**: daily activities are affected;
+- **severe**: daily activities are not possible.
+
+
+The causal relationship with the product is judged as **related**, if there is a reasonable possibility that the product caused the event, or **not related**. Time course, known effects of the product, other causes and the course after stopping are considered.
+
+## Recording
+
+Adverse events are recorded from the signature of the consent form to the follow-up visit. At each visit the participant is asked an open question such as "How have you been since the last visit?". Diagnosis, onset, end, severity, causality, seriousness, action taken and outcome are recorded. Events that continue at the last visit are followed until they are resolved or stable for at most 30 days. Untoward events between the consent and the first dose are recorded in the same way and are listed only.
+
+## Reporting of serious adverse events
+
+The investigator reports every SAE to the drug safety department of the sponsor (Contacts) within 24 hours of becoming aware of it, and sends further information as soon as it is available. SAEs that the investigator learns of after the end of the trial and regards as related are reported as well.
+
+The sponsor reports SUSARs to EudraVigilance: fatal or life-threatening ones within 7 days, all others within 15 days of first knowledge. Investigators and the ethics committee are informed as the law requires. A safety report is sent once a year.
+
+## Pregnancy
+
+A pregnancy of a participant is reported to the sponsor within 24 hours. Treatment is stopped, and the pregnancy is followed to its outcome.
+
+# Data management
+
+Data are entered at the centre into an electronic case report form (eCRF) with an electronic data capture system that Example Data has validated. Entries are checked by automatic rules and by the data manager; questions are answered by the centre in the system, and each change is recorded with time, person and reason. Laboratory values come from the laboratory of Example University Hospital as electronic files. The photographs of the lesions stay at the centre and are not used for the scores.
+
+Participants are identified by a number. The list that links numbers and names stays at the centre.
+
+Medical history and adverse events are coded with the Medical Dictionary for Regulatory Activities (MedDRA), medication with the WHO Drug Dictionary; the versions are given in the data management plan (DMP).
+
+The database is locked after all questions are answered, coding is complete, serious adverse events agree with the safety database, and deviations have been classified.
+The treatment codes are opened after the lock.
+
+# Quality control and monitoring
+
+The trial is monitored by Example Monitoring. Monitoring is based on the risks of the trial and is described in the monitoring plan. Monitors compare entries with source documents for all scores of the target lesions, consent forms and serious adverse events, and for a sample of the other data. The investigator gives monitors, auditors and authorities access to the source documents.
+
+A deviation from the protocol is recorded with its reason. A deviation is allowed without prior approval only to remove an immediate hazard to a participant. Serious breaches are reported as the law requires.
+
+There is no data monitoring committee: the trial is short, the creams are applied to small areas of the skin, and the investigator and the sponsor review the safety data as they come in.
+
+# Statistics
+
+A statistical analysis plan (SAP) with the details of the analyses is finalised before the database lock.
+
+## Sample size
+
+`r sample_size_text()`
+
+## Analysis sets
+
+```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
+analysis_sets_table()
+```
+
+## Primary analysis
+
+`r study$statistics`
+
+The null hypothesis of no difference between the treatments is tested against the two-sided alternative at the 5% level.
+Intercurrent events are handled as stated in Table \@ref(tab:tbl-estimand).
+The primary analysis assumes that missing values are missing at random given the variables in the model; sensitivity analyses examine other assumptions.
+
+## Secondary analyses
+
+The changes from baseline to weeks 1 and 2 in the target lesion sign score are analysed with the model of the primary analysis at each visit. The differences between the treatments are given with 95% confidence intervals and p-values; these are not adjusted for multiplicity and are not confirmatory. No subgroup analyses are planned.
+
+## Safety
+
+Adverse events at a treated site are summarised by the treatment of that site, with the number and percentage of participants and the number of events. All other adverse events, laboratory values and vital signs cannot be assigned to one treatment; they are summarised by allocation, laboratory values and vital signs by visit with the change from baseline. No tests are done.
+
+## Interim analysis {#interim-analysis}
+
+None is planned.
+
+# Ethics and regulatory aspects
+
+## Applicable rules
+
+The trial is conducted in accordance with this protocol, the Declaration of Helsinki, ICH E6(R3) Good Clinical Practice (GCP), Regulation (EU) No 536/2014 and national law.
+
+## Approval and amendments
+
+The trial starts after the approval of the competent authorities and the ethics committees. Substantial changes to the protocol need their approval before they are applied, except where an immediate hazard has to be removed. All changes are listed in the version history.
+
+## Informed consent
+
+The investigator explains the trial to each participant in plain language, orally and in writing, and gives time for questions and for a decision. Consent is given in writing before any trial procedure. Participants can withdraw at any time without giving a reason and without disadvantage. Only adults who can consent themselves are included. No samples are stored for later research. The consent form covers the photographs of the lesions.
+
+## Data protection
+
+Personal data are processed according to Regulation (EU) 2016/679 (GDPR). Participants are told which data are collected, who receives them and what their rights are. Data are not transferred outside the European Economic Area. A breach of data protection is reported to the supervisory authority within 72 hours.
+
+## Insurance and compensation
+
+The sponsor has insured the participants with Example Insurance, policy number 0000-11 (invented), as the national law requires. Participants receive a fixed sum for their time and travel at each visit.
+
+## Registration, publication and data sharing
+
+The trial is registered in the EU Clinical Trials Information System and ClinicalTrials.gov before the first participant is included. The results are published in the registry within 12 months of the end of the trial and submitted to a journal whatever they are. Authorship follows the criteria of the International Committee of Medical Journal Editors. The protocol and the SAP are published with the results; anonymised data of the participants are available to researchers on request after publication.
+
+## Records
+
+The trial master file and the investigator site file are kept for at least 25 years after the end of the trial.
+
+# References {.unnumbered}
+
+::: {#refs}
+:::
+
+# Laboratory tests {.appendix}
+
+```{r laboratory, tab.id="tbl-laboratory", tab.cap="Laboratory tests"}
+text_table(widths = c(1.5, 5), "
+Group | Tests
+Haematology | Haemoglobin, haematocrit, erythrocytes, leucocytes with differential count, platelets
+Chemistry | Sodium, potassium, creatinine, urea, bilirubin, ALT, AST, GGT, alkaline phosphatase, albumin, glucose
+Urinalysis | pH, protein, glucose, blood, leucocytes, nitrite
+Pregnancy | Test in urine, for women who can become pregnant
+")
+```
+
+# Scales and questionnaires {.appendix}
+
+Each sign of a target lesion is scored as 0 (absent), 1 (mild), 2 (moderate) or 3 (severe). The target lesion sign score is the sum of the five signs, from 0 to 15.
+
+```{r signs, tab.id="tbl-signs", tab.cap="Signs of the target lesion sign score"}
+text_table(widths = c(2.2, 4.3), "
+Sign | What is scored
+Erythema | Redness of the lesion
+Oedema and papulation | Swelling and raised spots
+Excoriation | Scratch marks
+Lichenification | Thickened skin with deeper lines
+Oozing and crusting | Fluid and crusts on the lesion
+")
+```
