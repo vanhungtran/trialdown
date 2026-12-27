@@ -57,6 +57,15 @@
 #' variation `cv` and the assumed ratio test/reference `ratio` (usually 0.95). The
 #' power is exact ([be_power()]); the limits are those of `bioequivalence:`.
 #'
+#' @section Diagnostic accuracy:
+#' `type: accuracy` is for `design: diagnostic`. The numbers with and without the target
+#' condition are those for which the two-sided confidence interval at `alpha` of the
+#' sensitivity and of the specificity has the full `width` (normal approximation:
+#' z^2 p (1 - p) / (width / 2)^2), given the expected `sensitivity` and `specificity`;
+#' `width_specificity` gives the specificity another width. The evaluable participants
+#' are the smallest number that holds both at the expected `prevalence`, and `dropout` is
+#' the proportion without a result of the index test or the reference standard.
+#'
 #' @section Interim analyses:
 #' A trial with an `interim:` section ([interim_design()]) needs more participants than one
 #' that is analysed once: the number for a single analysis is multiplied by the inflation
@@ -88,7 +97,9 @@
 #'   `fixed_per_arm` (the number for a single analysis), `looks_per_arm` (the number per
 #'   arm at each analysis), `expected_per_arm` (without and with the assumed effect, if the
 #'   size is not changed) and for an adaptive design `largest_per_arm` and
-#'   `largest_randomised`. A design that selects a dose ([selection_test()]) has `per_arm`
+#'   `largest_randomised`. A diagnostic accuracy study has `with_condition` and
+#'   `without_condition`, the participants needed with and without the target condition.
+#'   A design that selects a dose ([selection_test()]) has `per_arm`
 #'   for the selected dose and the control, `stage_per_arm` and `randomised_per_arm` (each
 #'   stage), `delta` (one for each dose) and `operating` (from [selection_operating()]).
 #'   `sample_size_text()` returns a character string.
@@ -124,18 +135,22 @@ sample_size <- function(study = current_study()) {
   planned <- num("planned")
   if (!is.na(planned)) planned <- as.integer(planned)
   single <- is_single(study)
-  k <- max(if (single) 1L else 2L, length(study$arms))
+  k <- max(if (single || is_diagnostic(study)) 1L else 2L, length(study$arms))
   # Paired: a cross-over, or two sites of each participant
   within <- is_within_person(study)
   crossover <- identical(study$design, "crossover") || within
   empty <- list(type = type, per_arm = NA_integer_, per_comparison = NA_integer_, evaluable = NA_integer_,
                 randomised = NA_integer_, planned = planned, crossover = crossover, arms = k)
   if (type == "none") return(empty)
+  if (type == "accuracy" || is_diagnostic(study)) {
+    if (type != "accuracy" || !is_diagnostic(study)) stop2("type accuracy belongs to design: diagnostic, which has type accuracy or none")
+    return(accuracy_size(num, empty))
+  }
   if (type == "bioequivalence") return(be_sample_size(study, s, num, empty, type, is_noninferiority(study), is_cluster(study)))
   one_arm <- c("two_stage", "performance_goal")
   two_arms <- c("continuous", "binary", "time_to_event")
   if (!type %in% c(one_arm, two_arms)) {
-    stop2("type is '", type, "'; use ", paste(c(two_arms, "bioequivalence", one_arm), collapse = ", "), " or none")
+    stop2("type is '", type, "'; use ", paste(c(two_arms, "bioequivalence", one_arm, "accuracy"), collapse = ", "), " or none")
   }
   if (single != (type %in% one_arm)) {
     stop2("type ", type, if (single) " needs a control; for design: single_arm use two_stage, performance_goal or none" else
@@ -341,6 +356,32 @@ goal_size <- function(num, empty) {
   out
 }
 
+# Diagnostic accuracy: the participants with and without the target condition for which
+# the interval of the sensitivity and of the specificity has the stated full width (normal
+# approximation), and the evaluable participants that hold both at the expected prevalence
+accuracy_size <- function(num, empty) {
+  a <- list(alpha = num("alpha", 0.05), sensitivity = num("sensitivity"), specificity = num("specificity"),
+            prevalence = num("prevalence"), width = num("width"), dropout = num("dropout", 0))
+  a$width_specificity <- num("width_specificity", a$width)
+  out <- c(empty, a)
+  out$arms <- 1L
+  if (anyNA(unlist(a))) return(out)
+  for (f in c("alpha", "sensitivity", "specificity", "prevalence")) if (a[[f]] <= 0 || a[[f]] >= 1) stop2(f, " is a proportion between 0 and 1")
+  for (f in c("width", "width_specificity")) {
+    if (a[[f]] <= 0 || a[[f]] >= 1) stop2(f, " is the full width of the confidence interval, a proportion between 0 and 1")
+  }
+  if (a$dropout < 0 || a$dropout >= 1) stop2("dropout is a proportion below 1")
+  z <- stats::qnorm(1 - a$alpha / 2)
+  needed <- function(p, w) as.integer(ceiling(z^2 * p * (1 - p) / (w / 2)^2 - 1e-9))
+  out$with_condition <- needed(a$sensitivity, a$width)
+  out$without_condition <- needed(a$specificity, a$width_specificity)
+  out$per_arm <- as.integer(max(ceiling(out$with_condition / a$prevalence - 1e-9),
+                                ceiling(out$without_condition / (1 - a$prevalence) - 1e-9)))
+  out$evaluable <- out$per_arm
+  out$randomised <- as.integer(ceiling(out$per_arm / (1 - a$dropout) - 1e-9))
+  out
+}
+
 # Fewest successes with a one-sided p-value of at most alpha
 successes_needed <- function(n, p0, alpha) stats::qbinom(alpha, n, p0, lower.tail = FALSE) + 1
 
@@ -389,6 +430,10 @@ sample_size_text <- function(study = current_study(), document = NULL) {
   if (isTRUE(n$bioequivalence)) {
     more <- !is.na(n$planned) && !is.na(n$randomised) && n$planned > n$randomised
     return(paste(c(be_text(study, n, show, past), if (more) plan, rationale), collapse = " "))
+  }
+  if (n$type == "accuracy") {
+    more <- !is.na(n$planned) && !is.na(n$randomised) && n$planned > n$randomised
+    return(paste(c(accuracy_text(study, n, show, past), if (more) plan, rationale), collapse = " "))
   }
   if (isTRUE(n$factorial)) {
     more <- !is.na(n$planned) && !is.na(n$randomised) && n$planned > n$randomised
@@ -483,6 +528,31 @@ comparison_text <- function(study, n, raw, show, count, cluster) {
                    if (is.na(n$dropout) || n$dropout > 0) paste0(", and ", show("dropout", "10%"), " of the participants of a cluster have no value for the primary endpoint"),
                    ", which gives a design effect of ", if (known) fmt_num(n$design_effect, 2) else "[number]", ". The trial needs ",
                    count(n$clusters * n$arms), " clusters with ", count(n$randomised), " participants.")
+  }
+  text
+}
+
+# Numbers of a diagnostic accuracy study
+accuracy_text <- function(study, n, show, past) {
+  known <- !is.na(n$evaluable)
+  count <- function(x) if (known) x else "[number]"
+  level <- if (is.na(n$alpha)) "[95%]" else short_pct(1 - n$alpha)
+  half <- function(w) {
+    if (is.na(w)) return("[half the width]")
+    paste(format(round(100 * w / 2, 1), drop0trailing = TRUE, trim = TRUE), "percentage points")
+  }
+  with <- if (known) round(n$evaluable * n$prevalence) else NA
+  text <- paste0("With ", count(n$evaluable), " evaluable participants and a prevalence of the target condition of ",
+                 show("prevalence", "prevalence"), ", about ", count(with), " participants with the condition and ",
+                 count(n$evaluable - with), " without it are expected. ", count(n$with_condition),
+                 " participants with the condition give a two-sided ", level, " confidence interval that reaches about ",
+                 half(n$width), " on either side of an expected sensitivity of ", show("sensitivity", "sensitivity"), ", and ",
+                 count(n$without_condition), " participants without it an interval of about ", half(n$width_specificity),
+                 " on either side of an expected specificity of ", show("specificity", "specificity"), " (normal approximation).")
+  if (is.na(n$dropout) || n$dropout > 0) {
+    text <- paste0(text, " To allow for ", show("dropout", "10%"), " of participants without a result of the index test ",
+                   "or the reference standard, ", count(n$randomised), " participants ", if (past) "were" else "are",
+                   " to be ", entry(study)$text, ".")
   }
   text
 }

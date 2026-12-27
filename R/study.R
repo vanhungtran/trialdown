@@ -154,6 +154,8 @@ arm_ids <- function(study = current_study()) {
 is_single <- function(study) identical(study$design, "single_arm")
 # Two treatments at the same time on two body sites (or eyes, or lesions) of each participant
 is_within_person <- function(study) identical(study$design, "within_person")
+# One or two index tests against a reference standard in one group of participants
+is_diagnostic <- function(study) identical(study$design, "diagnostic")
 # Its two sites (sites: in study.yml, first and second) and the two allocations (sequences:):
 # the first allocation has the first arm on the first site, the second the second arm
 within_allocations <- function(study) {
@@ -170,7 +172,7 @@ within_allocations <- function(study) {
 
 # Kind of the primary endpoint. Files from before version 0.2 have no entry for it.
 endpoint_types <- list(parallel = c("continuous", "binary", "time_to_event"), crossover = "continuous", within_person = "continuous",
-                       single_arm = c("tumour_response", "binary"))
+                       single_arm = c("tumour_response", "binary"), diagnostic = "accuracy")
 primary_type <- function(study) {
   if (is_bioequivalence(study)) return("none")
   known <- endpoint_types[[study$design %||% "parallel"]]
@@ -189,7 +191,7 @@ has_total <- function(study) is_single(study) && length(study$arms) > 1
 
 # Words for the entry into the trial, and the flag of ADaM for it
 entry <- function(study = current_study()) {
-  if (is_single(study) || is_cluster(study)) {
+  if (is_single(study) || is_cluster(study) || is_diagnostic(study)) {
     list(yes = "Enrolled", no = "Not enrolled", text = "enrolled", flag = "ENRLFL")
   } else {
     list(yes = "Randomised", no = "Not randomised", text = "randomised", flag = "RANDFL")
@@ -200,7 +202,7 @@ entry <- function(study = current_study()) {
 #' @export
 control_arm <- function(study = current_study()) {
   # No arm has an empty label
-  if (is_single(study)) return("")
+  if (is_single(study) || is_diagnostic(study)) return("")
   if (!length(study$arms)) return("[control]")
   flag <- vapply(study$arms, function(a) isTRUE(a$control), NA)
   arm_labels(study)[if (any(flag)) which(flag)[1] else length(flag)]

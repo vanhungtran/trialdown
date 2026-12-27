@@ -26,7 +26,9 @@ two-stage design, and with an interim analysis \code{interim} (from \code{\link[
 \code{fixed_per_arm} (the number for a single analysis), \code{looks_per_arm} (the number per
 arm at each analysis), \code{expected_per_arm} (without and with the assumed effect, if the
 size is not changed) and for an adaptive design \code{largest_per_arm} and
-\code{largest_randomised}. A design that selects a dose (\code{\link[=selection_test]{selection_test()}}) has \code{per_arm}
+\code{largest_randomised}. A diagnostic accuracy study has \code{with_condition} and
+\code{without_condition}, the participants needed with and without the target condition.
+A design that selects a dose (\code{\link[=selection_test]{selection_test()}}) has \code{per_arm}
 for the selected dose and the control, \code{stage_per_arm} and \code{randomised_per_arm} (each
 stage), \code{delta} (one for each dose) and \code{operating} (from \code{\link[=selection_operating]{selection_operating()}}).
 \code{sample_size_text()} returns a character string.
@@ -101,6 +103,17 @@ number, at least 12, for which the two one-sided tests at \code{alpha} (usually 
 a 90\% confidence interval) reach the \code{power}, given the intra-subject coefficient of
 variation \code{cv} and the assumed ratio test/reference \code{ratio} (usually 0.95). The
 power is exact (\code{\link[=be_power]{be_power()}}); the limits are those of \verb{bioequivalence:}.
+}
+
+\section{Diagnostic accuracy}{
+
+\code{type: accuracy} is for \code{design: diagnostic}. The numbers with and without the target
+condition are those for which the two-sided confidence interval at \code{alpha} of the
+sensitivity and of the specificity has the full \code{width} (normal approximation:
+z^2 p (1 - p) / (width / 2)^2), given the expected \code{sensitivity} and \code{specificity};
+\code{width_specificity} gives the specificity another width. The evaluable participants
+are the smallest number that holds both at the expected \code{prevalence}, and \code{dropout} is
+the proportion without a result of the index test or the reference standard.
 }
 
 \section{Interim analyses}{

@@ -1,0 +1,119 @@
+dx_study <- function(...) {
+  s <- list(design = "diagnostic", primary_endpoint = "accuracy", arms = list(list(id = "ALL", label = "All participants")),
+            sample_size = list(type = "accuracy", sensitivity = 0.85, specificity = 0.95, prevalence = 0.3, width = 0.2,
+                               width_specificity = 0.1, alpha = 0.05, dropout = 0.1))
+  utils::modifyList(s, list(...))
+}
+
+# 58 + 2 participants with the condition, 2 of them with an indeterminate result; 140 without
+dx_results <- function() {
+  list(reference = rep(c("Positive", "Negative"), c(60, 140)),
+       test = c(rep(c("Positive", "Negative", "Indeterminate"), c(52, 6, 2)), rep(c("Positive", "Negative"), c(9, 131))))
+}
+
+test_that("accuracy() gives the proportions of the 2 x 2 table with score intervals", {
+  x <- dx_results()
+  a <- accuracy(x$test, x$reference)
+  expect_identical(a$measure[1:4], c("Sensitivity", "Specificity", "Positive predictive value", "Negative predictive value"))
+  expect_identical(a$n[1:4], c(52L, 131L, 52L, 131L))
+  expect_identical(a$N[1:4], c(58L, 140L, 61L, 137L))
+  expect_equal(a$estimate[1:4], c(52 / 58, 131 / 140, 52 / 61, 131 / 137))
+  # Score intervals are those of prop.test() without continuity correction
+  for (i in 1:4) {
+    expect_equal(c(a$lower[i], a$upper[i]), suppressWarnings(stats::prop.test(a$n[i], a$N[i], correct = FALSE)$conf.int[1:2]))
+  }
+  expect_equal(a$estimate[5:6], c((52 / 58) / (9 / 140), (6 / 58) / (131 / 140)))
+  se <- sqrt(1 / 52 - 1 / 58 + 1 / 9 - 1 / 140)
+  expect_equal(c(a$lower[5], a$upper[5]), a$estimate[5] * exp(c(-1, 1) * stats::qnorm(0.975) * se))
+  expect_identical(attr(a, "counts")[["indeterminate_with"]], 2L)
+  expect_identical(attr(a, "counts")[["tp"]] + attr(a, "counts")[["fn"]], 58L)
+})
+
+test_that("indeterminate results count as wrong with indeterminate = 'worst'", {
+  x <- dx_results()
+  a <- accuracy(x$test, x$reference, indeterminate = "worst")
+  expect_identical(a$N[1], 60L)
+  expect_equal(a$estimate[1], 52 / 60)
+  # The counts stay those of the results as read
+  expect_identical(attr(a, "counts")[["fn"]], 6L)
+})
+
+test_that("results are read from words, logical values and 0 and 1", {
+  expect_identical(dx_code(c("Positive", "NEGATIVE", " negative ", "Indeterminate", "", NA)),
+                   c("pos", "neg", "neg", "ind", NA, NA))
+  expect_identical(dx_code(c(TRUE, FALSE, NA)), c("pos", "neg", NA))
+  expect_identical(dx_code(c(1, 0, 2, NA)), c("pos", "neg", "ind", NA))
+  a <- accuracy(c(TRUE, TRUE, FALSE, FALSE, NA), c(1, 0, 1, 0, 1))
+  expect_identical(a$n[1:2], c(1L, 1L))
+  expect_identical(attr(a, "counts")[["missing_test"]], 1L)
+  expect_error(accuracy(c("Positive", "Negative"), "Positive"), "one result for each participant")
+})
+
+test_that("a count of 0 gives no interval of a likelihood ratio", {
+  a <- accuracy(rep(c("Positive", "Negative"), c(10, 20)), rep(c("Positive", "Negative"), c(10, 20)))
+  expect_equal(a$estimate[1:2], c(1, 1))
+  expect_equal(c(a$lower[1], a$upper[1]), suppressWarnings(stats::prop.test(10, 10, correct = FALSE)$conf.int[1:2]))
+  expect_identical(a$estimate[5], Inf)
+  expect_true(is.na(a$lower[5]) && is.na(a$upper[6]))
+})
+
+test_that("paired_accuracy() compares two tests in the same participants with the discordant pairs", {
+  x <- dx_results()
+  other <- c(rep(c("Positive", "Negative"), c(47, 13)), rep(c("Positive", "Negative"), c(5, 135)))
+  p <- paired_accuracy(x$test, other, x$reference)
+  # The two participants with an indeterminate result are left out
+  expect_identical(attr(p, "excluded"), 2L)
+  tab <- attr(p, "tables")$Sensitivity
+  expect_identical(sum(tab), 58L)
+  expect_identical(p$N, c(58L, 140L))
+  expect_equal(p$estimate1, c(52 / 58, 131 / 140))
+  expect_equal(p$estimate2[1], sum(other[1:58] == "Positive") / 58)
+  expect_equal(p$difference, p$estimate1 - p$estimate2)
+  only1 <- tab["right", "wrong"]
+  only2 <- tab["wrong", "right"]
+  expect_equal(p$p[1], stats::binom.test(only1, only1 + only2)$p.value)
+  expect_true(all(p$lower <= p$difference & p$difference <= p$upper))
+})
+
+test_that("the paired interval is the score interval of Tango", {
+  # Values of PropCIs 0.3-0, scoreci.mp(), whose difference is second minus first, with the
+  # sign reversed; they agreed within 3e-7 over 466 tables
+  expect_equal(tango_ci(2, 8, 60), c(-0.2156809, 0.003913846), tolerance = 1e-6)
+  expect_equal(tango_ci(30, 0, 30), c(0.7729732, 1), tolerance = 1e-6)
+  # Without discordant pairs the interval is +-z^2 / (n + z^2)
+  z2 <- stats::qnorm(0.975)^2
+  expect_equal(tango_ci(0, 0, 30), c(-1, 1) * z2 / (30 + z2), tolerance = 1e-8)
+  expect_equal(tango_ci(3, 5, 40), -rev(tango_ci(5, 3, 40)), tolerance = 1e-8)
+})
+
+test_that("the sample size of a diagnostic accuracy study follows from the width of the intervals", {
+  n <- sample_size(dx_study())
+  z2 <- stats::qnorm(0.975)^2
+  expect_identical(n$with_condition, as.integer(ceiling(z2 * 0.85 * 0.15 / 0.1^2)))
+  expect_identical(n$without_condition, as.integer(ceiling(z2 * 0.95 * 0.05 / 0.05^2)))
+  expect_identical(c(n$with_condition, n$without_condition), c(49L, 73L))
+  expect_identical(n$evaluable, 164L)
+  expect_identical(n$randomised, 183L)
+  expect_gte(n$evaluable * 0.3, n$with_condition)
+  expect_gte(n$evaluable * 0.7, n$without_condition)
+  text <- sample_size_text(dx_study(), document = "protocol")
+  expect_match(text, "With 164 evaluable participants and a prevalence of the target condition of 30%", fixed = TRUE)
+  expect_match(text, "about 49 participants with the condition and 115 without it are expected", fixed = TRUE)
+  expect_match(text, "reaches about 10 percentage points on either side of an expected sensitivity of 85%", fixed = TRUE)
+  expect_match(text, "about 5 percentage points on either side of an expected specificity of 95%", fixed = TRUE)
+  expect_match(text, "183 participants are to be enrolled.", fixed = TRUE)
+})
+
+test_that("open values keep their brackets, and the type has to fit the design", {
+  s <- dx_study()
+  s$sample_size$sensitivity <- "[sensitivity]"
+  expect_true(is.na(sample_size(s)$evaluable))
+  expect_match(sample_size_text(s, document = "protocol"), "With [number] evaluable participants", fixed = TRUE)
+  expect_error(sample_size(dx_study(sample_size = list(type = "continuous", delta = 1, sd = 2, power = 0.9))),
+               "type accuracy belongs to design: diagnostic")
+  expect_error(sample_size(list(design = "parallel", arms = list(list(id = "A"), list(id = "B")),
+                                sample_size = list(type = "accuracy"))), "type accuracy belongs to design: diagnostic")
+  expect_error(sample_size(dx_study(sample_size = list(width = 1.2))), "full width")
+  expect_identical(entry(dx_study())$flag, "ENRLFL")
+  expect_identical(control_arm(dx_study()), "")
+})
