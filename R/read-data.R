@@ -164,7 +164,8 @@ needed_columns <- function(study = current_study()) {
              "AEREL", "AESER", "AEACN", "AEOUT", "TRTEMFL"),
     adlb = c("USUBJID", group, "PARAMCD", "PARAM", visits, "AVAL", "CHG",
              if (tumour) c("BTOXGR", "ATOXGR", "WORSTFL") else c("BNRIND", "ANRIND")),
-    advs = c("USUBJID", "TRTA", "PARAMCD", "PARAM", visits, "AVAL", "CHG"),
+    # Vital signs of a within-person trial belong to the participant, so they are by allocation
+    advs = c("USUBJID", if (within) "TRTSEQP" else "TRTA", "PARAMCD", "PARAM", visits, "AVAL", "CHG"),
     adcm = c("USUBJID", group, "CMCLAS", "CMDECOD"),
     admh = c("USUBJID", group, "MHBODSYS", "MHDECOD"),
     addv = c("USUBJID", if (cross) "TRTSEQP" else "TRTP", "DVCAT", "DVTERM"),

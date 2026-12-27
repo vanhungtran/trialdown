@@ -76,7 +76,7 @@ test_that("adtrt is made from adsl, but not in a cross-over trial", {
 })
 
 test_that("the check says nothing on the simulated data", {
-  for (design in c("parallel", "crossover", "dose_escalation", "single_arm")) {
+  for (design in c("parallel", "crossover", "within_person", "dose_escalation", "single_arm")) {
     study <- read_study(example_study(design))
     d <- example_trial_data(study)
     expect_no_warning(said <- check_trial_data(d))
@@ -136,9 +136,9 @@ test_that("the check names codes that are not counted, and recode answers it", {
 
 test_that("the report runs with the listed columns only", {
   skip_if_not_installed("nlme")
-  for (design in c("parallel", "crossover", "dose_escalation", "single_arm")) {
+  for (design in c("parallel", "crossover", "within_person", "dose_escalation", "single_arm")) {
     dir <- file.path(withr::local_tempdir(), "t")
-    suppressMessages(create_trial(dir, design = design, documents = "report", pk = TRUE))
+    suppressMessages(create_trial(dir, design = design, documents = "report", pk = design != "within_person"))
     fill_study(dir)
     study <- read_study(file.path(dir, "study.yml"))
     study$analysis_sets <- c(study$analysis_sets, list(list(name = "Pharmacokinetic set")))
