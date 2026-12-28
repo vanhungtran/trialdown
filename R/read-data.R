@@ -156,7 +156,7 @@ needed_columns <- function(study = current_study()) {
   group <- if (cross) "TRTSEQP" else "TRTA"
   visits <- c("AVISITN", "AVISIT")
   out <- list(
-    adsl = c("USUBJID", "SITEID", entry(study)$flag, "SFREAS", if (run_in) c("ENRLFL", "RUNREAS"), if (cluster) "CLUSTID", if (type == "time_to_event") "STRAT1R",
+    adsl = c("USUBJID", "SITEID", entry(study)$flag, "SFREAS", if (run_in) c("ENRLFL", "RUNREAS"), if (cluster) "CLUSTID", if (type == "time_to_event" && !is_external_control(study)) "STRAT1R",
              if (cross) "TRTSEQP" else c("TRT01P", "TRT01A"), if (tumour || interim_type(study) != "none") "STAGE",
              "AGE", "SEX", "RACE", if (!tumour) "HEIGHTBL", "WEIGHTBL", "BMIBL", if (tumour) c("ECOGBL", "PRIORLN"),
              if (design != "dose_escalation" && !be) "FASFL", if (tumour) "RESPFL",
@@ -169,7 +169,7 @@ needed_columns <- function(study = current_study()) {
                                                  if (type == "binary") "AVALC" else "CHG", "RESCFL"),
     adrs = if (tumour) c("USUBJID", "TRT01A", "STAGE", "AVALC", "PCHGBEST", "DCRFL"),
     adtte = if (tumour) c("USUBJID", "TRT01A", "PARAMCD", "AVAL", "CNSR", "EVNTDESC") else
-      if (type == "time_to_event") c("USUBJID", "SITEID", "STRAT1R", "TRTP", "PARAMCD", "AVAL", "CNSR", "EVNTDESC"),
+      if (type == "time_to_event") c("USUBJID", "SITEID", if (!is_external_control(study)) "STRAT1R", "TRTP", "PARAMCD", "AVAL", "CNSR", "EVNTDESC"),
     admark = if (tumour) c("USUBJID", "AVAL", "EVENT"),
     adae = c("USUBJID", "TRTA", if (within) c("TRTSEQP", "AELOC"), "AEBODSYS", "AEDECOD", "ASTDY", "AENDY", if (tumour) "AETOXGR" else "AESEV",
              "AEREL", "AESER", "AEACN", "AEOUT", "TRTEMFL", if (run_in) "APHASE"),

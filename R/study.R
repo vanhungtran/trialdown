@@ -327,7 +327,14 @@ check_study <- function(study = current_study()) {
     }
   }
   if (is_withdrawal(study)) for (p in withdrawal_problems(study)) add("error", "run_in", p)
-  if (is_external_control(study)) for (p in external_problems(study)) add("error", "external_control", p)
+  if (is_external_control(study)) {
+    for (p in external_problems(study)) add("error", "external_control", p)
+    placeholders <- attr(external_covariates(study), "placeholders")
+    if (length(placeholders)) {
+      add("note", "external_control: covariates", paste0("left out of simulated data and weights until its id and type are filled in: ",
+                                                         paste(placeholders, collapse = ", ")))
+    }
+  }
   if (is_equivalence(study) && (!identical(study$design %||% "parallel", "parallel") || length(study$arms) != 2 ||
                                 is_cluster(study) || !primary_type(study) %in% c("continuous", "binary"))) {
     add("error", "comparison", "equivalence is written for two arms in parallel groups with a continuous or binary ",

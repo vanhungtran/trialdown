@@ -21,6 +21,12 @@ library(trialdown)
 study <- trial_setup("study.yml", "sap")
 
 # Columns of adsl that flag the analysis sets
+# if: external_control
+sets <- c(
+  "Trial and external full analysis sets" = "FASFL", "Safety set (trial cohort)" = "SAFFL"
+)
+# end
+# if: !external_control
 sets <- c(
 # if: design != "dose_escalation" && !bioequivalence
   "Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL",
@@ -30,6 +36,7 @@ sets <- c(
 # end
   "Safety set" = "SAFFL"
 )
+# end
 # if: noninferiority
 
 # Margin of non-inferiority from study.yml
@@ -94,6 +101,10 @@ abbreviation_table()
 
 # Introduction
 
+<!-- if: external_control -->
+This plan prespecifies the external-control comparison and the data-linkage rules before outcomes are linked.
+<!-- end -->
+
 ## Preface
 
 This statistical analysis plan (SAP) describes the analyses of trial `r study$id` and the tables, listings and figures of the report. It is based on the protocol, `r document_version("protocol")`, and gives the detail that the statistical section of the protocol leaves out. Where the two differ, this plan applies, and section \@ref(changes) gives the difference and the reason.
@@ -103,7 +114,7 @@ This statistical analysis plan (SAP) describes the analyses of trial `r study$id
 Finalise and sign the plan before the database lock and before the results of the bioanalysis are known. The study is open-label, so the date of the signature is the proof that the plan was not written to fit the data (ICH E9 5.1). Gamble 2017 items 1 to 6 cover title, versions, roles and signatures.
 :::
 <!-- end -->
-<!-- if: !goal && !bioequivalence -->
+<!-- if: !goal && !bioequivalence && !external_control -->
 ::: guidance
 Finalise and sign the plan before the database lock and before anyone who works on the analysis knows the treatment codes (ICH E9 5.1). State here who had access to unblinded data, if anyone did. Gamble 2017 items 1 to 6 cover title, versions, roles and signatures.
 :::
@@ -115,12 +126,23 @@ The treatment is known to everybody. The plan is therefore signed before [the fi
 In an open trial nobody can be blinded, so the date of the signature is the only proof that the plan was not written to fit the data (ICH E9 5.1). Gamble 2017 items 1 to 6 cover title, versions, roles and signatures.
 :::
 <!-- end -->
+<!-- if: external_control -->
+The trial is open. The plan is signed before [the first participant is treated] and before any outcome of the external control is linked to the trial covariates. State who extracts the external data, when they are extracted, and who sees the outcomes before the plan is signed: nobody.
+
+::: guidance
+ICH E9 5.1. Keep the selection rules, propensity model and weighting method fixed before outcome linkage.
+:::
+<!-- end -->
 
 ## Scope of the analyses
 
 The plan covers the analyses of all objectives of the protocol. [Analyses that are planned but reported elsewhere, for example pharmacogenetics.]
 
 # Study objectives and endpoints
+
+<!-- if: external_control -->
+The objectives and endpoints are evaluated in the trial cohort and compared with the prespecified external control.
+<!-- end -->
 
 ## Objectives and endpoints
 
@@ -159,9 +181,13 @@ The FDA guidance of May 2026 asks the protocol of a bioequivalence study for the
 
 # Study methods
 
+<!-- if: external_control -->
+The study methods define the trial cohort, the external control, the covariates used for adjustment and the time zero shared by both cohorts.
+<!-- end -->
+
 ## Study design
 
-<!-- if: !cluster && !goal -->
+<!-- if: !cluster && !goal && !external_control -->
 `r study$design_text`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatments.
 <!-- end -->
 <!-- if: cluster -->
@@ -169,6 +195,9 @@ The FDA guidance of May 2026 asks the protocol of a bioequivalence study for the
 <!-- end -->
 <!-- if: goal -->
 `r study$design_text`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatment. There is no control group and no randomisation; the result is compared with a fixed rate, the performance goal.
+<!-- end -->
+<!-- if: external_control -->
+`r study$design_text`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatment. There is no assignment by chance; the trial cohort is compared with the external control described in `r study$external_control$source` and `r study$external_control$period`.
 <!-- end -->
 <!-- if: noninferiority -->
 The trial is to show that the test product is not inferior to the control. Section \@ref(primary) gives the margin.
@@ -214,6 +243,11 @@ State the allocation ratio. The equivalence range and the reasons for it stand i
 The source of the performance goal and the reasons for a trial without a control group stand in the protocol (ICH E10 2.5). The labels in the figure come from `schema` and `arms` in `study.yml` (ICH E3 9.1).
 :::
 <!-- end -->
+<!-- if: external_control -->
+::: guidance
+The reasons for the external control and the choice of the data source stand in the protocol. The labels in the figure come from `schema`, `arms` and `external_control` in `study.yml` (ICH E3 9.1).
+:::
+<!-- end -->
 <!-- if: design == "dose_escalation" -->
 ::: guidance
 State the allocation ratio within a cohort and, for multiple doses, the dosing interval. The labels in the figure come from `arms` in `study.yml` (ICH E3 9.1).
@@ -235,9 +269,16 @@ The eligibility criteria are given in the protocol. In brief:
 A short description is enough here (ICH E3 9.3, ICH E9 2.2.1, Gamble 2017 item 22).
 :::
 
-<!-- if: !goal -->
+<!-- if: !goal && !external_control -->
 ## Randomisation and blinding
 
+<!-- end -->
+<!-- if: external_control -->
+## Selection and access to the external control
+
+The external records are selected from `r study$external_control$source` for `r study$external_control$period`. The trial eligibility criteria are applied in the order in the protocol. Each excluded record has one reason in the exclusion log; records that meet the criteria and have all model covariates form the external control set. The records are linked to the trial data only after the selection rules, covariate definitions, propensity model and weighting method have been fixed.
+
+The treatment of the external control is `r study$external_control$treatment`. The time zero is `r study$external_control$time_zero` in both cohorts. It is defined before follow-up in either cohort, so no participant has to survive or remain observable until a later eligibility time. The data holder extracts the records, [date], and [role] links the records; nobody sees external outcomes before the plan is signed.
 <!-- end -->
 <!-- if: goal -->
 ## Enrolment and access to the data
@@ -273,7 +314,7 @@ Within each cohort, participants are randomised to the active dose or placebo in
 <!-- if: (comparative || bioequivalence) && !cluster -->
 The block sizes are not stated here, so that the allocation cannot be predicted.
 <!-- end -->
-<!-- if: !goal -->
+<!-- if: !goal && !external_control -->
 <!-- if: interim == "none" && !bioequivalence -->
 Codes are disclosed for the analysis after the database lock.
 <!-- end -->
@@ -364,6 +405,10 @@ The numbers and probabilities are calculated from `arms`, `interim` and `sample_
 
 # General analysis considerations
 
+<!-- if: external_control -->
+The analysis timing, data linkage and weighting rules are fixed before the external outcomes are linked to the trial covariates.
+<!-- end -->
+
 ## Timing of the analyses
 
 <!-- if: design == "dose_escalation" -->
@@ -382,7 +427,7 @@ The final analysis is done once, after the last participant has completed the tr
 analysis_sets_table()
 ```
 
-<!-- if: !goal && !bioequivalence -->
+<!-- if: !goal && !bioequivalence && !external_control -->
 The membership of each participant is decided in a blinded review of the data before the database lock and is documented with the reasons for each exclusion.
 <!-- end -->
 <!-- if: withdrawal -->
@@ -399,6 +444,9 @@ The membership of each participant is decided before the database lock [by perso
 ::: guidance
 The full analysis set follows the intention-to-treat principle as closely as possible (ICH E9 5.2.1); the per-protocol set needs its criteria written down before the data are unblinded (ICH E9 5.2.2). Gamble 2017 items 19 and 20.
 :::
+<!-- end -->
+<!-- if: external_control -->
+The trial full analysis set contains enrolled trial participants who meet the criteria and have all model covariates. The external control set contains source records that meet the same criteria and have all model covariates. Records without a model covariate are excluded from the weighted comparison and counted by exclusion reason. The safety set contains the trial cohort only.
 <!-- end -->
 <!-- if: noninferiority -->
 ::: guidance
@@ -429,8 +477,11 @@ ICH M13A 2.2.1: the criteria for the analysis population stand in the protocol, 
 ## Protocol deviations
 
 A deviation is important if it can affect the rights, safety or well-being of a participant or the reliability of the results.
-<!-- if: !goal -->
+<!-- if: !goal && !external_control -->
 Deviations are classified before the database lock without knowledge of the treatment.
+<!-- end -->
+<!-- if: external_control -->
+Selection deviations and external-record exclusions are classified before outcome linkage, with one recorded reason for each excluded record.
 <!-- end -->
 <!-- if: goal -->
 Deviations are classified before the database lock.
@@ -450,11 +501,16 @@ Each period has its own baseline: the last value before the dose of the period. 
 <!-- if: design == "within_person" -->
 Each site has its own baseline: the last value at that site before the first application. Change from baseline is the value at the site minus its baseline. Values of the participant, such as laboratory values and vital signs, have the last value before the first application as baseline.
 <!-- end -->
-<!-- if: design != "crossover" && design != "within_person" -->
+<!-- if: design != "crossover" && design != "within_person" && !external_control -->
 Baseline is the last value before the first dose. Change from baseline is the value after the first dose minus baseline.
 <!-- end -->
 
+<!-- if: !external_control -->
 The day of the first dose is study day 1; the day before it is day -1, and there is no day 0. For a date on or after the first dose, study day = date - date of first dose + 1; for an earlier date, study day = date - date of first dose.
+<!-- end -->
+<!-- if: external_control -->
+Study day 1 is `r study$external_control$time_zero`; the day before it is day -1, and there is no day 0. The same time zero and date calculation are used in the trial and external cohorts.
+<!-- end -->
 
 <!-- if: (design == "parallel" || design == "within_person") && !cluster -->
 For a participant who was randomised and never treated, the day of randomisation takes the place of the day of the first dose.
@@ -474,6 +530,19 @@ For a participant who was enrolled and never treated, the day of enrolment takes
 ::: guidance
 ICH E9 5.7; Gamble 2017 item 27f. A goal that was derived from participants with another mix of risks is not a fair one; compare the baseline data with those of the source of the goal.
 :::
+<!-- end -->
+<!-- if: external_control -->
+## Covariates of the propensity model and subgroups {#covariates}
+
+The propensity model includes the covariates in the following table. They are chosen before any outcome is seen because they predict the endpoint or are related to the choice of treatment. Each is measured at time zero by the same definition in both sources.
+
+```{r external-balance, tab.id="tbl-external-balance", tab.cap="Covariates before and after weighting"}
+tlf_external_balance()
+```
+
+The model is a logistic regression with main effects. If the standardised difference is not below `r study$external_control$balance_threshold`, the change is specified before any outcome is linked: [spline for a numeric covariate, interaction, or merged category]. The default odds weights are 1 in the trial cohort and the propensity-score odds in the external cohort, scaled within cohort. Overlap weights and trimming are sensitivity analyses. Effective sample sizes are reported. The absolute standardised difference uses the pooled unweighted SD of the two cohorts (Austin and Stuart 2015) [@austin2015]. Overlap is shown in Figure \@ref(fig:fig-external-overlap).
+
+Subgroups are defined in the trial cohort. Weighted comparisons within subgroups are exploratory, and the propensity model is fitted again within each subgroup.
 <!-- end -->
 <!-- if: comparative -->
 ## Covariates and subgroups {#covariates}
@@ -514,7 +583,7 @@ Centre is a factor of the primary model. Centres with fewer than [number] random
 <!-- if: design == "parallel" && endpoint == "binary" -->
 Centre is a factor of the primary model. Centres with fewer than [number] randomised participants, or in which all or none of the participants have a response, are pooled by [rule] before the data are unblinded. The numbers of participants and of responses are given by centre and treatment, and the interaction between treatment and centre is examined in an additional model, not in the primary one.
 <!-- end -->
-<!-- if: endpoint == "time_to_event" -->
+<!-- if: endpoint == "time_to_event" && !external_control -->
 A centre has too few events for an estimate of its own, so centre is not a factor of the primary model. The numbers of participants and of events are given by centre and treatment. [If the randomisation was stratified by centre: how small centres are combined into strata.]
 <!-- end -->
 <!-- if: goal -->
@@ -527,6 +596,10 @@ Treatments are compared within participants, so centre is not a factor of the pr
 Data are pooled over the centres. [How differences between the centres are shown.]
 <!-- end -->
 
+<!-- if: external_control -->
+The centres of the trial and the sites of the external source are pooled for descriptive summaries. Centre or source site is not in the propensity model because the centres of the trial are not sites of the source.
+<!-- end -->
+
 ::: guidance
 ICH E9 3.2; ICH E3 11.4.2.4.
 :::
@@ -534,8 +607,11 @@ ICH E9 3.2; ICH E3 11.4.2.4.
 
 <!-- if: design != "dose_escalation" -->
 ## Intercurrent events and missing data {#missing}
+<!-- if: external_control -->
+Intercurrent events are defined alike in both cohorts. For example, a change of treatment counts as a failure under the composite strategy, and follow-up after it follows the treatment policy strategy when specified in the estimand. A missing primary outcome is left out of the primary analysis; the weights are fitted again in participants with a value, under missing at random given the covariates. A record without a model covariate is excluded at selection and counted by reason. Sensitivity analyses count missing binary outcomes as failures and use [the prespecified rule] for continuous outcomes. For a time-to-event endpoint, follow-up is censored at the last known time without the event.
+<!-- end -->
 
-<!-- if: endpoint == "continuous" -->
+<!-- if: endpoint == "continuous" && !external_control -->
 Intercurrent events are handled as stated in the estimand (Table \@ref(tab:tbl-estimand)). Values after an event with the treatment policy strategy are collected and used. Values after an event with the hypothetical strategy are set to missing for the primary analysis.
 
 Missing values are a separate matter: the value was wanted for the estimand and is not there. The numbers of values that are used, set to missing and missing are given by treatment (Table \@ref(tab:tbl-shell-values)); the reasons for discontinuation are part of the disposition. The primary analysis assumes that values are missing at random given the variables in the model. This assumption cannot be tested with the data, and section \@ref(sensitivity) examines what follows if it is wrong. Missing values are not replaced by the last observation.
@@ -556,7 +632,7 @@ Intercurrent events are handled as stated in the estimand (Table \@ref(tab:tbl-e
 
 Missing values are a separate matter: the value was wanted for the estimand and is not there. A participant without a value at the primary time point counts as a failure. Section \@ref(sensitivity) examines how much this matters. The numbers of participants with a value, with an event that counts as a failure and without a value are given in Table \@ref(tab:tbl-shell-values); the reasons for discontinuation are part of the disposition.
 <!-- end -->
-<!-- if: endpoint == "time_to_event" -->
+<!-- if: endpoint == "time_to_event" && !external_control -->
 Intercurrent events are handled as stated in the estimand (Table \@ref(tab:tbl-estimand)). After an event with the treatment policy strategy the follow-up continues, and a later event of the primary endpoint counts.
 
 A participant for whom no event was recorded is censored on the last day on which it is known that the event had not occurred. Table \@ref(tab:tbl-censoring) gives the rules. The analysis assumes that participants who are censored have the same risk of an event afterwards as those of the same arm and stratum who stay in the trial. This assumption cannot be tested with the data, and section \@ref(sensitivity) examines what follows if it is wrong.
@@ -581,7 +657,7 @@ No assessment after randomisation | Censored | Day of randomisation
 ")
 ```
 
-<!-- if: !withdrawal -->
+<!-- if: !withdrawal && !external_control -->
 The time is the date of the table minus the date of randomisation plus 1 day, divided by 30.4375 to give months. [Rule for a date that is known only in part.]
 <!-- end -->
 <!-- if: withdrawal -->
@@ -662,6 +738,9 @@ ICH E9 4.5 and 4.6; ICH E3 11.4.2.3; Gamble 2017 item 13; FDA guidance on adapti
 <!-- if: factorial -->
 The trial has one primary endpoint and two main comparisons, each treatment against its control. [Each is tested at the two-sided 5% level without adjustment, because each answers its own question about its own treatment. Or: the procedure that keeps the type I error over both comparisons at 5%.] The interaction of the treatments is estimated with its 95% confidence interval and is not used for a decision. [Secondary endpoints are tested for each treatment in the order of Table \@ref(tab:tbl-objectives), each at the 5% level, and only as long as all earlier tests of that treatment were significant.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
 <!-- end -->
+<!-- if: external_control -->
+There is one primary endpoint, tested once with a two-sided level of `r study$sample_size$alpha`. Sensitivity analyses and the E-value are not tested.
+<!-- end -->
 <!-- if: comparative && !noninferiority && !equivalence && interim == "none" && !factorial -->
 [The trial has one primary endpoint and one primary comparison, tested at the two-sided 5% level, so no adjustment is needed for it. Or, with several comparisons: the procedure that keeps the overall type I error at 5%, for example a fixed order of the tests, Holm or Dunnett.] [Secondary endpoints are tested in the order of Table \@ref(tab:tbl-objectives), each at the 5% level, and only as long as all earlier tests were significant.] All other p-values are descriptive. Confidence intervals are two-sided with a level of 95%.
 <!-- end -->
@@ -734,8 +813,11 @@ Outliers | Kept. [If a value is impossible, it is queried before the database lo
 
 # Summary of study data
 
-<!-- if: !goal -->
+<!-- if: !goal && !external_control -->
 Data are summarised by treatment with the statistics of section \@ref(reporting). The layouts are given in the appendices.
+<!-- end -->
+<!-- if: external_control -->
+Data available in both cohorts, including baseline covariates and the primary endpoint, are summarised by cohort. All other data are summarised for the trial cohort. Selection of the external control is shown with `tlf_external_sources()` and the two-column `fig_flow()`.
 <!-- end -->
 <!-- if: goal -->
 Data are summarised with the statistics of section \@ref(reporting). The layouts are given in the appendices.
@@ -752,6 +834,10 @@ Participants on placebo are pooled over the cohorts.
 
 ## Disposition
 
+<!-- if: external_control -->
+The disposition gives the trial records, the external records screened, the exclusions from the trial criteria and the records entering the weighted comparison.
+<!-- end -->
+
 <!-- if: withdrawal -->
 The numbers of participants screened, not starting the run-in, starting it, not randomised after it, randomised, treated, completed and discontinued are given with the reasons (Table \@ref(tab:tbl-shell-disposition)). The proportion of the participants who started the run-in who met the criterion for randomisation is given with its exact 95% confidence interval (Clopper-Pearson). A flow diagram follows CONSORT 2025, with a box for the run-in.
 
@@ -759,7 +845,7 @@ The numbers of participants screened, not starting the run-in, starting it, not 
 ICH E3 10.1; CONSORT 2025 items 22a and 22b; Gamble 2017 items 21, 23 and 24. Give the numbers, reasons and characteristics of the participants whom the run-in left out: they show to whom the result applies.
 :::
 <!-- end -->
-<!-- if: !cluster && !goal && !withdrawal -->
+<!-- if: !cluster && !goal && !external_control && !withdrawal -->
 The numbers of participants screened, not randomised, randomised, treated, completed and discontinued are given with the reasons (Table \@ref(tab:tbl-shell-disposition)). A flow diagram follows CONSORT 2025.
 
 ::: guidance
@@ -783,13 +869,17 @@ ICH E3 10.1; Gamble 2017 items 21, 23 and 24.
 
 ## Protocol deviations {#deviations}
 
+<!-- if: external_control -->
+Selection deviations and exclusions from the external source are listed with their reasons; trial protocol deviations are reported for the trial cohort.
+<!-- end -->
+
 <!-- if: design == "crossover" -->
 Important deviations are summarised by category and sequence and are listed.
 <!-- end -->
 <!-- if: design == "within_person" -->
 Important deviations are summarised by category and allocation and are listed.
 <!-- end -->
-<!-- if: design != "crossover" && design != "within_person" -->
+<!-- if: design != "crossover" && design != "within_person" && !external_control -->
 Important deviations are summarised by category and treatment and are listed.
 <!-- end -->
 
@@ -817,7 +907,7 @@ Medical history is coded with the Medical Dictionary for Regulatory Activities (
 
 ## Treatment compliance
 
-<!-- if: !goal && !bioequivalence -->
+<!-- if: !goal && !bioequivalence && !external_control -->
 Compliance is [the number of doses taken divided by the number planned, in percent] and is summarised by treatment.
 <!-- end -->
 <!-- if: bioequivalence -->
@@ -838,8 +928,16 @@ The efficacy analyses use the full analysis set unless stated otherwise.
 
 ## Primary endpoint {#primary}
 
+<!-- if: external_control -->
+The primary endpoint is compared between the trial cohort and the external control after covariate adjustment.
+<!-- end -->
+
 ### Hypotheses
 
+<!-- if: external_control -->
+The null hypothesis is no difference between the test product and the external-control treatment in the trial-cohort population. The two-sided alternative is stated on the endpoint scale: difference in proportions, difference in mean change, or hazard ratio.
+<!-- end -->
+<!-- if: !external_control -->
 <!-- if: endpoint == "continuous" && !noninferiority && !equivalence && interim == "none" && !factorial -->
 The mean changes under the test product and the control are written $\mu_T$ and $\mu_C$. The null hypothesis $H_0: \mu_T - \mu_C = 0$ is tested against the alternative $H_1: \mu_T - \mu_C \neq 0$.
 <!-- end -->
@@ -877,9 +975,21 @@ The hazard ratio of the test product to the control is written $\mathrm{HR}$; a 
 The success rate under the test product is written $\pi$, and the performance goal is `r study$sample_size$p0`. The null hypothesis that $\pi$ is not above the goal is tested against the alternative that it is.
 <!-- end -->
 
+<!-- end -->
 ### Primary analysis {#primary-analysis}
 
+<!-- if: external_control -->
+The null hypothesis is no difference between the test product and `r study$external_control$treatment` in the population of the trial cohort. The two-sided alternative is tested on the endpoint scale: difference in proportions, difference in mean change, or hazard ratio.
+
+The primary analysis uses `external_weights()` with the covariates fixed before any outcome is linked, `external_balance()` to assess balance and `external_effect()` for the endpoint. The default ATT odds weights are 1 in the trial cohort and the propensity-score odds in the external cohort, scaled within cohort. Overlap weights, trimming and an unweighted comparison are reported as sensitivity analyses. Robust sandwich variances leave out uncertainty in the estimated propensity scores.
+
+```{r external-primary, tab.id="tbl-external-effect", tab.cap="Primary and sensitivity analyses of the external comparison"}
+tlf_external_effect()
+```
+
+For a time-to-event endpoint, weighted Kaplan-Meier medians and a weighted Cox model with `robust = TRUE` are used. The survival figure uses `fig_survival(weights = "WEIGHT")`; numbers at risk are unweighted counts. For a continuous endpoint, the weighted mean change is adjusted for baseline. For a binary endpoint, weighted proportions, the difference in percentage points and the ratio are given.
 <!-- end -->
+<!-- if: !external_control -->
 <!-- if: goal -->
 The success rate is the number of participants with a success divided by the number of participants of the full analysis set. It is compared with the performance goal by an exact one-sided binomial test and is given with its exact two-sided 95% confidence interval (CI) by the method of Clopper and Pearson [@clopper1934]. The null hypothesis is rejected if p < 0.025. This is the case if the lower limit of the confidence interval is above the performance goal.
 
@@ -1058,8 +1168,18 @@ The primary analysis stays the one stated above; the repeated analysis is report
 Proportional hazards are examined with the scaled Schoenfeld residuals [@grambsch1994] and with the Kaplan-Meier curves. If the hazards are not proportional, the hazard ratio is an average over the follow-up that depends on its length. The mean time without an event within the first [12 months] (restricted mean survival time, RMST) needs no such assumption [@royston2013]; it is given for each arm, with the difference and its 95% confidence interval.
 
 <!-- end -->
+<!-- end -->
 ### Sensitivity analyses {#sensitivity}
 
+<!-- if: external_control -->
+The following analyses address the same estimand or state how the result depends on the assumptions.
+
+1. Overlap weights use the overlap weighting rule as a sensitivity analysis.
+2. Trimming: records with a propensity score below `trim` or above `1 - trim` are left out.
+3. The unweighted comparison, labelled as unweighted.
+4. Missing binary outcomes counted as failures; [the prespecified rule] is used for missing continuous outcomes.
+5. The E-value of the estimate and of the confidence limit nearer 1 (`external_evalue()`). It describes the minimum strength of association that an unmeasured confounder would need with cohort membership and outcome to explain the estimate; it does not prove that such a confounder exists or that the estimate is causal.
+<!-- end -->
 <!-- if: goal -->
 Sensitivity analyses address the same estimand under other assumptions about missing values.
 
@@ -1187,7 +1307,11 @@ If a binary endpoint counts a participant without a value as having no response,
 
 ## Exploratory endpoints
 
-<!-- if: !goal -->
+<!-- if: external_control -->
+Exploratory endpoints are analysed in the trial cohort or compared with the external control only when the same definition, time zero and follow-up are available in both sources.
+<!-- end -->
+
+<!-- if: !goal && !external_control -->
 [Methods, or: exploratory endpoints are summarised by treatment and visit.]
 <!-- end -->
 <!-- if: goal -->
@@ -1195,6 +1319,7 @@ If a binary endpoint counts a participant without a value as having no response,
 <!-- end -->
 <!-- end -->
 
+<!-- end -->
 <!-- if: pk -->
 # Pharmacokinetic analyses
 <!-- if: bioequivalence -->
@@ -1305,7 +1430,11 @@ ICH M13A 2.2.3 and 2.2.4: the model is set beforehand; the result is the 90% CI 
 
 # Safety analyses
 
-<!-- if: !goal -->
+<!-- if: external_control -->
+Safety analyses are descriptive and use the trial cohort only; the external control has no safety data in this analysis.
+<!-- end -->
+
+<!-- if: !goal && !external_control -->
 The safety analyses use the safety set and are descriptive. Percentages refer to the participants who received the treatment in question.
 <!-- end -->
 <!-- if: goal -->
@@ -1314,7 +1443,11 @@ The safety analyses use the safety set and are descriptive. Percentages refer to
 
 ## Extent of exposure
 
-<!-- if: !goal && !bioequivalence -->
+<!-- if: external_control -->
+Exposure and compliance are summarised for participants who received the trial treatment.
+<!-- end -->
+
+<!-- if: !goal && !bioequivalence && !external_control -->
 The [number of doses and duration of treatment] are summarised by treatment.
 <!-- end -->
 <!-- if: bioequivalence -->
@@ -1363,7 +1496,7 @@ Deaths, SAEs and events that led to discontinuation are listed with onset, durat
 
 ## Clinical laboratory
 
-<!-- if: design != "crossover" && design != "within_person" && !goal -->
+<!-- if: design != "crossover" && design != "within_person" && !goal && !external_control -->
 Laboratory values are summarised by treatment at baseline and at the last visit, with the change (Table \@ref(tab:tbl-shell-change)).
 <!-- end -->
 <!-- if: goal -->
@@ -1403,7 +1536,7 @@ ICH E3 12.1 for exposure, 12.3 for deaths and serious events, 12.4 for laborator
 
 - Continuous variables: n, mean, standard deviation (SD), median, quartiles, minimum and maximum. Mean, SD, median and quartiles have one decimal more than the recorded values; minimum and maximum have the same number.
 - Quartiles: average of the two neighbouring values where the empirical distribution function has a step (definition 5 in SAS, type 2 in R).
-<!-- if: !goal -->
+<!-- if: !goal && !external_control -->
 - Categorical variables: number and percentage of participants. Percentages have one decimal. The denominator is the number of participants with a value, or the number in the arm for events.
 <!-- end -->
 <!-- if: goal -->
@@ -1457,7 +1590,7 @@ ICH E9 5.8. Gamble 2017 item 32 asks for references to the data management plan,
 # Changes to the protocol or to this plan {#changes}
 
 [Each difference between this plan and the statistical section of the protocol, with the reason, or: none.] Changes after the first signed version are listed in the version history.
-<!-- if: !goal && !bioequivalence -->
+<!-- if: !goal && !bioequivalence && !external_control -->
 Changes made after the data were unblinded are marked as such in the report.
 <!-- end -->
 <!-- if: bioequivalence -->
@@ -1496,6 +1629,10 @@ text_table(widths = c(1.2, 3.9, 1.4), "
 # if: design != "dose_escalation" && !bioequivalence
 Number | Title | Analysis set
 Table 14.1.1 | Disposition | Screened set
+# if: external_control
+Table 14.1.1.1 | Selection of the external control | External control set
+Table 14.1.1.2 | Covariates before and after weighting | Full analysis set
+# end
 # if: comparative && !cluster
 Table 14.1.2 | Analysis sets | Randomised
 # end
@@ -1518,6 +1655,9 @@ Table 14.1.8 | Number and size of the clusters | FAS
 # end
 # if: !(endpoint == "binary" && comparative)
 Table 14.2.1 | Primary endpoint: primary analysis | FAS
+# if: external_control
+Table 14.2.1.1 | Primary and sensitivity analyses of the external comparison | Trial and external FAS
+# end
 # end
 # if: endpoint == "binary" && comparative
 Table 14.2.1 | Primary endpoint: primary analysis, and ratio of the proportions | FAS
@@ -1600,6 +1740,9 @@ Figure 14.2.1 | Kaplan-Meier curves of the primary endpoint | FAS
 # if: comparative
 Figure 14.2.2 | Treatment effect: all analyses and subgroups | FAS, PPS
 # end
+# if: external_control
+Figure 14.2.2 | External comparison: overlap, balance and effects | Trial and external FAS
+# end
 # if: endpoint == "continuous" || cluster
 Figure 14.2.3 | Checks of the primary model | FAS
 # end
@@ -1635,6 +1778,10 @@ Listing 16.2.9 | Vital signs and physical examination: abnormal findings | Safet
 # if: design == "dose_escalation"
 Number | Title | Analysis set
 Table 14.1.1 | Disposition | Screened set
+# if: external_control
+Table 14.1.1.1 | Selection of the external control | External control set
+Table 14.1.1.2 | Covariates before and after weighting | Full analysis set
+# end
 Table 14.1.2 | Analysis sets | Randomised
 Table 14.1.3 | Important protocol deviations | Safety set
 Table 14.1.4 | Demographic and baseline characteristics | Safety set
@@ -1677,6 +1824,10 @@ Listing 16.2.9 | Vital signs, physical examination and electrocardiogram: abnorm
 # if: bioequivalence
 Number | Title | Analysis set
 Table 14.1.1 | Disposition | Screened set
+# if: external_control
+Table 14.1.1.1 | Selection of the external control | External control set
+Table 14.1.1.2 | Covariates before and after weighting | Full analysis set
+# end
 Table 14.1.2 | Analysis sets and excluded periods | Randomised set
 Table 14.1.3 | Important protocol deviations | Randomised set
 Table 14.1.4 | Demographic and baseline characteristics | Randomised set
@@ -1870,6 +2021,23 @@ tlf_effect(ratio = TRUE, label = NULL, test = FALSE,
 ```
 
 <!-- end -->
+<!-- if: external_control -->
+```{r shell-external-sources, tab.id="tbl-shell-external-sources", tab.cap="Shell: selection of the trial cohort and external control"}
+tlf_external_sources()
+```
+
+```{r shell-external-balance, tab.id="tbl-shell-external-balance", tab.cap="Shell: covariates before and after weighting"}
+tlf_external_balance()
+```
+
+```{r shell-external-effect, tab.id="tbl-shell-external-effect", tab.cap="Shell: primary and sensitivity analyses of the external comparison"}
+tlf_external_effect()
+```
+
+```{r shell-external-evalue, tab.id="tbl-shell-external-evalue", tab.cap="Shell: E-values of the external comparison"}
+tlf_external_evalue()
+```
+<!-- end -->
 <!-- if: goal -->
 ```{r shell-primary, tab.id="tbl-shell-primary", tab.cap="Shell: success rate and comparison with the performance goal"}
 goal <- sample_size()$p0
@@ -1885,7 +2053,7 @@ tlf_baseline(vars = c("Primary endpoint" = "STATUS"), arm = "TRTP", total = FALS
 ```
 
 <!-- end -->
-<!-- if: endpoint == "binary" -->
+<!-- if: endpoint == "binary" && !external_control -->
 ```{r shell-values, tab.id="tbl-shell-values", tab.cap="Shell: values of the primary endpoint used in the primary analysis"}
 tlf_baseline(vars = c("Primary endpoint" = "STATUS"), arm = "TRTP", total = FALSE,
 # if: comparative
@@ -1911,7 +2079,7 @@ tlf_rates(analyses = c("Visit 2" = "V2", "Visit 3" = "V3"), label = "With a succ
 ```
 
 <!-- end -->
-<!-- if: endpoint == "time_to_event" -->
+<!-- if: endpoint == "time_to_event" && !external_control -->
 ```{r shell-times, tab.id="tbl-shell-times", tab.cap="Shell: events, reasons for censoring and Kaplan-Meier estimates"}
 # if: !withdrawal
 tlf_survival(shell_events = NULL, shell_censored = c("End of the trial", "Lost to follow-up", "Withdrawal of consent"))
@@ -1923,11 +2091,13 @@ tlf_survival(times = c(12, 24, 36), unit = "weeks", shell_events = NULL,
 ```
 
 ```{r shell-rmst, tab.id="tbl-shell-rmst", tab.cap="Shell: restricted mean time without an event"}
+# if: !external_control
 # if: !withdrawal
 tlf_effect(digits = 1, label = "Mean time without an event (months)", test = FALSE)
 # end
 # if: withdrawal
 tlf_effect(digits = 1, label = "Mean time without a relapse (weeks)", test = FALSE)
+# end
 # end
 ```
 
@@ -2002,7 +2172,7 @@ tlf_change(at = "Last time")
 tlf_change(arm = "TRTSEQP")
 ```
 <!-- end -->
-<!-- if: design != "crossover" && design != "within_person" -->
+<!-- if: design != "crossover" && design != "within_person" && !external_control -->
 ```{r shell-change, tab.id="tbl-shell-change", tab.cap="Shell: laboratory values and vital signs, change from baseline"}
 tlf_change()
 ```
@@ -2054,7 +2224,10 @@ fig_flow(sets = sets)
 
 <!-- if: endpoint == "time_to_event" -->
 ```{r fig-shell-survival, fig.cap="Shell: Kaplan-Meier curves of the primary endpoint"}
-# if: !withdrawal
+# if: external_control
+fig_survival(xlab = paste("Months after", study$external_control$time_zero), weights = "WEIGHT")
+# end
+# if: !withdrawal && !external_control
 fig_survival(xlab = "Months after randomisation")
 # end
 # if: withdrawal

@@ -1,4 +1,4 @@
-# if: (design == "parallel" || goal) && !withdrawal
+# if: (design == "parallel" || goal || external_control) && !withdrawal
 Activity,Screening,Day 1,Week 4,Week 8,Week 12,Follow-up
 Visit number,1,2,3,4,5,6
 Eligibility and consent,,,,,,

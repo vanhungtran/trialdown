@@ -144,6 +144,21 @@ test_that("simulated external data contain the selected and excluded records", {
   expect_true(all(d$adsl$SAFFL[d$adsl$SOURCE == "External"] == "N"))
 })
 
+test_that("placeholder external covariates are left out of simulation and weights", {
+  dir <- withr::local_tempdir()
+  create_trial(dir, design = "external_control", endpoint = "binary", documents = "report")
+  study <- read_study(file.path(dir, "study.yml"))
+  covariates <- external_covariates(study)
+  expect_false(any(covariates$id == "[ID]"))
+  expect_false(any(grepl("numeric, yes_no or category", covariates$type, fixed = TRUE)))
+  checked <- check_study(study)
+  expect_true(any(checked$level == "note" & grepl("left out of simulated data and weights", checked$message, fixed = TRUE)))
+  data <- example_trial_data(study)
+  expect_false("[ID]" %in% names(data$adsl))
+  weights <- external_weights(data$adsl[data$adsl$FASFL == "Y", ], study)
+  expect_gt(nrow(weights), 0)
+})
+
 test_that("the main external tables and figures accept simulated data", {
   s <- external_study()
   d <- example_trial_data(s, seed = 2032)

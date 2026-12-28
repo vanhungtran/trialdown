@@ -60,6 +60,16 @@ external_method <- function(study, method = NULL) {
   if (m %in% c("overlap", "none")) m else "att"
 }
 
+external_covariate_entries <- function(study) {
+  x <- study$external_control$covariates
+  if (is.null(x) || !length(x)) return(list())
+  if (is.list(x) && all(vapply(x, is.list, logical(1)))) return(x)
+  ids <- as.character(unlist(x))
+  labels <- as.character(unlist(study$external_control$covariate_labels %||% ids))
+  if (length(labels) != length(ids)) labels <- ids
+  lapply(seq_along(ids), function(i) list(id = ids[i], label = labels[i]))
+}
+
 #' Covariates and cohorts of a trial with an external control
 #'
 #' `external_covariates()` lists the baseline covariates of the propensity model, from
@@ -77,18 +87,12 @@ external_method <- function(study, method = NULL) {
 #' external_covariates()
 #' external_labels()
 external_covariates <- function(study = current_study()) {
-  x <- study$external_control$covariates
-  if (is.null(x) || !length(x)) {
-    return(data.frame(id = character(), label = character(), type = character(), levels = I(list()),
-                      stringsAsFactors = FALSE))
-  }
-  if (is.list(x) && all(vapply(x, is.list, logical(1)))) {
-    entries <- x
-  } else {
-    ids <- as.character(unlist(x))
-    labels <- as.character(unlist(study$external_control$covariate_labels %||% ids))
-    if (length(labels) != length(ids)) labels <- ids
-    entries <- lapply(seq_along(ids), function(i) list(id = ids[i], label = labels[i]))
+  entries <- external_covariate_entries(study)
+  if (!length(entries)) {
+    out <- data.frame(id = character(), label = character(), type = character(), levels = I(list()),
+                      stringsAsFactors = FALSE)
+    attr(out, "placeholders") <- character()
+    return(out)
   }
   id <- vapply(entries, function(z) as.character(z$id %||% ""), "")
   label <- vapply(entries, function(z) as.character(z$label %||% z$id %||% ""), "")
@@ -98,7 +102,11 @@ external_covariates <- function(study = current_study()) {
     if (value %in% c("factor", "categorical")) "category" else value
   }, "")
   levels <- lapply(entries, function(z) as.character(z$levels %||% character()))
-  data.frame(id = id, label = label, type = type, levels = I(levels), stringsAsFactors = FALSE)
+  keep <- !vapply(seq_along(id), function(i) is_placeholder(id[i]) || is_placeholder(type[i]), NA)
+  out <- data.frame(id = id[keep], label = label[keep], type = type[keep], levels = I(levels[keep]),
+                    stringsAsFactors = FALSE)
+  attr(out, "placeholders") <- id[!keep]
+  out
 }
 #' Names of the cohorts in an external-control study
 #'
@@ -540,6 +548,12 @@ external_lp <- function(data, covariates) {
   lp
 }
 
+sim_external_value <- function(x, default) {
+  if (is.null(x) || !length(x) || anyNA(x) || any(vapply(x, is_placeholder, NA))) return(default)
+  value <- suppressWarnings(as.numeric(x))
+  if (length(value) != 1 || is.na(value)) default else value
+}
+
 # Simulate the external cohort and replace the primary endpoint with both cohorts.
 sim_external <- function(out, study) {
   size <- tryCatch(sample_size(study), error = function(e) list())
@@ -550,8 +564,7 @@ sim_external <- function(out, study) {
   trial$SOURCE <- "Trial"
   trial$EXCLREAS <- NA_character_
   trial_n <- sum(trial$FASFL == "Y", na.rm = TRUE)
-  external_n <- size$external_n %||% (3L * trial_n)
-  if (is.na(external_n)) external_n <- 3L * trial_n
+  external_n <- sim_external_value(size$external_n, 3L * trial_n)
   excluded_n <- as.integer(round(0.4 * external_n))
   total_n <- as.integer(external_n + excluded_n)
   if (!trial_n) stop2("sim_external() needs trial participants in the full analysis set")
@@ -605,8 +618,8 @@ sim_external <- function(out, study) {
   lp <- external_lp(fas, covariates)
   endpoint <- primary_type(study)
   if (endpoint == "binary") {
-    p_test <- size$p_test %||% 0.6
-    p_external <- size$p_external %||% 0.4
+    p_test <- sim_external_value(size$p_test, 0.6)
+    p_external <- sim_external_value(size$p_external, 0.4)
     visits <- c(4, 8, 12)
     target <- p_test * c(0.45, 0.8, 1)
     quantile_for <- function(probability, score) {
@@ -639,8 +652,8 @@ sim_external <- function(out, study) {
     out$adeff <- rbind(trial_effect, external_effect)
     out$adeff$AVISIT <- factor(out$adeff$AVISIT, paste("Week", visits))
   } else if (endpoint == "continuous") {
-    delta <- size$delta %||% 4
-    sd_value <- size$sd %||% 7.5
+    delta <- sim_external_value(size$delta, 4)
+    sd_value <- sim_external_value(size$sd, 7.5)
     base <- round(stats::rnorm(nrow(fas), 14, 3.5), 1)
     u <- stats::rnorm(nrow(fas), 0, 0.55 * sd_value)
     error <- stats::rnorm(nrow(fas), 0, 0.55 * sd_value)
@@ -667,8 +680,8 @@ sim_external <- function(out, study) {
     out$adeff <- rbind(trial_effect, external_effect)
     out$adeff$AVISIT <- factor(out$adeff$AVISIT, c("Baseline", "Week 12"))
   } else {
-    hazard_ratio <- size$hazard_ratio %||% 0.65
-    event_external <- size$event_external %||% 0.5
+    hazard_ratio <- sim_external_value(size$hazard_ratio, 0.65)
+    event_external <- sim_external_value(size$event_external, 0.5)
     h0 <- stats::uniroot(function(h) {
       mean(1 - exp(-h * exp(0.4 * lp[trial_fas]) * 18)) - event_external
     }, c(1e-6, 10))$root
@@ -897,8 +910,8 @@ tlf_external_evalue <- function(x = NULL, notes = NULL, study = current_study())
     i <- if (result$type == "binary") which(result$contrast$measure == "Ratio")[1] else 1
     contrast <- result$contrast[i, ]
     rare <- result$type == "time_to_event" && all(result$cohorts$events / result$cohorts$n < 0.15)
-    values <- if (result$type == "continuous") contrast[c("estimate", "lower", "upper")] / result$sd else
-      contrast[c("estimate", "lower", "upper")]
+    values <- if (result$type == "continuous") as.numeric(contrast[c("estimate", "lower", "upper")]) / result$sd else
+      as.numeric(contrast[c("estimate", "lower", "upper")])
     ev <- external_evalue(values[1], values[2], values[3], type, rare)
     table_rows(name, 0, list(`Estimate (95% CI)` = limits_text(contrast$estimate, contrast$lower,
                                                                contrast$upper, 2),
@@ -1009,7 +1022,8 @@ fig_external_effect <- function(x = NULL, study = current_study()) {
   xlab <- if (type == "binary") "Difference in percentage points (95% CI)" else
     if (ratio) "Ratio (95% CI)" else "Difference (95% CI)"
   if (is.null(x)) {
-    return(fig_forest(ratio = ratio, shell_labels = "Primary analysis", study = study, xlab = xlab))
+    return(fig_forest(ratio = ratio, digits = if (type == "binary") 1 else 2,
+                      shell_labels = "Primary analysis", study = study, xlab = xlab))
   }
   values <- lapply(names(x), function(name) {
     result <- x[[name]]
@@ -1017,7 +1031,9 @@ fig_external_effect <- function(x = NULL, study = current_study()) {
     data.frame(label = name, estimate = result$contrast$estimate[i], lower = result$contrast$lower[i],
                upper = result$contrast$upper[i])
   })
-  p <- fig_forest(do.call(rbind, values), ratio = ratio, study = study, xlab = xlab)
-  attr(p, "fig_height") <- max(fig_height(p), min(most_height(), 2.35 + 0.34 * length(values)))
+  digits <- if (type == "binary") 1 else 2
+  p <- fig_forest(do.call(rbind, values), ratio = ratio, digits = digits, study = study, xlab = xlab)
+  shell <- fig_forest(ratio = ratio, digits = digits, shell_labels = names(x), study = study, xlab = xlab)
+  attr(p, "fig_height") <- max(fig_height(p), fig_height(shell))
   p
 }

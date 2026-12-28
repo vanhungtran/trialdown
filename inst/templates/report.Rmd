@@ -32,6 +32,27 @@ d <- example_trial_data(study)
 check_trial_data(d)
 
 adsl <- d$adsl
+# if: external_control
+fas <- subset(adsl, FASFL == "Y")
+external_primary_data <- if (study$primary_endpoint == "time_to_event") {
+  subset(d$adtte, PARAMCD == "PRIM" & USUBJID %in% fas$USUBJID)
+} else {
+  z <- subset(d$adeff, USUBJID %in% fas$USUBJID & AVISIT != "Baseline")
+  last_visit <- tail(unique(z$AVISIT), 1)
+  subset(z, AVISIT == last_visit)
+}
+external_weights_fit <- external_weights(fas, study)
+external_primary_data <- merge(external_primary_data, external_weights_fit[c("USUBJID", "WEIGHT")], by = "USUBJID", all.x = TRUE)
+external_balance_fit <- external_balance(fas, study, external_weights_fit)
+external_fits <- list(
+  "Primary analysis" = external_effect(external_primary_data, fas, study),
+  "Overlap weights" = external_effect(external_primary_data, fas, study, method = "overlap"),
+  "Trimmed" = external_effect(external_primary_data, fas, study, trim = external_number(study, "trim", 0.05)),
+  "Unweighted" = external_effect(external_primary_data, fas, study, method = "none")
+)
+external_primary <- external_fits[[1]]
+external_contrast <- external_primary$contrast[1, ]
+# end
 # if: design != "single_arm" && !cluster
 randomised <- subset(adsl, RANDFL == "Y")
 # end
@@ -87,6 +108,12 @@ teae <- subset(teae, APHASE == "Randomised period")
 # end
 
 # Columns of adsl that flag the analysis sets
+# if: external_control
+sets <- c(
+  "Trial and external full analysis sets" = "FASFL", "Safety set (trial cohort)" = "SAFFL"
+)
+# end
+# if: !external_control
 sets <- c(
 # if: comparative || goal
   "Full analysis set" = "FASFL", "Per-protocol set" = "PPROTFL",
@@ -101,6 +128,7 @@ sets <- c(
   "Full analysis set" = "FASFL", "Response-evaluable set" = "RESPFL"
 # end
 )
+# end
 # if: noninferiority
 
 # Margin of non-inferiority from study.yml
@@ -170,6 +198,10 @@ abbreviation_table()
 
 # Ethics
 
+<!-- if: external_control -->
+The ethics review covered the trial cohort and the use of the external-control data source.
+<!-- end -->
+
 ## Independent ethics committee or institutional review board
 
 The protocol, `r document_version("protocol")`, and its amendments were reviewed by [committee]. The committees are listed in appendix 16.1.3.
@@ -202,7 +234,15 @@ objectives_table()
 
 # Investigational plan
 
+<!-- if: external_control -->
+The investigational plan prespecified the external-control source, period and time zero before outcome linkage.
+<!-- end -->
+
 ## Overall study design and plan
+
+<!-- if: external_control -->
+`r study$design_text`. The trial cohort is compared with the external control from `r study$external_control$source`, collected in `r study$external_control$period`. The protocol is given in appendix 16.1.1.
+<!-- end -->
 
 <!-- if: !cluster && !goal -->
 `r study$design_text`. The protocol is given in appendix 16.1.1.
@@ -225,6 +265,10 @@ fig_schema()
 ```
 
 ## Discussion of the study design and choice of control
+
+<!-- if: external_control -->
+[Why the external control was used, why the source fits the trial, and what this comparison can and cannot show.]
+<!-- end -->
 
 <!-- if: design != "single_arm" -->
 <!-- if: design == "crossover" -->
@@ -257,6 +301,10 @@ The randomised withdrawal is a form of enrichment [@fda2019]: only participants 
 <!-- end -->
 
 ## Selection of study population
+
+<!-- if: external_control -->
+The trial eligibility criteria and the corresponding rules used to select external records are reported before the treatment and outcome results.
+<!-- end -->
 
 ### Inclusion criteria
 
@@ -324,6 +372,10 @@ schedule_table("schedule.csv", orientation = "portrait")
 
 ## Statistical methods and determination of sample size
 
+<!-- if: external_control -->
+The analysis uses the trial cohort as the target population and prespecified weighting to compare it with the external control.
+<!-- end -->
+
 ### Statistical and analytical plans
 
 The analyses followed the statistical analysis plan (SAP), `r document_version("sap")`, which is given in appendix 16.1.9.
@@ -352,6 +404,9 @@ tlf_selection()
 
 ## Changes in the conduct of the study or planned analyses {#changes}
 
+<!-- if: external_control -->
+[Each change to the external-control source, covariates, linkage or analysis, with its date and reason, or: none.]
+<!-- end -->
 <!-- if: tumour -->
 [Each change with its date and reason, and whether responses of the cohort were known at that time, or: none.]
 <!-- end -->
@@ -366,6 +421,10 @@ tlf_selection()
 <!-- end -->
 
 # Study patients
+
+<!-- if: external_control -->
+The trial and external records available for the analysis, the exclusions from the trial criteria and the records entering the weighted comparison are shown in the disposition table and flow diagram.
+<!-- end -->
 
 <!-- end -->
 <!-- if: report == "tables" -->
@@ -419,6 +478,10 @@ fig_schema()
 
 # Participants
 
+<!-- if: external_control -->
+The participant flow describes the trial cohort; the external-control cohort is described by its source, eligibility and linkage counts.
+<!-- end -->
+
 <!-- end -->
 ## Disposition
 
@@ -453,6 +516,9 @@ fig_flow(adsl, arm = "TRTSEQP", sets = sets)
 <!-- end -->
 
 ```{r disposition, tab.id="tbl-disposition", tab.cap="Disposition"}
+# if: external_control
+tlf_external_sources()
+# end
 # if: design == "crossover" || design == "within_person"
 tlf_disposition(adsl, arm = "TRTSEQP")
 # end
@@ -494,6 +560,10 @@ tlf_terms(d$addv, arm_n(enrolled, "TRT01P"), class = "DVCAT", term = "DVTERM",
 <!-- if: report == "csr" && design != "dose_escalation" && !bioequivalence -->
 # Efficacy evaluation
 
+<!-- if: external_control -->
+Efficacy is estimated from the weighted comparison of the trial cohort with the external control; the external source contributes no safety data.
+<!-- end -->
+
 <!-- end -->
 <!-- if: report == "csr" && (design == "dose_escalation" || bioequivalence) -->
 # Pharmacokinetic evaluation
@@ -529,6 +599,9 @@ tlf_baseline(run_in, arm = "RUNIN", study = run_in_study)
 
 <!-- end -->
 ```{r baseline, tab.id="tbl-baseline", tab.cap="Demographic and baseline characteristics"}
+# if: external_control
+tlf_baseline(fas, arm = "TRT01P", total = FALSE)
+# end
 # if: design == "crossover" || design == "within_person"
 tlf_baseline(randomised, arm = "TRTSEQP")
 # end
@@ -607,14 +680,97 @@ The dose taken in relation to the dose planned is given with the exposure (Table
 <!-- if: design != "dose_escalation" && report == "csr" -->
 ## Efficacy results
 
+<!-- if: external_control -->
+The efficacy results present the weighted effect, covariate balance, overlap and sensitivity analyses.
+<!-- end -->
+
 ### Primary endpoint {#primary}
 
+<!-- if: external_control -->
+```{r external-primary, tab.id="tbl-external-effect", tab.cap="Primary and sensitivity analyses of the external comparison"}
+tlf_external_effect(external_fits)
+```
+
+```{r external-balance, tab.id="tbl-external-balance", tab.cap="Covariates before and after weighting"}
+tlf_external_balance(external_balance_fit)
+```
+
+```{r fig-external-balance, fig.cap="Absolute standardised differences before and after weighting"}
+fig_external_balance(external_balance_fit)
+```
+
+```{r fig-external-overlap, fig.cap="Overlap of propensity scores"}
+fig_external_overlap(external_weights_fit)
+```
+
+```{r fig-external-effect, fig.cap="External comparison across the planned analyses"}
+fig_external_effect(external_fits)
+```
+
+<!-- if: endpoint == "time_to_event" -->
+```{r fig-external-survival, fig.cap="Weighted Kaplan-Meier curves of the primary endpoint"}
+fig_survival(external_primary_data, arm = "TRTP",
+             xlab = paste("Months after", study$external_control$time_zero),
+             weights = "WEIGHT")
+```
+<!-- end -->
+The curves are weighted with the prespecified ATT odds weights: 1 for the trial cohort and the propensity-score odds for the external cohort, scaled within cohort. The numbers at risk are unweighted counts.
+
+```{r external-evalue, tab.id="tbl-external-evalue", tab.cap="E-values of the external comparison"}
+tlf_external_evalue(external_fits)
+```
+
+The primary contrast `r external_contrast$measure` was `r fmt_num(external_contrast$estimate, if (external_contrast$measure == "Difference (percentage points)") 1 else 2)` (`r fmt_num(external_contrast$lower, if (external_contrast$measure == "Difference (percentage points)") 1 else 2)` to `r fmt_num(external_contrast$upper, if (external_contrast$measure == "Difference (percentage points)") 1 else 2)`), with p = `r fmt_p(external_contrast$p)`. The numbers are from the weighted fit; the unweighted comparison and sensitivity analyses are shown in the tables and figures.
+<!-- end -->
 <!-- end -->
 <!-- if: design != "dose_escalation" && report == "tables" -->
 # Efficacy
 
+<!-- if: external_control -->
+The primary and sensitivity results use the same endpoint definition and follow-up window in both cohorts.
+<!-- end -->
+
 ## Primary endpoint {#primary}
 
+<!-- if: external_control -->
+The weighted external comparison is shown in the tables and figures below.
+
+<!-- if: external_control -->
+```{r external-primary-tables, tab.id="tbl-external-effect", tab.cap="Primary and sensitivity analyses of the external comparison"}
+tlf_external_effect(external_fits)
+```
+
+```{r external-balance-tables, tab.id="tbl-external-balance", tab.cap="Covariates before and after weighting"}
+tlf_external_balance(external_balance_fit)
+```
+
+```{r fig-external-balance-tables, fig.cap="Absolute standardised differences before and after weighting"}
+fig_external_balance(external_balance_fit)
+```
+
+```{r fig-external-overlap-tables, fig.cap="Overlap of propensity scores"}
+fig_external_overlap(external_weights_fit)
+```
+
+```{r fig-external-effect-tables, fig.cap="External comparison across the planned analyses"}
+fig_external_effect(external_fits)
+```
+
+<!-- if: endpoint == "time_to_event" -->
+```{r fig-external-survival-tables, fig.cap="Weighted Kaplan-Meier curves of the primary endpoint"}
+fig_survival(external_primary_data, arm = "TRTP", xlab = paste("Months after", study$external_control$time_zero), weights = "WEIGHT")
+```
+<!-- end -->
+The curves are weighted with the prespecified ATT odds weights: 1 for the trial cohort and the propensity-score odds for the external cohort, scaled within cohort. The numbers at risk are unweighted counts.
+
+```{r external-evalue-tables, tab.id="tbl-external-evalue", tab.cap="E-values of the external comparison"}
+tlf_external_evalue(external_fits)
+```
+
+The primary contrast `r external_contrast$measure` was `r fmt_num(external_contrast$estimate, if (external_contrast$measure == "Difference (percentage points)") 1 else 2)` (`r fmt_num(external_contrast$lower, if (external_contrast$measure == "Difference (percentage points)") 1 else 2)` to `r fmt_num(external_contrast$upper, if (external_contrast$measure == "Difference (percentage points)") 1 else 2)`), with p = `r fmt_p(external_contrast$p)`. The numbers are from the weighted fit; the unweighted comparison and sensitivity analyses are shown in the tables and figures.
+<!-- end -->
+
+<!-- end -->
 <!-- end -->
 <!-- if: tumour -->
 Table \@ref(tab:tbl-response) shows the best overall response and the response rate of each cohort. [For each cohort one sentence: responses and participants, the rate with its confidence interval, and whether the criterion is met.] If the response rate were `r stage_numbers()$p0` in all cohorts, at least one of them would meet the criterion with a probability of `r stage_numbers()$any`.
@@ -831,7 +987,7 @@ The primary analysis compares the proportions of participants with a response at
 The primary analysis compares the proportions of participants with a response at `r tolower(visit)` by a linear model with one value for each of the `r nobs(fit)` clusters, which hold the `r nrow(eff)` participants of the full analysis set. Participants without a value and those with an intercurrent event with the composite variable strategy count as having no response. The intracluster correlation coefficient is estimated as `r fmt_num(icc, 3)`; the sample size was calculated with `r study$sample_size$icc`.
 <!-- end -->
 <!-- end -->
-<!-- if: endpoint == "time_to_event" -->
+<!-- if: endpoint == "time_to_event" && !external_control -->
 ```{r primary-model, include=FALSE}
 library(survival)
 eff <- subset(d$adtte, PARAMCD == "PRIM")
@@ -1158,7 +1314,7 @@ fig_profile(transform(course, RESPONSE = as.numeric(RESPONSE == "Y")), value = "
 # end
 ```
 <!-- end -->
-<!-- if: endpoint == "time_to_event" -->
+<!-- if: endpoint == "time_to_event" && !external_control -->
 
 ```{r times, tab.id="tbl-times", tab.cap="Primary endpoint: events, reasons for censoring and Kaplan-Meier estimates"}
 # if: !withdrawal
@@ -1199,9 +1355,17 @@ tlf_effect(area$means, area$contrasts, digits = 1, label = "Mean time without a 
 <!-- if: design != "dose_escalation" && report == "csr" -->
 ### Sensitivity and supplementary analyses
 
+<!-- if: external_control -->
+The overlap-weighted, trimmed and unweighted comparisons, the E-value and the weighted survival analysis are reported with the primary analysis. [State how the estimates change and whether the external comparison is credible.]
+<!-- end -->
+
 <!-- end -->
 <!-- if: design != "dose_escalation" && report == "tables" -->
 ## Sensitivity and supplementary analyses
+
+<!-- if: external_control -->
+The sensitivity analyses vary the weighting and trimming rules and assess the effect of unmeasured confounding.
+<!-- end -->
 
 <!-- end -->
 <!-- if: tumour -->
@@ -1501,7 +1665,7 @@ interactions <- rbind(
 ```
 
 <!-- end -->
-<!-- if: endpoint == "time_to_event" -->
+<!-- if: endpoint == "time_to_event" && !external_control -->
 ```{r sensitivity-models, include=FALSE}
 row <- function(label, fit) {
   data.frame(label = label, arm_means(fit, "TRTP")$contrasts[c("arm", "estimate", "lower", "upper")])
@@ -1899,9 +2063,17 @@ A slope of 1 means that the parameter rises in proportion to the dose. [Position
 <!-- if: report == "csr" -->
 # Safety evaluation
 
+<!-- if: external_control -->
+Safety is described for the trial cohort only because the external source supplies efficacy outcomes but no safety data.
+<!-- end -->
+
 <!-- end -->
 <!-- if: report == "tables" -->
 # Safety
+
+<!-- if: external_control -->
+Safety tables and listings use the trial cohort only.
+<!-- end -->
 
 <!-- end -->
 ## Extent of exposure
@@ -2200,6 +2372,9 @@ ICH E3 16. Signatures belong to appendix 16.1.5; `signature_page()` prints them.
 <!-- if: report == "tables" -->
 # Changes to the planned analyses {#changes}
 
+<!-- if: external_control -->
+[Each difference from the analysis plan for the external-control source, linkage, covariates or weighting, with its date and reason, or: none.]
+<!-- end -->
 <!-- if: tumour -->
 [Each difference from the analysis plan, with the reason and whether responses of the cohort were known when it was decided, or: none.]
 <!-- end -->

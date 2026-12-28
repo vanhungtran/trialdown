@@ -80,6 +80,10 @@ abbreviation_table()
 
 # Background
 
+<!-- if: external_control -->
+The background describes the disease, the unmet need and why the selected external source can answer the study question.
+<!-- end -->
+
 ## Disease and need for the trial
 
 [Condition, frequency, course, present treatment and what is missing. Two or three paragraphs with references.]
@@ -167,6 +171,15 @@ The range is fixed before the trial starts. Its limits are the largest differenc
 ICH M11 4.2. Without a control group the result is compared with this rate and with nothing else, so its source decides what the trial can show. The guideline on the choice of the control group restricts such a comparison to situations in which the effect of the treatment is dramatic, the usual course of the disease is highly predictable and the endpoint is objective (ICH E10 2.5.2).
 :::
 <!-- end -->
+<!-- if: external_control -->
+## Reasons for the design and the external control
+
+[Why a concurrent comparator assigned at the same time is not feasible or ethical.] [Why the external data source fits: the same disease definition, line of treatment, period, standard care then and now, completeness of the covariates and outcome, and how outcomes were assessed.] [What this comparison can and cannot show.]
+
+::: guidance
+FDA draft guidance on externally controlled trials (February 2023) [@fda2023ect], ICH E10 2.5 [@ich_e10] and the EMA reflection paper on single-arm trials (2024) [@ema_singlearm2024]. Give the source, period, data completeness and outcome assessment in enough detail to judge transportability.
+:::
+<!-- end -->
 <!-- if: tumour -->
 ## Reasons for the design and the dose
 
@@ -178,6 +191,10 @@ ICH M11 4.2. Without a control group the result is compared with this rate and w
 <!-- end -->
 
 # Details of the trial
+
+<!-- if: external_control -->
+This section defines the trial cohort, the external control and the prespecified comparison.
+<!-- end -->
 
 ## Objectives, endpoints and estimands
 
@@ -219,6 +236,9 @@ Each participant receives both treatments at the same time, one on each of `r st
 <!-- end -->
 <!-- if: goal -->
 There is no control group and no randomisation; the result is compared with a fixed rate, the performance goal.
+<!-- end -->
+<!-- if: external_control -->
+Participants are not assigned by chance. The trial cohort is compared with an external control: people of `r study$external_control$source` who started `r study$external_control$treatment` in `r study$external_control$period` and meet the criteria of the trial.
 <!-- end -->
 The trial is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The trial ends with the last visit of the last participant [or: other definition].
 
@@ -357,7 +377,11 @@ The table reads `schedule.csv`, which opens in any spreadsheet program. Notes go
 
 ## Assessments
 
-<!-- if: comparative || goal -->
+<!-- if: external_control -->
+Assessments use the same endpoint definition, time zero and follow-up window in the trial and external cohorts.
+<!-- end -->
+
+<!-- if: comparative || goal || external_control -->
 ### Efficacy
 
 [Method, instrument, time and assessor of each efficacy variable. Training and calibration. For a questionnaire: version, language and scoring.]
@@ -409,6 +433,10 @@ ICH M11 8; SPIRIT 2025 items 25a and 25b.
 :::
 
 # Investigational products
+
+<!-- if: external_control -->
+The investigational product is given to the trial cohort; the external control treatment and its source are defined in external_control: in study.yml.
+<!-- end -->
 
 ## Description and dose
 
@@ -522,6 +550,19 @@ Participants, investigators and sponsor know the treatment. [Measures against bi
 ICH E9 2.3.1. Say who sees which results while the trial is running. If the centres choose whom they enrol, the success rate depends on their choice; the record of all screened persons shows it.
 :::
 <!-- end -->
+<!-- if: external_control -->
+## Enrolment {#enrolment}
+
+The trial cohort is enrolled after the eligibility criteria are applied. Every screened person is recorded with the reason for non-enrolment. The external cohort is selected from `r study$external_control$source`; records are retained with the reason for each exclusion from the trial criteria.
+
+## Open treatment
+
+The trial is open. [Who confirms eligibility and who links the external records.] The covariates, propensity model and weights are fixed, and balance is checked, before any outcome of the external control is linked to the covariates. The same time zero, outcome definition and follow-up window are used in both cohorts.
+
+::: guidance
+ICH E9 2.3.1. State who sees which results and when. State how selection and linkage are separated from outcome review.
+:::
+<!-- end -->
 <!-- if: tumour -->
 ## Assignment to a cohort {#assignment}
 
@@ -624,6 +665,10 @@ ICH M13A 2.1.3: the number of participants allows for those who drop out, and sp
 :::
 
 # Adverse events {#ae}
+
+<!-- if: external_control -->
+Safety events are collected and analysed in the trial cohort only because the external source supplies no safety data.
+<!-- end -->
 
 ## Definitions
 
@@ -759,8 +804,11 @@ ICH M11 11.4, 11.6 and 11.10; SPIRIT 2025 items 28a and 29.
 <!-- if: design != "single_arm" -->
 A statistical analysis plan (SAP) with the details of the analyses is finalised before the database lock.
 <!-- end -->
-<!-- if: design == "single_arm" -->
+<!-- if: design == "single_arm" && !external_control -->
 A statistical analysis plan (SAP) with the details of the analyses is signed before [the first participant is treated].
+<!-- end -->
+<!-- if: external_control -->
+A statistical analysis plan (SAP) with the details of the analyses is signed before [the first participant is treated] and before any outcome of the external control is seen.
 <!-- end -->
 
 ## Sample size
@@ -791,6 +839,10 @@ tlf_selection()
 ```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
 analysis_sets_table()
 ```
+
+<!-- if: external_control -->
+The full analysis set is the trial cohort that meets the criteria and has the covariates needed for the model, together with external records that meet the same criteria and have those covariates. The safety set is the trial cohort only. The external cohort has no safety data in this analysis.
+<!-- end -->
 
 <!-- if: comparative -->
 ## Primary analysis
@@ -849,6 +901,17 @@ The population of the estimand is the participants who respond to and tolerate t
 The response in the run-in is described by the proportion of the participants who started it who meet the criterion for randomisation, with its 95% confidence interval, and the reasons of the others.
 <!-- end -->
 <!-- end -->
+<!-- if: external_control -->
+## Primary analysis
+
+The primary analysis estimates the effect of the test product against `r study$external_control$treatment` in the population of the trial cohort. The propensity model uses the covariates fixed before any outcome is linked. The default odds weights are 1 in the trial cohort and the propensity-score odds in the external cohort, scaled within cohort. The comparison uses the endpoint-specific method in the SAP: weighted proportions with a difference in percentage points and a ratio, weighted mean change adjusted for baseline, or weighted Kaplan-Meier medians and a weighted Cox hazard ratio with a sandwich variance. The sandwich variances leave out uncertainty in the estimated propensity scores.
+
+The two-sided hypothesis is tested at the level in `r sample_size_text()`. The unweighted comparison is shown and labelled as unweighted.
+
+## Sensitivity analyses
+
+Overlap weights, trimming at `r study$external_control$trim`, the unweighted comparison, missing values, and the E-value are reported. The E-value is calculated for the estimate and for the confidence limit nearer 1.
+<!-- end -->
 <!-- if: goal -->
 ## Primary analysis
 
@@ -897,6 +960,9 @@ ICH M13A 2.2.1, 2.2.3 and 2.2.4: the model is fixed in advance, a test for carry
 <!-- if: goal -->
 Adverse events are summarised with the number and percentage of participants and the number of events. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done.
 <!-- end -->
+<!-- if: external_control -->
+Adverse events are summarised for the trial cohort with the number and percentage of participants and the number of events. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done. The external control has no safety data in this analysis.
+<!-- end -->
 <!-- if: design != "single_arm" && design != "within_person" && !withdrawal -->
 Adverse events are summarised by treatment with the number and percentage of participants and the number of events. Laboratory values and vital signs are summarised by visit with the change from baseline. No tests are done.
 <!-- end -->
@@ -936,6 +1002,10 @@ ICH M11 10; SPIRIT 2025 items 27a to 27d and 28b.
 :::
 
 # Ethics and regulatory aspects
+
+<!-- if: external_control -->
+The external data source, linkage and privacy safeguards are described in the ethics and regulatory submission.
+<!-- end -->
 
 ## Applicable rules
 

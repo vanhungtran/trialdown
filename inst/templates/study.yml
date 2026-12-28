@@ -52,13 +52,13 @@ design_text: "[Cluster-randomised, controlled, parallel-group non-inferiority tr
 # if: cluster
 cluster: "[general practices, schools, ...]"   # what is randomised, printed in sentences
 # end
-# if: endpoint == "continuous"
+# if: endpoint == "continuous" && !external_control
 primary_endpoint: continuous  # continuous, binary or time_to_event
 # end
 # if: endpoint == "binary"
 primary_endpoint: binary      # continuous, binary or time_to_event
 # end
-# if: endpoint == "time_to_event"
+# if: endpoint == "time_to_event" && !external_control
 primary_endpoint: time_to_event   # continuous, binary or time_to_event
 # end
 # end
@@ -451,7 +451,7 @@ arms:
 # Lengths printed in the design figure
 schema:
   screening: "[length]"
-# if: design == "parallel" || goal
+# if: design == "parallel" || goal || external_control
   treatment: "[length]"
 # end
   follow_up: "[length]"
@@ -532,13 +532,13 @@ objectives:
 # if: equivalence
     objective: "[To show that the effect of the test product on ... is equivalent to that of the control]"
 # end
-# if: endpoint == "continuous"
+# if: endpoint == "continuous" && !external_control
     endpoint: "[Variable, unit, time point, for example change from baseline to week 12]"
 # end
 # if: endpoint == "binary"
     endpoint: "[Response: definition and time point, for example an improvement of at least 75% at week 12 (yes or no)]"
 # end
-# if: endpoint == "time_to_event"
+# if: endpoint == "time_to_event" && !external_control
     endpoint: "[Time from randomisation to the first ..., with the definition of the event and who confirms it]"
 # end
     estimand:
@@ -549,7 +549,7 @@ objectives:
       population: "[Participants of the clusters as defined by the eligibility criteria]"
 # end
       treatment: "[Test product compared with control, with background therapy]"
-# if: endpoint == "continuous"
+# if: endpoint == "continuous" && !external_control
       variable: "[Change from baseline to week 12 in ...]"
 # if: !cluster
       summary: "[Difference between treatments in mean change]"
@@ -567,7 +567,7 @@ objectives:
       summary: "[Difference between treatments in the proportion with a response, averaged over clusters]"
 # end
 # end
-# if: endpoint == "time_to_event"
+# if: endpoint == "time_to_event" && !external_control
       variable: "[Time from randomisation to the first ...]"
       summary: "[Hazard ratio of the test product to the control]"
 # end
@@ -577,10 +577,10 @@ objectives:
 # if: endpoint != "time_to_event"
           detail: "[Values after the event are used]"
 # end
-# if: endpoint == "time_to_event"
+# if: endpoint == "time_to_event" && !external_control
           detail: "[Follow-up continues, and an event after it counts]"
 # end
-# if: endpoint == "continuous"
+# if: endpoint == "continuous" && !external_control
         - event: "[Use of rescue medication or of another treatment for the disease]"
           strategy: "[strategy]"
           detail: "[How values after the event are handled]"
@@ -590,7 +590,7 @@ objectives:
           strategy: composite variable
           detail: "[The participant counts as having no response]"
 # end
-# if: endpoint == "time_to_event"
+# if: endpoint == "time_to_event" && !external_control
         - event: "[Start of another treatment for the disease]"
           strategy: "[strategy]"
           detail: "[Whether an event after it counts]"
@@ -610,7 +610,7 @@ objectives:
   # respond to and tolerate the test product (ICH E9(R1), A.4).
   - type: primary
     objective: "[To show that the effect of the test product is maintained: to compare relapse in participants who continue it with relapse in participants who switch to placebo]"
-# if: endpoint == "time_to_event"
+# if: endpoint == "time_to_event" && !external_control
     endpoint: "[Time from randomisation to the first relapse, with the definition of a relapse and who confirms it]"
 # end
 # if: endpoint == "binary"
@@ -619,7 +619,7 @@ objectives:
     estimand:
       population: "[Participants who respond to and tolerate the test product in the open run-in, as defined by the criterion for randomisation]"
       treatment: "[Continuing the test product compared with switching to placebo after the run-in]"
-# if: endpoint == "time_to_event"
+# if: endpoint == "time_to_event" && !external_control
       variable: "[Time from randomisation to the first relapse]"
       summary: "[Hazard ratio of the test product to placebo]"
 # end
@@ -634,7 +634,7 @@ objectives:
         - event: "[Rescue treatment before a relapse]"
           strategy: composite variable
           detail: "[The rescue treatment counts as a relapse]"
-# if: endpoint == "time_to_event"
+# if: endpoint == "time_to_event" && !external_control
   - type: secondary
     objective: "[To compare the proportion of participants with a relapse at fixed times after randomisation]"
     endpoint: "[Relapse by weeks ... and ... after randomisation (yes or no)]"
@@ -684,6 +684,47 @@ objectives:
   - type: safety
     objective: "[To describe the safety and tolerability of single doses of both products]"
     endpoint: "[Adverse events, vital signs, ECG and laboratory values]"
+# end
+# if: external_control
+  - type: primary
+    objective: "[To compare the effect of the test product with that of [the treatment of the external control] on ... in [the population of the trial]]"
+# if: endpoint == "continuous"
+    endpoint: "[Change from baseline to week ... in ...]"
+# end
+# if: endpoint == "binary"
+    endpoint: "[Response at week ...: definition of response (yes or no)]"
+# end
+# if: endpoint == "time_to_event"
+    endpoint: "[Time from time zero to the first ...: definition of the event and who assesses it]"
+# end
+    estimand:
+      population: "[Participants in the trial cohort who meet the eligibility criteria and have the required baseline covariates]"
+      treatment: "[Test product compared with the treatment of the external control]"
+# if: endpoint == "continuous"
+      variable: "[Change from baseline to week ... in ...]"
+      summary: "[Weighted difference in mean change in the population of the trial cohort]"
+# end
+# if: endpoint == "binary"
+      variable: "[Response at week ... (yes or no)]"
+      summary: "[Weighted difference in proportions, with the ratio of proportions, in the population of the trial cohort]"
+# end
+# if: endpoint == "time_to_event"
+      variable: "[Time from time zero to the first ...]"
+      summary: "[Weighted hazard ratio of the test product to the treatment of the external control]"
+# end
+      intercurrent_events:
+        - event: "[Change of treatment or rescue medication]"
+          strategy: "[The same prespecified strategy in both cohorts]"
+          detail: "[How values after the event are used or set to missing]"
+        - event: "[Death or another event that prevents the endpoint]"
+          strategy: "[The same prespecified strategy in both cohorts]"
+          detail: "[How the event is handled]"
+  - type: secondary
+    objective: "[To describe the secondary endpoint in the trial cohort and, where the external source has the same measurement, compare the cohorts]"
+    endpoint: "[Secondary endpoint and time point]"
+  - type: safety
+    objective: "[To describe the safety and tolerability of the test product in the trial cohort]"
+    endpoint: "[Adverse events, laboratory values and vital signs; the external control has no safety data in this analysis]"
 # end
 # if: goal
   - type: primary
@@ -820,7 +861,7 @@ exclusion:                    # not printed in the analysis plan
 # See ?sample_size.
 # end
 sample_size:
-# if: endpoint == "continuous"
+# if: endpoint == "continuous" && !external_control
   type: continuous
 # if: !noninferiority && !equivalence && !selection && !factorial
   delta: "[difference to detect]"
@@ -875,7 +916,7 @@ sample_size:
   p_control: "[proportion under the control, for example 0.50]"
 # end
 # end
-# if: endpoint == "time_to_event"
+# if: endpoint == "time_to_event" && !external_control
   type: time_to_event
 # if: !noninferiority
   hazard_ratio: "[hazard ratio to detect, for example 0.70]"
@@ -976,7 +1017,7 @@ sample_size:
   sides: 1
 # end
   power: "[power, for example 0.90]"
-# if: endpoint == "continuous"
+# if: endpoint == "continuous" && !external_control
   # dropout: participants without a usable value of the primary endpoint for any reason,
   # including values that are set to missing after an intercurrent event
   dropout: "[proportion, for example 0.10]"
@@ -984,7 +1025,7 @@ sample_size:
 # if: endpoint == "binary"
   dropout: 0
 # end
-# if: endpoint == "time_to_event"
+# if: endpoint == "time_to_event" && !external_control
   dropout: "[proportion that leaves the trial early without an event, for example 0.10]"
 # end
 # if: withdrawal
@@ -1206,6 +1247,9 @@ milestones:
 
 # Notes under the schedule of assessments (schedule.csv)
 schedule_notes:
+# if: external_control
+  - "The external control has no study visits. Records from the source that meet the trial criteria, have all model covariates and have an outcome in the prespecified time window are used."
+# end
 # if: !tumour
   - "[a: Time window, for example plus or minus 2 days]"
 # end

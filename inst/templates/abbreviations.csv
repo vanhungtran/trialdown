@@ -157,3 +157,7 @@ VAS,Visual analogue scale
 Vz/F,Apparent volume of distribution during the terminal phase after extravascular dosing
 WHO,World Health Organization
 WOCBP,Woman of childbearing potential
+ATT,Average treatment effect in the treated
+ESS,Effective sample size
+PS,Propensity score
+SMD,Standardised mean difference
