@@ -141,7 +141,7 @@ Table \@ref(tab:tbl-schedule) shows when the variables are recorded.
 schedule_table("schedule.csv", orientation = "portrait")
 ```
 
-# Determination of sample size
+# Determination of sample size {#sample-size}
 
 `r sample_size_text()`
 

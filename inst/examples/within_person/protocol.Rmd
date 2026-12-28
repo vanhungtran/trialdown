@@ -150,7 +150,7 @@ schedule_table("schedule.csv", orientation = "portrait")
 
 ### Efficacy
 
-The target lesion sign score is the sum of five signs of the lesion: erythema, oedema and papulation, excoriation, lichenification, and oozing and crusting, each scored from 0 (absent) to 3 (severe), so that it ranges from 0 to 15 (appendix \@ref(scales-and-questionnaires)). It is scored on day 1 before the first application and at weeks 1, 2 and 4. The assessors are dermatologists of the centre who were trained with a set of photographs before the trial. The same assessor scores both lesions of a participant at a visit, if possible the same one at all visits.
+The target lesion sign score is the sum of five signs of the lesion: erythema, oedema and papulation, excoriation, lichenification, and oozing and crusting, each scored from 0 (absent) to 3 (severe), so that it ranges from 0 to 15 (\@ref(scales-and-questionnaires)). It is scored on day 1 before the first application and at weeks 1, 2 and 4. The assessors are dermatologists of the centre who were trained with a set of photographs before the trial. The same assessor scores both lesions of a participant at a visit, if possible the same one at all visits.
 Each lesion is scored on its own, by an assessor who does not hand out the creams and does not know which treatment each lesion received. Participants do not bring the tubes into the examination room.
 
 ### Safety

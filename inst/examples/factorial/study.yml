@@ -306,6 +306,7 @@ documents:
         name: "Dr A. Example"
 
 abbreviations:
+  CYP3A4: cytochrome P450 3A4
   EASI: Eczema Area and Severity Index
   QTcF: QT interval corrected for heart rate by Fridericia's formula
   WHODrug: WHO Drug Dictionary (WHODrug Global)

@@ -195,7 +195,7 @@ The limit for the QTc interval is a precaution, because a thorough study of Prod
 
 ### Contraception and restrictions
 
-Women who can become pregnant use an effective method of contraception from screening to 4 weeks after the last dose (appendix \@ref(contraception)). A pregnancy test in urine is done at screening, on day 1 and at week 12. Men need no contraception, because neither substance was genotoxic and the amount that could reach a partner is very small.
+Women who can become pregnant use an effective method of contraception from screening to 4 weeks after the last dose (\@ref(contraception)). A pregnancy test in urine is done at screening, on day 1 and at week 12. Men need no contraception, because neither substance was genotoxic and the amount that could reach a partner is very small.
 
 During the treatment participants
 
@@ -237,9 +237,9 @@ schedule_table("schedule.csv", orientation = "portrait")
 
 ### Efficacy
 
-**EASI.** The Eczema Area and Severity Index rates the extent and the signs of the eczema in four regions of the body on a scale from 0 to 72 (appendix \@ref(easi)). It is assessed by a dermatologist or by a physician or nurse who has completed the training of the sponsor. The training consists of a course of 2 hours and a test with 10 series of photographs. The same person assesses a participant at all visits if this is possible. An assessor needs about 6 minutes [@leshem2015]. If one of the four regions cannot be assessed, the EASI of this visit is missing.
+**EASI.** The Eczema Area and Severity Index rates the extent and the signs of the eczema in four regions of the body on a scale from 0 to 72 (\@ref(easi)). It is assessed by a dermatologist or by a physician or nurse who has completed the training of the sponsor. The training consists of a course of 2 hours and a test with 10 series of photographs. The same person assesses a participant at all visits if this is possible. An assessor needs about 6 minutes [@leshem2015]. If one of the four regions cannot be assessed, the EASI of this visit is missing.
 
-**Peak itch score.** Every evening the participant rates the worst itch of the past 24 hours in the electronic diary on a scale from 0 to 10 (appendix \@ref(itch)). An entry can be made until noon of the next day. The diary sends a reminder in the evening, and the centre calls after two days without an entry. The weekly mean is calculated if at least 4 of the 7 daily scores are present.
+**Peak itch score.** Every evening the participant rates the worst itch of the past 24 hours in the electronic diary on a scale from 0 to 10 (\@ref(itch)). An entry can be made until noon of the next day. The diary sends a reminder in the evening, and the centre calls after two days without an entry. The weekly mean is calculated if at least 4 of the 7 daily scores are present.
 
 **Affected body surface area.** The area is estimated with the palm of the participant, including the fingers, as 1% of the body surface.
 
@@ -250,7 +250,7 @@ Adverse events are recorded as described in section \@ref(ae).
 - **Vital signs:** systolic and diastolic blood pressure and heart rate, measured in a sitting position after 5 minutes of rest.
 - **Physical examination:** skin, lungs, heart, abdomen, lymph nodes and neck.
 - **ECG:** a 12-lead ECG at screening after 10 minutes lying down. The QT interval is corrected for the heart rate by Fridericia's formula (QTcF), and the investigator reads the tracing.
-- **Laboratory tests:** the tests of appendix \@ref(laboratory), done by a central laboratory. The participant does not need to fast. The results reach the centre within 2 working days.
+- **Laboratory tests:** the tests of \@ref(laboratory), done by a central laboratory. The participant does not need to fast. The results reach the centre within 2 working days.
 
 The investigator judges each value outside the reference range as clinically significant or not, and signs and dates the report.
 

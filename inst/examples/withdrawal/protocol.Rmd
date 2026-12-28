@@ -165,7 +165,7 @@ Participants who meet any of the following criteria are not included:
 
 ### Contraception and restrictions
 
-Women who can become pregnant use an effective method of contraception (appendix \@ref(contraception)) from screening to 4 weeks after the last dose. The tablet is taken with food; there are no other restrictions on food, alcohol, smoking or exercise.
+Women who can become pregnant use an effective method of contraception (\@ref(contraception)) from screening to 4 weeks after the last dose. The tablet is taken with food; there are no other restrictions on food, alcohol, smoking or exercise.
 
 ### Screening failures
 
@@ -189,7 +189,7 @@ schedule_table("schedule.csv")
 
 ### Efficacy
 
-The EASI (appendix \@ref(easi)) and the IGA (appendix \@ref(iga)) are assessed at every visit by an assessor who was trained and tested before the first participant, who is not the treating investigator and who does not ask about the treatment or about adverse events. Where possible, the same assessor sees a participant at all visits.
+The EASI (\@ref(easi)) and the IGA (\@ref(iga)) are assessed at every visit by an assessor who was trained and tested before the first participant, who is not the treating investigator and who does not ask about the treatment or about adverse events. Where possible, the same assessor sees a participant at all visits.
 
 The EASI on the first day of the run-in is the reference for EASI-75. At weeks 12 and 16 of the run-in the investigator checks whether the EASI is at least 75% lower than on that day; a participant with EASI-75 at both visits, without an adverse event that stopped Product W, is randomised.
 

@@ -134,7 +134,7 @@ Participants who meet any of the following criteria are not included:
 
 ### Contraception and restrictions {#restrictions}
 
-Women who can become pregnant use an effective method of contraception from screening to the follow-up visit (appendix \@ref(contraception)). A pregnancy test is done at screening, on the day before each dose and at the follow-up visit. Men need no contraception for the study, because they take two single doses of a substance without known effects on the sperm.
+Women who can become pregnant use an effective method of contraception from screening to the follow-up visit (\@ref(contraception)). A pregnancy test is done at screening, on the day before each dose and at the follow-up visit. Men need no contraception for the study, because they take two single doses of a substance without known effects on the sperm.
 On the days of dosing participants fast from at least `r study$facts$fast_hours` hours before the dose to 4 hours after it. The dose is taken with `r study$facts$water_ml` mL of water; otherwise water is allowed except from 1 hour before to 1 hour after the dose. The same standard meals are served in both periods, 4 and 10 hours after the dose. Participants stay sitting or lying for 4 hours after the dose and avoid strenuous exercise from 48 hours before each dose to the last sample of the period. Grapefruit and its juice are not allowed from 14 days before the first dose to the follow-up visit; alcohol and drinks with caffeine are not allowed from 48 hours before each dose to the last sample of the period.
 
 ### Screening failures

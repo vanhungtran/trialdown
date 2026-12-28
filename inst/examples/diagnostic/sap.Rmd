@@ -134,7 +134,7 @@ schedule_table("schedule.csv", orientation = "portrait")
 
 `r sample_size_text()`
 
-The calculation follows Buderer [@buderer1996] and was done with the function `sample_size()` of the R package trialdown.
+The calculation follows Buderer [@buderer1996].
 
 # General analysis considerations
 
