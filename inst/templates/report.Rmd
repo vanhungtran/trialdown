@@ -714,7 +714,10 @@ fig_survival(external_primary_data, arm = "TRTP",
              weights = "WEIGHT")
 ```
 <!-- end -->
-The curves are weighted with the prespecified ATT odds weights: 1 for the trial cohort and the propensity-score odds for the external cohort, scaled within cohort. The numbers at risk are unweighted counts.
+<!-- if: endpoint == "time_to_event" -->
+The curves are weighted with the prespecified ATT odds weights: 1 for the trial cohort and the propensity-score odds for the external cohort.
+The numbers at risk are unweighted counts.
+<!-- end -->
 
 ```{r external-evalue, tab.id="tbl-external-evalue", tab.cap="E-values of the external comparison"}
 tlf_external_evalue(external_fits)
@@ -761,7 +764,10 @@ fig_external_effect(external_fits)
 fig_survival(external_primary_data, arm = "TRTP", xlab = paste("Months after", study$external_control$time_zero), weights = "WEIGHT")
 ```
 <!-- end -->
-The curves are weighted with the prespecified ATT odds weights: 1 for the trial cohort and the propensity-score odds for the external cohort, scaled within cohort. The numbers at risk are unweighted counts.
+<!-- if: endpoint == "time_to_event" -->
+The curves are weighted with the prespecified ATT odds weights: 1 for the trial cohort and the propensity-score odds for the external cohort.
+The numbers at risk are unweighted counts.
+<!-- end -->
 
 ```{r external-evalue-tables, tab.id="tbl-external-evalue", tab.cap="E-values of the external comparison"}
 tlf_external_evalue(external_fits)
@@ -1356,7 +1362,10 @@ tlf_effect(area$means, area$contrasts, digits = 1, label = "Mean time without a 
 ### Sensitivity and supplementary analyses
 
 <!-- if: external_control -->
-The overlap-weighted, trimmed and unweighted comparisons, the E-value and the weighted survival analysis are reported with the primary analysis. [State how the estimates change and whether the external comparison is credible.]
+The overlap-weighted, trimmed and unweighted comparisons and the E-value are reported with the primary analysis. [State how the estimates change and whether the external comparison is credible.]
+<!-- if: endpoint == "time_to_event" -->
+The weighted survival analysis is reported with the primary analysis.
+<!-- end -->
 <!-- end -->
 
 <!-- end -->

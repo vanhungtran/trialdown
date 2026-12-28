@@ -904,7 +904,17 @@ The response in the run-in is described by the proportion of the participants wh
 <!-- if: external_control -->
 ## Primary analysis
 
-The primary analysis estimates the effect of the test product against `r study$external_control$treatment` in the population of the trial cohort. The propensity model uses the covariates fixed before any outcome is linked. The default odds weights are 1 in the trial cohort and the propensity-score odds in the external cohort, scaled within cohort. The comparison uses the endpoint-specific method in the SAP: weighted proportions with a difference in percentage points and a ratio, weighted mean change adjusted for baseline, or weighted Kaplan-Meier medians and a weighted Cox hazard ratio with a sandwich variance. The sandwich variances leave out uncertainty in the estimated propensity scores.
+The primary analysis estimates the effect of the test product against `r study$external_control$treatment` in the population of the trial cohort. The propensity model uses the covariates fixed before any outcome is linked. The default odds weights are 1 in the trial cohort and the propensity-score odds in the external cohort, scaled within cohort.
+# if: endpoint == "binary"
+The comparison uses the endpoint-specific method in the SAP: weighted proportions with a difference in percentage points and a ratio.
+# end
+# if: endpoint == "continuous"
+The comparison uses the endpoint-specific method in the SAP: weighted mean change adjusted for baseline.
+# end
+# if: endpoint == "time_to_event"
+The comparison uses the endpoint-specific method in the SAP: weighted Kaplan-Meier medians and a weighted Cox hazard ratio with a sandwich variance.
+# end
+The sandwich variances leave out uncertainty in the estimated propensity scores.
 
 The two-sided hypothesis is tested at the level in `r sample_size_text()`. The unweighted comparison is shown and labelled as unweighted.
 

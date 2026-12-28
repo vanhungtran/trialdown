@@ -46,7 +46,19 @@ external_problems <- function(study) {
   out
 }
 
-# A number of external_control:, or the default if it is empty or still open
+#' Read a numeric external-control setting
+#'
+#' Returns a numeric value from `external_control:` in a study, or `default` when
+#' the setting is empty, open, or not numeric.
+#'
+#' @param study A study object returned by [read_study()].
+#' @param field Name of the setting under `external_control:`.
+#' @param default Numeric value used when the setting is not usable.
+#' @return The setting as a numeric scalar, or `default`.
+#' @export
+#' @examples
+#' study <- read_study(example_study("external_control"))
+#' external_number(study, "trim", 0.05)
 external_number <- function(study, field, default) {
   v <- study$external_control[[field]]
   if (is_blank(v) || is_placeholder(v)) return(default)

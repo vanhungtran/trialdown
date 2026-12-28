@@ -608,7 +608,16 @@ ICH E9 3.2; ICH E3 11.4.2.4.
 <!-- if: design != "dose_escalation" -->
 ## Intercurrent events and missing data {#missing}
 <!-- if: external_control -->
-Intercurrent events are defined alike in both cohorts. For example, a change of treatment counts as a failure under the composite strategy, and follow-up after it follows the treatment policy strategy when specified in the estimand. A missing primary outcome is left out of the primary analysis; the weights are fitted again in participants with a value, under missing at random given the covariates. A record without a model covariate is excluded at selection and counted by reason. Sensitivity analyses count missing binary outcomes as failures and use [the prespecified rule] for continuous outcomes. For a time-to-event endpoint, follow-up is censored at the last known time without the event.
+Intercurrent events are defined alike in both cohorts. For example, a change of treatment counts as a failure under the composite strategy, and follow-up after it follows the treatment policy strategy when specified in the estimand. A missing primary outcome is left out of the primary analysis; the weights are fitted again in participants with a value, under missing at random given the covariates. A record without a model covariate is excluded at selection and counted by reason.
+# if: endpoint == "binary"
+Sensitivity analyses count missing binary outcomes as failures.
+# end
+# if: endpoint == "continuous"
+Sensitivity analyses use [the prespecified rule] for continuous outcomes.
+# end
+# if: endpoint == "time_to_event"
+For a time-to-event endpoint, follow-up is censored at the last known time without the event.
+# end
 <!-- end -->
 
 <!-- if: endpoint == "continuous" && !external_control -->
@@ -935,7 +944,16 @@ The primary endpoint is compared between the trial cohort and the external contr
 ### Hypotheses
 
 <!-- if: external_control -->
-The null hypothesis is no difference between the test product and the external-control treatment in the trial-cohort population. The two-sided alternative is stated on the endpoint scale: difference in proportions, difference in mean change, or hazard ratio.
+The null hypothesis is no difference between the test product and the external-control treatment in the trial-cohort population.
+# if: endpoint == "continuous"
+The two-sided alternative is stated on the endpoint scale: difference in mean change.
+# end
+# if: endpoint == "binary"
+The two-sided alternative is stated on the endpoint scale: difference in proportions.
+# end
+# if: endpoint == "time_to_event"
+The two-sided alternative is stated on the endpoint scale: hazard ratio.
+# end
 <!-- end -->
 <!-- if: !external_control -->
 <!-- if: endpoint == "continuous" && !noninferiority && !equivalence && interim == "none" && !factorial -->
@@ -976,18 +994,25 @@ The success rate under the test product is written $\pi$, and the performance go
 <!-- end -->
 
 <!-- end -->
+
 ### Primary analysis {#primary-analysis}
 
 <!-- if: external_control -->
-The null hypothesis is no difference between the test product and `r study$external_control$treatment` in the population of the trial cohort. The two-sided alternative is tested on the endpoint scale: difference in proportions, difference in mean change, or hazard ratio.
-
 The primary analysis uses `external_weights()` with the covariates fixed before any outcome is linked, `external_balance()` to assess balance and `external_effect()` for the endpoint. The default ATT odds weights are 1 in the trial cohort and the propensity-score odds in the external cohort, scaled within cohort. Overlap weights, trimming and an unweighted comparison are reported as sensitivity analyses. Robust sandwich variances leave out uncertainty in the estimated propensity scores.
 
 ```{r external-primary, tab.id="tbl-external-effect", tab.cap="Primary and sensitivity analyses of the external comparison"}
 tlf_external_effect()
 ```
 
-For a time-to-event endpoint, weighted Kaplan-Meier medians and a weighted Cox model with `robust = TRUE` are used. The survival figure uses `fig_survival(weights = "WEIGHT")`; numbers at risk are unweighted counts. For a continuous endpoint, the weighted mean change is adjusted for baseline. For a binary endpoint, weighted proportions, the difference in percentage points and the ratio are given.
+# if: endpoint == "time_to_event"
+For a time-to-event endpoint, weighted Kaplan-Meier medians and a weighted Cox model with `robust = TRUE` are used. The survival figure uses `fig_survival(weights = "WEIGHT")`; numbers at risk are unweighted counts.
+# end
+# if: endpoint == "continuous"
+For a continuous endpoint, the weighted mean change is adjusted for baseline.
+# end
+# if: endpoint == "binary"
+For a binary endpoint, weighted proportions, the difference in percentage points and the ratio are given.
+# end
 <!-- end -->
 <!-- if: !external_control -->
 <!-- if: goal -->
