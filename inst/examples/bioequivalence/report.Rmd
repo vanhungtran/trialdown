@@ -155,7 +155,7 @@ Example Bioanalytics measured the concentrations of substance W in plasma; it le
 
 # Introduction
 
-Substance W lowers blood pressure and is used for the treatment of hypertension in adults. The film-coated tablet of 20 mg of Example Originator has been approved in the European Union for many years. Example Pharma has developed a film-coated tablet with the same amount of substance W as a generic medicinal product. Such a tablet is approved without studies of efficacy and safety if it is bioequivalent to the reference product: the same dose has to give the same rate and extent of absorption, measured by Cmax and AUC0-t in plasma [@ich2024m13a].
+Substance W lowers blood pressure and is used for the treatment of hypertension in adults. The film-coated tablet of 20 mg of Example Originator has been approved in the European Union for many years. Example Pharma has developed a film-coated tablet with the same amount of substance W as a generic medicinal product. Such a tablet is approved without studies of efficacy and safety if it is bioequivalent to the reference product: the same dose has to give the same rate and extent of absorption, measured by Cmax and AUC0-t in plasma [@ich2024m13a; @ema2010be; @fda2026be].
 
 In the pilot study 001, 12 healthy adults took single doses of both tablets under fasting conditions. The ratio of the geometric means, test to reference, was 1.02 for Cmax and 0.99 for AUC0-t, with intra-subject coefficients of variation of 22% and 14%. The present study compared single doses of the two tablets in `r nrow(randomised)` healthy adults under fasting conditions, in a cross-over with two periods.
 
@@ -226,7 +226,7 @@ Example Monitoring compared all entries on consent, eligibility, dosing, samplin
 
 ### Statistical and analytical plans
 
-The analyses followed the statistical analysis plan (SAP), `r document_version("sap")`, which is given in appendix 16.1.9.
+The analyses followed the statistical analysis plan (SAP), `r document_version("sap")`, which is given in appendix 16.1.9 and was written to the guideline for the content of statistical analysis plans [@gamble2017].
 
 ```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
 estimand_table()
@@ -286,7 +286,7 @@ abbreviation_table()
 
 # Introduction
 
-This report gives the results of trial `r study$id`. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`; differences are given in section \@ref(changes). The database was locked on `r date_text(study$milestones$database_lock)`.
+This report gives the results of trial `r study$id`. The analyses follow the statistical analysis plan (SAP), `r document_version("sap")`, which was written to the guideline for the content of statistical analysis plans [@gamble2017]; differences are given in section \@ref(changes). The database was locked on `r date_text(study$milestones$database_lock)`.
 
 ```{r fig-schema, fig.cap="Study design"}
 fig_schema()
@@ -378,7 +378,7 @@ tlf_pk(droplevels(subset(d$adpp, !PARAMCD %in% c("LAMZNPT", "R2ADJ"))))
 
 ## Bioequivalence analysis
 
-Table \@ref(tab:tbl-be) and Figure \@ref(fig:fig-be) show the ratios of the geometric means with their 90% confidence intervals, and Table \@ref(tab:tbl-be-anova) the analysis of variance tables. The ratio of the geometric means, test to reference, was `r ratio(1)` for Cmax, `r ratio(2)` for AUC0-t and `r ratio(3)` for AUC0-inf. The intervals of Cmax and AUC0-t lay within the limits of `r limits`, so that the criterion of bioequivalence was met. The intra-subject coefficient of variation was `r cv(1)` for Cmax and `r cv(2)` for AUC0-t, lower than the `r cv_planned` assumed for the sample size.
+Table \@ref(tab:tbl-be) and Figure \@ref(fig:fig-be) show the ratios of the geometric means with their 90% confidence intervals, and Table \@ref(tab:tbl-be-anova) the analysis of variance tables [@ich2024m13a; @ema2010be; @fda2026be]. The ratio of the geometric means, test to reference, was `r ratio(1)` for Cmax, `r ratio(2)` for AUC0-t and `r ratio(3)` for AUC0-inf. The intervals of Cmax and AUC0-t lay within the limits of `r limits`, so that the criterion of bioequivalence was met. The intra-subject coefficient of variation was `r cv(1)` for Cmax and `r cv(2)` for AUC0-t, lower than the `r cv_planned` assumed for the sample size.
 
 ```{r be, tab.id="tbl-be", tab.cap="Ratios of the geometric means with 90% confidence intervals"}
 tlf_be(be)

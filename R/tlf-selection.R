@@ -71,7 +71,7 @@ tlf_selection <- function(study = current_study(), effects = NULL) {
   ft <- trial_ft(ft, "output", widths = c(1.35, 0.85, 0.7, rep(max(0.5, pool / K), K), if (fut) 0.7, 0.8))
   ft <- flextable::align(ft, align = "center", part = "all")
   ft <- flextable::align(ft, j = 1, align = "left", part = "all")
-  sd <- if (is.na(n$sd)) "[SD]" else paste0(format(n$sd), unit)
+  sd <- if (is.na(n$sd)) "xx" else paste0(format(n$sd), unit)
   stages <- if (known) paste0(n$stage_per_arm[1], " evaluable participants per arm in the first stage and ", n$stage_per_arm[2],
                               " each in the selected dose and in ", in_text(control), " in the second") else
     "the planned numbers of evaluable participants in the two stages"
@@ -213,9 +213,9 @@ tlf_selection_stages <- function(x = NULL, digits = 2, doses = NULL) {
   if (shell) {
     doses <- doses %||% shell_doses()
     K <- length(doses)
-    out <- data.frame(stage = c("Stage 1", rep("", K - 1), "Stage 2"), dose = c(doses, "[Selected dose]"),
+    out <- data.frame(stage = c("Stage 1", rep("", K - 1), "Stage 2"), dose = c(doses, "Selected dose"),
                       n = "XX / XX", estimate = xx(digits), se = xx(digits), z = "XX.XX", p = "X.XXX",
-                      decision = c(rep("[Selected / not selected / stop for futility]", K), "-"))
+                      decision = c(rep("Selected, not selected or stop for futility", K), "-"))
   } else {
     a <- x$stage1
     K <- nrow(a)
@@ -255,11 +255,11 @@ tlf_closed_test <- function(x = NULL, digits = 3, doses = NULL) {
   if (!shell && x$stopped) stop2("the trial stopped at the interim analysis, so there is no closed test")
   if (shell) {
     K <- length(doses %||% shell_doses())
-    others <- paste0("[other dose ", seq_len(K - 1), "]")
+    others <- paste0("Other dose ", seq_len(K - 1))
     keep <- subsets(K - 1)
     keep <- keep[order(-rowSums(keep)), , drop = FALSE]
-    labels <- apply(keep, 1, function(r) paste(c("[Selected dose]", others[r]), collapse = ", "))
-    out <- data.frame(doses = labels, p1 = "X.XXX", p2 = "X.XXX", z = "XX.XX", p = "X.XXX", rejected = "[Yes / no]")
+    labels <- apply(keep, 1, function(r) paste(c("Selected dose", others[r]), collapse = ", "))
+    out <- data.frame(doses = labels, p1 = "X.XXX", p2 = "X.XXX", z = "XX.XX", p = "X.XXX", rejected = "Yes or no")
   } else {
     h <- x$test
     p <- function(v) ifelse(v < 10^-digits, paste0("<", format(10^-digits, scientific = FALSE)), fmt_num(v, digits))
@@ -273,10 +273,10 @@ tlf_closed_test <- function(x = NULL, digits = 3, doses = NULL) {
   ft <- trial_ft(ft, "output", widths = c(2.2, 0.85, 0.85, 0.8, 0.8, 0.8))
   ft <- flextable::align(ft, align = "center", part = "all")
   ft <- flextable::align(ft, j = 1, align = "left", part = "all")
-  test <- if (shell) "[Dunnett / Bonferroni]" else if (identical(x$test_name, "bonferroni")) "Bonferroni" else "Dunnett"
-  t1 <- if (shell) "[share]" else format(signif(x$t, 4))
+  test <- if (shell) "Dunnett or Bonferroni" else if (identical(x$test_name, "bonferroni")) "Bonferroni" else "Dunnett"
+  t1 <- if (shell) "xx" else format(signif(x$t, 4))
   bound <- if (shell) "XX.XX" else fmt_num(x$bound, 3)
-  alpha <- if (shell) "[level]" else short_pct(x$alpha)
+  alpha <- if (shell) "xx" else short_pct(x$alpha)
   notes <- c(
     paste0("Each row tests the hypothesis that none of its doses is better than the control. Stage 1: the p-value of the ", test,
            " test of these doses. Stage 2: the one-sided p-value of the selected dose."),
@@ -315,7 +315,7 @@ tlf_selected <- function(x = NULL, digits = 2) {
   ft <- flextable::align(ft, align = "center", part = "all")
   ft <- flextable::align(ft, j = 1, align = "left", part = "all")
   notes <- c(
-    paste0(if (shell) "Selected dose: [dose]. " else paste0("Selected dose: ", x$selected, ". "), "Difference: dose minus control."),
+    if (shell) "Difference: dose minus control." else paste0("Selected dose: ", x$selected, ". Difference: dose minus control."),
     "Closed test: the adjusted p-value of the selected dose, the largest p-value of the intersection hypotheses that contain it; it takes the selection and the number of doses into account.",
     "Second stage only: the participants randomised after the interim analysis; the selection does not affect this estimate.",
     paste0("Both stages: the estimates of the stages weighted by their information. The dose was selected for its result in the ",

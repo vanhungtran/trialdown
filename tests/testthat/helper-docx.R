@@ -298,9 +298,11 @@ expect_finished_example <- function(design, documents = c("protocol", "sap", "re
     testthat::expect_match(own$status, "invented example", info = here)
     # Tables, figures and references
     caption <- w_text(w_find(x$body, "//w:p[w:pPr/w:pStyle[@w:val = 'TableCaption' or @w:val = 'ImageCaption']]"))
-    testthat::expect_gt(sum(startsWith(caption, "Table ")), 5)
-    testthat::expect_gt(sum(startsWith(caption, "Figure ")), 0)
-    testthat::expect_gt(length(w_find(x$body, "//w:p[w:pPr/w:pStyle/@w:val = 'Bibliography']")), 3)
+    testthat::expect_gt(sum(startsWith(caption, "Table ")), 5, label = paste("tables in", here))
+    testthat::expect_gt(sum(startsWith(caption, "Figure ")), 0, label = paste("figures in", here))
+    # A report of tables cites only the methods it reports; the other documents have a full list
+    refs <- length(w_find(x$body, "//w:p[w:pPr/w:pStyle/@w:val = 'Bibliography']"))
+    testthat::expect_gt(refs, if (doc == "report" && report == "tables") 0 else 3, label = paste("reference entries in", here))
   }
   invisible(docs)
 }

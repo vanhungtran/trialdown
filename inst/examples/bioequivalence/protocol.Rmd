@@ -72,7 +72,7 @@ abbreviation_table()
 
 Substance W lowers blood pressure and is used for the treatment of hypertension in adults. The film-coated tablet of 20 mg of Example Originator has been approved in the European Union for many years and is the reference medicinal product. Example Pharma has developed a film-coated tablet with the same amount of substance W as a generic medicinal product.
 
-A generic tablet is approved without studies of its efficacy and safety if it is bioequivalent to the reference product: the same dose has to give the same rate and extent of absorption, measured by Cmax and AUC0-t in plasma [@ich2024m13a]. This study is to show that.
+A generic tablet is approved without studies of its efficacy and safety if it is bioequivalent to the reference product: the same dose has to give the same rate and extent of absorption, measured by Cmax and AUC0-t in plasma [@ich2024m13a; @ema2010be; @fda2026be]. This study is to show that.
 
 ## Previous data
 
@@ -296,7 +296,7 @@ There is no data monitoring committee: each participant takes two single doses o
 
 # Statistics
 
-A statistical analysis plan (SAP) with the details of the analyses is finalised before the database lock.
+A statistical analysis plan (SAP) with the details of the analyses is finalised before the database lock [@gamble2017].
 
 ## Sample size
 

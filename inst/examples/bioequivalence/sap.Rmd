@@ -70,7 +70,7 @@ abbreviation_table()
 
 ## Preface
 
-This statistical analysis plan (SAP) describes the analyses of trial `r study$id` and the tables, listings and figures of the report. It is based on the protocol, `r document_version("protocol")`, and gives the detail that the statistical section of the protocol leaves out. Where the two differ, this plan applies, and section \@ref(changes) gives the difference and the reason.
+This statistical analysis plan (SAP) describes the analyses of trial `r study$id` and the tables, listings and figures of the report. It is based on the protocol, `r document_version("protocol")`, and gives the detail that the statistical section of the protocol leaves out [@gamble2017]. Where the two differ, this plan applies, and section \@ref(changes) gives the difference and the reason.
 
 ## Scope of the analyses
 
@@ -257,7 +257,7 @@ A concentration before the dose of up to 5% of Cmax is kept as measured. Values 
 
 Cmax and AUC0-t are transformed by the natural logarithm and analysed by an analysis of variance (ANOVA) with sequence, participant within sequence, period and formulation as fixed effects. Sequence is tested against the mean square of participants within sequence, and the other effects against the residual mean square. The difference of the least-squares means, test minus reference, and its 90% confidence interval (CI) are transformed back with the exponential function. This gives the ratio of the geometric means, test to reference, with its 90% CI, in percent. The 90% CI gives the same decision as two one-sided tests at the 5% level each. The intra-subject coefficient of variation is $\sqrt{\exp(s^2) - 1}$, with $s^2$ the residual mean square.
 
-The two products are bioequivalent if the 90% CI lies inside 80.00% to 125.00% for both Cmax and AUC0-t. The limits of the interval are rounded to two decimals in percent before they are compared with these limits.
+The two products are bioequivalent if the 90% CI lies inside 80.00% to 125.00% for both Cmax and AUC0-t [@ema2010be; @fda2026be]. The limits of the interval are rounded to two decimals in percent before they are compared with these limits.
 
 There is no test for carry-over: the washout and the rule on the concentrations before the dose deal with it. A participant with values for one product only is left out of the analysis of that parameter. AUC0-inf is analysed in the same way, as a supportive parameter. Tmax is summarised by product with the median and range and is not tested.
 

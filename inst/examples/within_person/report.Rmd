@@ -178,7 +178,7 @@ The laboratory of Example University Hospital did the laboratory tests. Example 
 
 # Introduction
 
-Product Z is a non-steroidal anti-inflammatory substance for use on the skin. After study 101 in healthy volunteers, this trial is the first in patients with atopic dermatitis. It compares Product Z 0.1% cream with its vehicle on two matched lesions of the same participant, so that a small trial can show whether the substance acts on the signs of the disease. A cream without a corticosteroid could be used for longer than topical corticosteroids, whose prolonged use can damage the skin [@hengge2006].
+Atopic dermatitis is a common inflammatory skin disease with recurrent eczema and intense itch [@langan2020]. An international survey found it in 2.1% to 4.9% of adults [@barbarot2018]. Product Z is a non-steroidal anti-inflammatory substance for use on the skin. After study 101 in healthy volunteers, this trial is the first in patients with atopic dermatitis. It compares Product Z 0.1% cream with its vehicle on two matched lesions of the same participant, so that a small trial can show whether the substance acts on the signs of the disease. A cream without a corticosteroid could be used for longer than topical corticosteroids, whose prolonged use can damage the skin [@hengge2006; @wollenberg2022].
 
 # Study objectives
 
@@ -410,7 +410,7 @@ tlf_table(data.frame(
 ), widths = c(4.6, 1.4))
 ```
 
-The correlation between the changes at the two lesions of a participant was `r fmt_num(r_pairs, 2)` (Table \@ref(tab:tbl-pairs)); the sample size assumed `r study$sample_size$correlation`. All sensitivity analyses, and the analysis with the treatment policy strategy, gave a difference of the same direction and size as the primary analysis (Figure \@ref(fig:fig-forest)).
+The correlation between the changes at the two lesions of a participant was `r fmt_num(r_pairs, 2)` (Table \@ref(tab:tbl-pairs)); the sample size assumed `r study$sample_size$correlation` [@pandis2017]. All sensitivity analyses, and the analysis with the treatment policy strategy, gave a difference of the same direction and size as the primary analysis (Figure \@ref(fig:fig-forest)).
 
 ### Sensitivity and supplementary analyses
 
@@ -454,7 +454,7 @@ tlf_baseline(d$adex, vars = c("Duration of treatment (days)" = "TRTDURD"), arm =
 
 The tables count events that began after the first dose. Of the `r nrow(safety)` participants, `r length(unique(teae$USUBJID))` had at least one adverse event. The most frequent were `r tolower(names(top)[1])` (`r top[[1]]` events) and `r tolower(names(top)[2])` (`r top[[2]]` events). Reactions at a target lesion occurred in `r local_n[1]` participants at the lesion with Product Z and in `r local_n[2]` at the lesion with the vehicle.
 
-Events at a target lesion count for the treatment of that lesion (Table \@ref(tab:tbl-ae-site)). The other tables count participants by allocation, because their events cannot be assigned to one treatment.
+Events at a target lesion count for the treatment of that lesion (Table \@ref(tab:tbl-ae-site)) [@pandis2017]. The other tables count participants by allocation, because their events cannot be assigned to one treatment.
 
 ```{r ae-overview, tab.id="tbl-ae-overview", tab.cap="Overview of adverse events, by participant"}
 tlf_ae_overview(teae, arm_n(safety, "TRTSEQP"), arm = "TRTSEQP")

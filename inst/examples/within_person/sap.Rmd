@@ -72,6 +72,8 @@ abbreviation_table()
 
 This statistical analysis plan (SAP) describes the analyses of trial `r study$id` and the tables, listings and figures of the report. It is based on the protocol, `r document_version("protocol")`, and gives the detail that the statistical section of the protocol leaves out. Where the two differ, this plan applies, and section \@ref(changes) gives the difference and the reason.
 
+Atopic dermatitis is a common inflammatory skin disease with recurrent eczema and intense itch [@langan2020]. An international survey found it in 2.1% to 4.9% of adults [@barbarot2018].
+
 ## Scope of the analyses
 
 The plan covers the analyses of all objectives of the protocol. No analyses are reported elsewhere.
@@ -96,7 +98,7 @@ estimand_table()
 
 ## Study design
 
-`r study$design_text`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatments.
+`r study$design_text` [@pandis2017]. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatments.
 
 ```{r fig-schema, fig.cap="Study design"}
 fig_schema()
@@ -108,7 +110,7 @@ arms_table()
 
 ## Study population
 
-The eligibility criteria are given in the protocol. In brief:
+The eligibility criteria are given in the protocol; atopic dermatitis is diagnosed by the criteria of Hanifin and Rajka [@hanifin1980]. In brief:
 
 `r eligibility_list("inclusion")`
 

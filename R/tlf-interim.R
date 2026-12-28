@@ -357,7 +357,7 @@ tlf_stages <- function(x = NULL, digits = 2) {
     out <- data.frame(stage = c("Stage 1", "Stage 2", "Combination test"), n = c("XX", "XX", "XX"),
                       estimate = c(xx(digits), xx(digits), "-"), se = c(xx(digits), xx(digits), "-"),
                       z = c("XX.XX", "XX.XX", "XX.XX"), bound = c("XX.XX", "-", "XX.XX"),
-                      decision = c("[Continue / stop for efficacy / stop for futility]", "-", "[Rejected / not rejected]"))
+                      decision = c("Continue, stop for efficacy or stop for futility", "-", "Rejected or not rejected"))
   } else {
     st <- x$stages
     k <- nrow(st)

@@ -66,7 +66,7 @@ abbreviation_table()
 
 ## Preface
 
-This statistical analysis plan (SAP) describes the analyses of trial `r study$id` and the tables, listings and figures of the report. It is based on the protocol, `r document_version("protocol")`, and gives the detail that the statistical section of the protocol leaves out. Where the two differ, this plan applies, and section \@ref(changes) gives the difference and the reason.
+This statistical analysis plan (SAP) describes the analyses of trial `r study$id` and the tables, listings and figures of the report. It is based on the protocol, `r document_version("protocol")`, and gives the detail that the statistical section of the protocol leaves out [@gamble2017]. Where the two differ, this plan applies, and section \@ref(changes) gives the difference and the reason.
 
 ## Scope of the analyses
 

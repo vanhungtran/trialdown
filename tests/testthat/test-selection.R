@@ -190,10 +190,10 @@ test_that("selection_result() gives the closed test and the estimates of the sel
 
 test_that("the shells of the plan list the doses", {
   st <- tlf_selection_stages(doses = c("A", "B", "C"))$body$dataset
-  expect_identical(st$dose, c("A", "B", "C", "[Selected dose]"))
+  expect_identical(st$dose, c("A", "B", "C", "Selected dose"))
   ct <- tlf_closed_test(doses = c("A", "B", "C"))$body$dataset
-  expect_identical(ct$doses, c("[Selected dose], [other dose 1], [other dose 2]", "[Selected dose], [other dose 1]",
-                               "[Selected dose], [other dose 2]", "[Selected dose]"))
+  expect_identical(ct$doses, c("Selected dose, Other dose 1, Other dose 2", "Selected dose, Other dose 1",
+                               "Selected dose, Other dose 2", "Selected dose"))
   expect_identical(nrow(tlf_closed_test(doses = paste("Dose", 1:4))$body$dataset), 8L)
   expect_identical(tlf_selected()$body$dataset$estimate, c("-", "XX.XX", "XX.XX"))
 })
