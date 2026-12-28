@@ -80,7 +80,7 @@ Participants may have complete healing of the target ulcer and may benefit from 
 
 ## Reasons for the design and the external control
 
-Pyoderma gangrenosum is rare, so a concurrent comparison with standard systemic treatment would be slow. The Example PG Cohort Study is a prospective cohort at `r study$external_control$centres`. Its records cover `r study$external_control$period` and include people who started `r study$external_control$treatment`. It used the same disease definition, target-ulcer threshold, treatment line and photograph-based assessment. The six baseline covariates were collected at the common time zero. The comparison estimates an adjusted association in the trial-cohort population but cannot remove unmeasured differences or prove identical assessment.
+Pyoderma gangrenosum is rare, so a concurrent comparison with standard systemic treatment would be slow [@fda2023ect; @ema_singlearm2024; @ich_e10]. The Example PG Cohort Study is a prospective cohort at `r study$external_control$centres`. Its records cover `r study$external_control$period` and include people who started `r study$external_control$treatment`. It used the same disease definition, target-ulcer threshold, treatment line and photograph-based assessment. The six baseline covariates were collected at the first treatment dose in each cohort. The cohort data are held by the Example PG Cohort Study investigators and were collected prospectively during this period. The comparison estimates an adjusted association in the trial-cohort population but cannot remove unmeasured differences or prove identical assessment [@fda2023ect; @ich_e10].
 
 
 # Details of the trial
@@ -146,7 +146,7 @@ schedule_table("schedule.csv", orientation = "portrait")
 
 ## Assessments
 
-Assessments use the same endpoint definition, time zero and follow-up window in the trial and external cohorts.
+Assessments use the same endpoint definition and follow-up window, with time zero defined by the first treatment dose in each cohort.
 
 ### Efficacy
 
@@ -167,7 +167,7 @@ Product Q is given to the trial cohort. External exposure is the prednisolone or
 arms_table()
 ```
 
-Product Q is supplied as an injectable solution for subcutaneous use. The regimen is `r study$arms[[1]]$dose`. Standard wound care continues during follow-up.
+Product Q is supplied as an injectable solution for subcutaneous use. The regimen is `r study$arms[[1]]$dose`. Doses between visits are given at home after training and recorded for review at the next visit. Standard wound care continues during follow-up.
 
 ## Packaging, labelling and storage
 
@@ -308,7 +308,7 @@ The full analysis set is the trial cohort that meets the criteria and has the co
 
 ## Primary analysis
 
-The primary analysis estimates the effect of Product Q against `r study$external_control$treatment` in the population of the trial cohort. The propensity model uses the covariates fixed before any outcome is linked. Each trial participant has weight 1. Each external record has weight e/(1 - e), where e is its estimated propensity score, scaled to sum to the number of external records.
+The primary analysis estimates the effect of Product Q against `r study$external_control$treatment` in the population of the trial cohort. The propensity model uses the covariates fixed before any outcome is linked. Each trial participant has weight 1. Each external record has weight e/(1 - e), where e is its estimated propensity score, scaled within cohort to sum to the number of participants in that cohort [@austin2015; @li2018].
 The binary endpoint uses weighted healing proportions, their difference in percentage points and their ratio.
 The sandwich variances leave out uncertainty in the estimated propensity scores.
 
@@ -316,7 +316,7 @@ The two-sided hypothesis is tested at the `r fmt_num(100 * sample_size(study)$al
 
 ## Sensitivity analyses
 
-Overlap weights, trimming at `r study$external_control$trim`, and the unweighted comparison are reported. Missing primary outcomes are counted as not healed. The E-value describes the confounding strength needed to explain the estimate and the confidence limit nearer the null.
+Overlap weights, trimming at `r study$external_control$trim`, and the unweighted comparison are reported. Missing primary outcomes are counted as not healed. The E-value describes the confounding strength needed to explain the estimate and the confidence limit nearer the null [@vanderweele2017].
 
 ## Safety
 
@@ -353,7 +353,7 @@ Example Dermatology maintains insurance for trial-related harm under approved cl
 
 ## Registration, publication and data sharing
 
-The trial is registered before the first participant is enrolled in both registries: `r paste(paste(names(study$registry), unlist(study$registry), sep = ": "), collapse = "; ")`. Both numbers are invented. The results are published in both registries within 12 months of the end of the trial and submitted to a journal whatever they are. The protocol, SAP and simulated data are retained with the package.
+The trial is registered in the two registries named on the cover page before the first participant is enrolled. The results are published in both registries within 12 months of the end of the trial and submitted to a journal whatever they are. The protocol, SAP and simulated data are retained with the package.
 
 ## Records
 

@@ -182,7 +182,7 @@ The FDA guidance of May 2026 asks the protocol of a bioequivalence study for the
 # Study methods
 
 <!-- if: external_control -->
-The study methods define the trial cohort, the external control, the covariates used for adjustment and the time zero shared by both cohorts.
+The study methods define the trial cohort, the external control, the covariates used for adjustment and the treatment-defined time zero in each cohort.
 <!-- end -->
 
 ## Study design
@@ -197,7 +197,7 @@ The study methods define the trial cohort, the external control, the covariates 
 `r study$design_text`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatment. There is no control group and no randomisation; the result is compared with a fixed rate, the performance goal.
 <!-- end -->
 <!-- if: external_control -->
-`r study$design_text`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatment. There is no assignment by chance; the trial cohort is compared with the external control described in `r study$external_control$source` and `r study$external_control$period`.
+`r study$design_text`. Figure \@ref(fig:fig-schema) shows the design and Table \@ref(tab:tbl-arms) the treatment. There is no assignment by chance; the trial cohort is compared with the external control: people of the `r study$external_control$source` who started `r study$external_control$treatment` in `r study$external_control$period`.
 <!-- end -->
 <!-- if: noninferiority -->
 The trial is to show that the test product is not inferior to the control. Section \@ref(primary) gives the margin.
@@ -276,9 +276,9 @@ A short description is enough here (ICH E3 9.3, ICH E9 2.2.1, Gamble 2017 item 2
 <!-- if: external_control -->
 ## Selection and access to the external control
 
-The external records are selected from `r study$external_control$source` for `r study$external_control$period`. The trial eligibility criteria are applied in the order in the protocol. Each excluded record has one reason in the exclusion log; records that meet the criteria and have all model covariates form the external control set. The records are linked to the trial data only after the selection rules, covariate definitions, propensity model and weighting method have been fixed.
+The external records are selected from the `r study$external_control$source` for `r study$external_control$period`. The trial eligibility criteria are applied in the order in the protocol. Each excluded record has one reason in the exclusion log; records that meet the criteria and have all model covariates form the external control set. The records are linked to the trial data only after the selection rules, covariate definitions, propensity model and weighting method have been fixed.
 
-The treatment of the external control is `r study$external_control$treatment`. The time zero is `r study$external_control$time_zero` in both cohorts. It is defined before follow-up in either cohort, so no participant has to survive or remain observable until a later eligibility time. The data holder extracts the records, [date], and [role] links the records; nobody sees external outcomes before the plan is signed.
+The treatment of the external control is `r study$external_control$treatment`. Time zero is `r study$external_control$time_zero`, defined separately for each cohort by its treatment. It is defined before follow-up in either cohort, so no participant has to survive or remain observable until a later eligibility time. The data holder extracts the records, [date], and [role] links the records; nobody sees external outcomes before the plan is signed.
 <!-- end -->
 <!-- if: goal -->
 ## Enrolment and access to the data
@@ -509,7 +509,7 @@ Baseline is the last value before the first dose. Change from baseline is the va
 The day of the first dose is study day 1; the day before it is day -1, and there is no day 0. For a date on or after the first dose, study day = date - date of first dose + 1; for an earlier date, study day = date - date of first dose.
 <!-- end -->
 <!-- if: external_control -->
-Study day 1 is `r study$external_control$time_zero`; the day before it is day -1, and there is no day 0. The same time zero and date calculation are used in the trial and external cohorts.
+Study day 1 is the treatment-defined time zero in each cohort; the day before it is day -1, and there is no day 0. The same date calculation is used from the treatment start in each cohort.
 <!-- end -->
 
 <!-- if: (design == "parallel" || design == "within_person") && !cluster -->
@@ -534,7 +534,7 @@ ICH E9 5.7; Gamble 2017 item 27f. A goal that was derived from participants with
 <!-- if: external_control -->
 ## Covariates of the propensity model and subgroups {#covariates}
 
-The propensity model includes the covariates in the following table. They are chosen before any outcome is seen because they predict the endpoint or are related to the choice of treatment. Each is measured at time zero by the same definition in both sources.
+The propensity model includes the covariates in the following table. They are chosen before any outcome is seen because they predict the endpoint or are related to the choice of treatment. Each is measured at the treatment-defined time zero by the same definition in both sources.
 
 ```{r external-balance, tab.id="tbl-external-balance", tab.cap="Covariates before and after weighting"}
 tlf_external_balance()
@@ -826,7 +826,7 @@ Outliers | Kept. [If a value is impossible, it is queried before the database lo
 Data are summarised by treatment with the statistics of section \@ref(reporting). The layouts are given in the appendices.
 <!-- end -->
 <!-- if: external_control -->
-Data available in both cohorts, including baseline covariates and the primary endpoint, are summarised by cohort. All other data are summarised for the trial cohort. Selection of the external control is shown with `tlf_external_sources()` and the two-column `fig_flow()`.
+Data available in both cohorts, including baseline covariates and the primary endpoint, are summarised by cohort. All other data are summarised for the trial cohort. Selection of the external control is shown in a table and a two-column flow diagram.
 <!-- end -->
 <!-- if: goal -->
 Data are summarised with the statistics of section \@ref(reporting). The layouts are given in the appendices.
@@ -998,14 +998,14 @@ The success rate under the test product is written $\pi$, and the performance go
 ### Primary analysis {#primary-analysis}
 
 <!-- if: external_control -->
-The primary analysis uses `external_weights()` with the covariates fixed before any outcome is linked, `external_balance()` to assess balance and `external_effect()` for the endpoint. The default ATT odds weights are 1 in the trial cohort and the propensity-score odds in the external cohort, scaled within cohort. Overlap weights, trimming and an unweighted comparison are reported as sensitivity analyses. Robust sandwich variances leave out uncertainty in the estimated propensity scores.
+The primary analysis estimates the average treatment effect in the trial cohort after adjustment for covariates fixed before any outcome is linked. The default ATT odds weights are 1 in the trial cohort and the propensity-score odds in the external cohort, scaled within cohort. The analysis reports covariate balance, the weighted endpoint effect, overlap weights, trimming and an unweighted comparison. Robust sandwich variances leave out uncertainty in the estimated propensity scores.
 
 ```{r external-primary, tab.id="tbl-external-effect", tab.cap="Primary and sensitivity analyses of the external comparison"}
 tlf_external_effect()
 ```
 
 # if: endpoint == "time_to_event"
-For a time-to-event endpoint, weighted Kaplan-Meier medians and a weighted Cox model with `robust = TRUE` are used. The survival figure uses `fig_survival(weights = "WEIGHT")`; numbers at risk are unweighted counts.
+For a time-to-event endpoint, weighted Kaplan-Meier medians and a weighted Cox model with a sandwich variance are used. The survival figure uses weighted curves; numbers at risk are unweighted counts.
 # end
 # if: endpoint == "continuous"
 For a continuous endpoint, the weighted mean change is adjusted for baseline.
@@ -1172,6 +1172,35 @@ Participants with a value at one site only contribute to the analysis as well, u
 CONSORT for within-person trials, items 7a, 12a and 17a [@pandis2017]: the analysis takes the pairing into account, and the correlation between the sites is given for the sample size and with the result. A paired t-test of the within-participant differences gives the same comparison in the participants with values at both sites; a two-sample t-test ignores the pairing and is wrong. If the treatment of one site can act on the other (carry-across), through the blood or by spreading on the skin, the design is not suitable: the comparison is then biased towards no difference.
 :::
 <!-- end -->
+<!-- end -->
+<!-- if: external_control -->
+### Checks of the model
+
+The propensity model is checked before outcomes are linked. The overlap of propensity scores is shown in a figure. The distribution of the weights and the largest weights are reported. Effective sample sizes are compared with the information of `r fmt_num(sample_size(study)$external_eff, 0)` participants assumed by the sample-size calculation. A balance table gives the standardised differences before and after weighting and the threshold `r study$external_control$balance_threshold`. If a standardised difference stays at or above the threshold after weighting, the imbalance is reported and the primary result is interpreted as limited by residual measured imbalance.
+
+### Sensitivity analyses {#sensitivity}
+
+The following analyses address the same estimand or state how the result depends on the assumptions.
+
+1. Overlap weights use the overlap weighting rule as a sensitivity analysis.
+2. Trimming: records with a propensity score below `r study$external_control$trim` or above `r fmt_num(1 - as.numeric(study$external_control$trim), 2)` are left out.
+3. The unweighted comparison, labelled as unweighted.
+4. Missing binary outcomes are counted as failures; [the prespecified rule] is used for missing continuous outcomes.
+5. The E-value of the estimate and of the confidence limit nearer 1. It describes the minimum strength of association that an unmeasured confounder would need with cohort membership and outcome to explain the estimate; it does not prove that such a confounder exists or that the estimate is causal.
+
+### Supplementary analyses
+
+No supplementary analyses are planned for the external-control comparison.
+
+## Secondary endpoints {#secondary}
+
+A secondary endpoint is compared with the external control only when its definition, time zero and follow-up are the same in both sources. The comparison uses the weights and methods of the primary analysis and has no adjustment for multiplicity. Otherwise, the endpoint is described in the trial cohort.
+
+## Exploratory endpoints
+
+Exploratory endpoints are analysed in the trial cohort or compared with the external control only when the same definition, time zero and follow-up are available in both sources.
+<!-- end -->
+<!-- if: !external_control -->
 <!-- if: design != "dose_escalation" && !bioequivalence -->
 
 <!-- if: endpoint == "continuous" || cluster -->
@@ -1203,7 +1232,7 @@ The following analyses address the same estimand or state how the result depends
 2. Trimming: records with a propensity score below `trim` or above `1 - trim` are left out.
 3. The unweighted comparison, labelled as unweighted.
 4. Missing binary outcomes counted as failures; [the prespecified rule] is used for missing continuous outcomes.
-5. The E-value of the estimate and of the confidence limit nearer 1 (`external_evalue()`). It describes the minimum strength of association that an unmeasured confounder would need with cohort membership and outcome to explain the estimate; it does not prove that such a confounder exists or that the estimate is causal.
+5. The E-value of the estimate and of the confidence limit nearer 1. It describes the minimum strength of association that an unmeasured confounder would need with cohort membership and outcome to explain the estimate; it does not prove that such a confounder exists or that the estimate is causal.
 <!-- end -->
 <!-- if: goal -->
 Sensitivity analyses address the same estimand under other assumptions about missing values.
@@ -1599,6 +1628,9 @@ ICH E3 12.1 for exposure, 12.3 for deaths and serious events, 12.4 for laborator
 # Computing environment
 
 The analyses are done with R, version [version], and the packages [names and versions]. [Other programs.] The versions in use are recorded with the results.
+<!-- if: external_control -->
+For external-control analyses, the package functions `external_weights()`, `external_balance()`, `external_effect()`, `effective_n()`, `external_evalue()` and `fig_survival()` implement the stated weighting, balance, effect, effective-sample-size, E-value and weighted-survival methods.
+<!-- end -->
 
 ::: guidance
 Gamble 2017 item 31. `sessionInfo()` gives the versions; a lock file such as that of the package renv keeps them.

@@ -183,11 +183,11 @@ duration: "[up to ... days (enrolment and index tests on day 1, reference standa
 
 # if: external_control
 external_control:
-  source: "[Registry, cohort or earlier trial; who holds the data; how and when they were collected]"
+  source: "[Name of the registry, cohort or earlier trial, without an article]"
   label: "[External control]"
   period: "[Period in which the people of the external control started their treatment]"
   treatment: "[Treatment of the external control, for example standard care as ...]"
-  time_zero: "[The day that starts follow-up in both cohorts, for example the first day of a new treatment after ...]"
+  time_zero: "[The first dose of the treatment under study in each cohort]"
   eligibility: "[How each criterion of the trial is applied to the records of the data source]"
   covariates:
     - id: AGE

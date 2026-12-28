@@ -37,7 +37,7 @@ contacts:
     email: "c.demo@example.org"
   - role: Data management
     name: "D. Test"
-    organisation: "Example Data"
+    organisation: "Example PG Cohort Data Centre"
     email: "d.test@example.org"
   - role: Monitoring
     name: "E. Trial"
@@ -49,7 +49,7 @@ external_control:
   period: "January 2016 to December 2025"
   treatment: "prednisolone or ciclosporin"
   centres: "14 dermatology centres in 3 countries"
-  time_zero: "the first day of prednisolone or ciclosporin after the cohort eligibility assessment"
+  time_zero: "the first dose of the treatment under study"
   eligibility: "adults with classic ulcerative pyoderma gangrenosum and an ulcer of at least 2 cm\u00b2 who started prednisolone or ciclosporin"
   covariates:
     - id: AGE
@@ -142,12 +142,12 @@ analysis_sets:
     definition: "All enrolled trial participants who meet the harmonised eligibility criteria and have all prespecified baseline covariates."
     use: "Primary and secondary analyses"
   - name: External control analysis set
-    definition: "All cohort records that meet the harmonised eligibility criteria, have the common time zero and have all prespecified baseline covariates."
+    definition: "All cohort records that meet the harmonised eligibility criteria, have the applicable treatment start and have all prespecified baseline covariates."
     use: "Primary weighted comparison"
   - name: Safety set
     definition: "All trial-cohort participants who received at least one dose of Product Q."
     use: "Safety analyses"
-statistics: "Healing is estimated in the trial cohort and in the external cohort after odds weighting from age, sex, target ulcer area, target ulcer duration, inflammatory bowel disease and earlier systemic treatment at the common time zero. Balance uses absolute standardised differences with a threshold of 0.10. The primary effect measures are the weighted difference in percentage points and ratio with 95% confidence intervals. The analysis leaves out propensity-score estimation uncertainty. The SAP prespecifies alternative weighting, trimming, an unweighted comparison and E-value sensitivity analyses."
+statistics: "Healing is estimated in the trial cohort and in the external cohort after odds weighting from age, sex, target ulcer area, target ulcer duration, inflammatory bowel disease and earlier systemic treatment at the applicable treatment start. Balance uses absolute standardised differences with a threshold of 0.10. The primary effect measures are the weighted difference in percentage points and ratio with 95% confidence intervals. The analysis leaves out propensity-score estimation uncertainty. The SAP prespecifies alternative weighting, trimming, an unweighted comparison and E-value sensitivity analyses."
 facts:
   ulcer_area: "target ulcer area"
   assessment_weeks: [6, 12, 26]
@@ -225,6 +225,7 @@ documents:
 abbreviations:
   ATT: Average treatment effect in the treated
   E-value: E-value for unmeasured confounding
+  HC0: Heteroskedasticity-consistent covariance estimator
   IBD: Inflammatory bowel disease
   PG: Pyoderma gangrenosum
   PS: Propensity score

@@ -2,16 +2,24 @@
 output:
   trialdown::trial_docx:
     document: sap
+    guidance: false
 bibliography: references.bib
 link-citations: true
 ---
 
-<!-- Statistical analysis plan of the invented trial DEMO-14. -->
+<!--
+Statistical analysis plan for the invented trial DEMO-14, a single-arm trial with a prespecified external control.
+-->
 
 ```{r setup, include=FALSE}
 library(trialdown)
 study <- trial_setup("study.yml", "sap")
-sets <- c("Trial analysis set" = "FASFL", "Safety set" = "SAFFL")
+
+# Columns of adsl that flag the analysis sets
+sets <- c(
+  "Full analysis set (trial and external cohorts)" = "FASFL",
+  "Safety set (trial cohort)" = "SAFFL"
+)
 ```
 
 ```{r cover}
@@ -40,78 +48,464 @@ version_history()
 
 <!---BLOCK_TOC--->
 
+# Tables {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'tab'}--->
+
+# Figures {.unnumbered .unlisted}
+
+<!---BLOCK_TOC{seq_id: 'fig'}--->
+
+\newpage
+
 # Abbreviations {.unnumbered}
 
 ```{r abbreviations}
 abbreviation_table()
 ```
 
-# Scope and timing
+\newpage
 
-This plan was final on 5 January 2027, before enrolment and before review of outcomes in the registry source.
+# Introduction
 
-# Objectives and endpoints
+This plan prespecifies the comparison of Product Q with the Example PG Cohort Study before any external outcome is linked.
+
+## Preface
+
+This statistical analysis plan (SAP) describes the analyses of trial `r study$id` and the tables, listings and figures of the report. It is based on the protocol, `r document_version("protocol")`, and gives the detail that the statistical section of the protocol leaves out. Where the two differ, this plan applies, and section \@ref(changes) gives the difference and the reason.
+
+The trial is open-label. This plan is signed before the first participant receives Product Q and before any external outcome is linked to the trial covariates. The Example PG Cohort Data Centre extracts the de-identified records after source lock; the statistician sees no external outcome before this plan is signed.
+
+
+## Scope of the analyses
+
+The plan covers the primary comparison, the week-12 healing comparison, descriptive healing and safety analyses, and the tables, listings and figures of the clinical study report. No pharmacogenetic or other analysis is planned.
+
+# Study objectives and endpoints
+
+The primary endpoint is complete re-epithelialisation of the target ulcer at week 26, confirmed from photographs by a central reader who does not know the cohort. It is compared with the prespecified external control. Secondary endpoints are healing at week 12, time to healing in the trial cohort, and changes in target ulcer area and pain. Safety endpoints are adverse events, serious adverse events, laboratory values and vital signs in the trial cohort.
+
+## Objectives and endpoints
 
 ```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
 objectives_table()
 ```
 
-```{r estimand, tab.id="tbl-estimand", tab.cap="Primary estimand"}
+
+## Estimand of the primary objective
+
+Table \@ref(tab:tbl-estimand) states what the primary analysis estimates.
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
 estimand_table()
 ```
 
-# Study design and data sources
 
-The trial cohort receives Product Q 200 mg and is compared with 120 eligible participants from the Example Oncology lymphoma registry, version 4.2. The common time zero is the date of first treatment after the registry eligibility assessment.
+# Study methods
 
-```{r fig-schema, fig.cap="Design of the trial and external control"}
+The study methods define the trial cohort, the external control, the covariates used for adjustment and the treatment-defined time zero in each cohort.
+
+## Study design
+
+`r study$design_text`. The trial cohort receives Product Q injection with standard wound care. There is no assignment by chance. The trial cohort is compared with the external control: people of the `r study$external_control$source` who started `r study$external_control$treatment` in `r study$external_control$period`. Figure \@ref(fig:fig-schema) shows the two cohorts and the weighted comparison [@fda2023ect; @ich_e10; @ema_singlearm2024].
+
+```{r fig-schema, fig.cap="Study design"}
 fig_schema()
 ```
 
-The source and all other candidate sources are recorded with their eligibility, data window and feasibility results before outcomes are reviewed.
+```{r arms, tab.id="tbl-arms", tab.cap="Treatments"}
+arms_table()
+```
 
-# Sample size {#sample-size}
+
+## Study population
+
+The eligibility criteria are given in the protocol. In brief:
+
+`r eligibility_list("inclusion")`
+
+
+## Selection and access to the external control
+
+The external records are selected from the `r study$external_control$source` for `r study$external_control$period`. The trial eligibility criteria are applied in protocol order. Each excluded record has one reason in the exclusion log. Records with all six model covariates form the external control set. The records are linked only after the selection rules, covariate definitions, propensity model and weighting method are fixed.
+
+The trial cohort starts follow-up at the first dose of Product Q. The external cohort starts follow-up at the first day of prednisolone or ciclosporin after the cohort eligibility assessment. The Example PG Cohort Data Centre extracts de-identified records after source lock and links them using the prespecified participant identifier. The statistician sees no external outcome before this plan is signed.
+
+## Study variables
+
+```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
+schedule_table("schedule.csv", orientation = "portrait")
+```
+
+# Determination of sample size {#sample-size}
 
 `r sample_size_text()`
 
-# Analysis populations
+
+# General analysis considerations
+
+The analysis timing, data linkage and weighting rules are fixed before the external outcomes are linked to the trial covariates.
+
+## Timing of the analyses
+
+The final analysis is done after the last participant has completed the 26-week assessment, all data are entered and cleaned, and the database is locked. The planned database-lock date is `r study$milestones$database_lock`. No interim analysis is planned.
+
+## Analysis sets {#sets}
 
 ```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
 analysis_sets_table()
 ```
 
-# Baseline covariates and weighting {#weighting}
+The trial full analysis set contains enrolled participants who meet the harmonised criteria and have all six baseline covariates. The external control analysis set contains source records that meet the same criteria and have all six covariates. Records without a covariate are excluded and counted by reason. The safety set contains trial participants who received Product Q.
 
-The propensity model uses age, sex and body-mass index at the common time zero. The model is fixed before outcomes are reviewed. Trial participants have weight 1; registry participants receive stabilized inverse-probability weights. The prespecified balance threshold is an absolute standardised difference below 0.10.
+## Protocol deviations
 
-```{r balance-shell, tab.id="tbl-balance", tab.cap="Baseline balance before and after weighting"}
+A protocol deviation is important if it can affect participant rights, safety or well-being or the reliability of the results. Trial deviations and external exclusions are classified before database lock. No per-protocol analysis set is planned.
+
+## Baseline, study days and visits
+
+Study day 1 is `r study$external_control$time_zero`; the day before it is day -1, and there is no day 0. Trial assessments are planned at weeks 0, 6, 12 and 26 with a window of plus or minus 3 days. If more than one value is in a window, use the value closest to the planned day; of two equally close values, use the later one.
+
+
+## Covariates of the propensity model and subgroups {#covariates}
+
+The propensity model includes age, sex, target ulcer area, target ulcer duration, inflammatory bowel disease and earlier systemic treatment for pyoderma gangrenosum. These six covariates are fixed before any outcome is seen and use the same definition in both sources.
+
+```{r external-balance, tab.id="tbl-external-balance", tab.cap="Covariates before and after weighting"}
 tlf_external_balance()
 ```
 
-```{r balance-figure, fig.cap="Baseline balance before and after weighting"}
-fig_external_balance()
+The model is a logistic regression with main effects. The primary model is not changed after balance is inspected. If an absolute standardised difference remains at or above `r study$external_control$balance_threshold` after weighting, it is reported and the result is interpreted as limited by residual measured imbalance. Odds weights are scaled within each cohort, effective sample sizes are reported, and standardised differences use the pooled unweighted standard deviation described by Austin and Stuart [@austin2015] and Li, Morgan and Zaslavsky [@li2018]. Overlap weights and trimming are sensitivity analyses.
+
+No subgroup analyses are planned because no subgroup is prespecified in the protocol.
+
+## Centres
+
+Trial centres and external-source sites are shown in descriptive summaries. Centre or source site is not in the propensity model.
+
+
+## Intercurrent events and missing data {#missing}
+A change of systemic treatment for lack of effect is handled by a composite strategy. The observed outcome remains in the analysis data, and the rescue flag is `Y` from the visit of the change onward. Before the weighted effect calculation, a data step sets the binary outcome to 0 for every row with the rescue flag set in both cohorts. The primary analysis leaves other missing outcomes out and refits weights among participants with a value. The sensitivity analysis sets every remaining missing binary outcome to 0 before the weighted effect calculation.
+
+
+## Interim analyses and data monitoring {#interim}
+
+No interim analysis is planned.
+
+
+## Multiplicity and significance level {#multiplicity}
+
+There is one primary comparison: the week-26 difference and ratio of weighted healing proportions. It is tested once at the two-sided level of `r fmt_num(100 * sample_size(study)$alpha, 0)`%. The week-12 comparison and other secondary endpoints are descriptive, with no multiplicity adjustment. Sensitivity summaries are not additional tests.
+
+## Data handling conventions {#conventions}
+
+Table \@ref(tab:tbl-conventions) gives the rules for incomplete and unusual values.
+
+```{r conventions, tab.id="tbl-conventions", tab.cap="Data handling conventions"}
+text_table(widths = c(1.8, 4.7), "
+Situation | Rule
+Partial date | Query before database lock; if unresolved, show the known part in listings and do not derive dates from it.
+Dates in listings | Show as recorded, with a missing part left out.
+Repeated measurement at one visit | Use the first valid value at the planned visit; use the time-zero value as baseline.
+Unscheduled visits | List them, but do not use them in summaries by planned visit.
+Outliers | Retain them unless a query establishes an error.
+")
 ```
 
-```{r overlap-figure, fig.cap="Propensity-score overlap"}
-fig_external_overlap()
-```
+# Summary of study data
 
-# Primary outcome analysis
+Baseline covariates and efficacy data are summarised by cohort. Safety data, exposure, medical history, concomitant medication and protocol deviations are summarised for the trial cohort. Selection is shown in a table and a two-column flow diagram.
 
-The primary endpoint is response at week 12. The primary effects are the risk difference and risk ratio after weighting, with 95% confidence intervals. The analysis uses the trial and registry analysis sets. Participants without a response value at week 12 are counted as not having a response.
+## Disposition
 
-```{r effect-shell, tab.id="tbl-effect", tab.cap="Primary outcome comparison"}
+The disposition table gives trial participants assessed, not enrolled and enrolled, and external records available, excluded, eligible and in the external control analysis set.
+
+## Protocol deviations {#deviations}
+
+Trial protocol deviations and external exclusions are listed with their recorded reasons.
+
+## Demographic and baseline characteristics
+
+Age, sex, target ulcer area, target ulcer duration, inflammatory bowel disease and earlier systemic treatment are summarised by cohort for the full analysis set. No baseline hypothesis tests are done.
+
+## Medical history and medication
+
+Medical history and medication are summarised for the trial safety set by coded class and term. Medication ending before the first dose is prior; all other medication is concomitant. The external source supplies no safety data.
+
+## Treatment compliance
+
+Compliance is the number of Product Q doses recorded divided by the number planned through week 24, expressed as a percentage. It is summarised for the trial safety set.
+
+
+# Efficacy analyses
+
+The primary and week-12 comparisons use the trial full analysis set and external control analysis set. Descriptive secondary efficacy analyses use the trial full analysis set.
+
+## Primary endpoint {#primary}
+
+The primary endpoint is complete healing of the target ulcer at week 26, compared after prespecified covariate adjustment.
+
+### Hypotheses
+
+The null hypothesis is that the difference in weighted healing proportions at week 26 is 0 in the trial-cohort population. The two-sided alternative is that the difference is not 0. The ratio is reported with the difference, but the primary test is the difference.
+
+### Primary analysis {#primary-analysis}
+
+For week 26, a data step applies the composite rule to the rescue flag. Trial weights are 1 before scaling; external weights are propensity-score odds scaled within cohort. The primary comparison uses weighted healing proportions, their difference in percentage points and their ratio, with an HC0 sandwich covariance that excludes propensity-score estimation uncertainty. Overlap weights, trimming at `r study$external_control$trim` and an unweighted comparison are sensitivity analyses.
+
+```{r external-primary, tab.id="tbl-external-effect", tab.cap="Primary and sensitivity analyses of the external comparison"}
 tlf_external_effect()
 ```
 
-# Sensitivity analyses
+The primary table gives weighted healing proportions, the difference in percentage points, the ratio, confidence intervals and p-values. Effective sample sizes are reported for both cohorts. The E-value is given for the ratio and the confidence limit nearer 1; an interval that includes 1 has E-value 1 [@vanderweele2017].
 
-The sensitivity analyses use unstabilised weights, a prespecified overlap restriction, an outcome model adjusted for age, sex and body-mass index, and a tipping-point analysis for missing response. The E-value is reported for the risk ratio and its confidence limit when applicable. The results are interpreted with the data-source and residual-confounding limits of the external-control design.
+### Checks of the model
 
-# Safety and other analyses
+The propensity model is checked before outcomes are linked. The overlap of propensity scores is shown in a figure. The distribution of the weights and the largest weights are reported. Effective sample sizes are compared with the information of `r fmt_num(sample_size(study)$external_eff, 0)` participants assumed by the sample-size calculation. A balance table gives the standardised differences before and after weighting and the threshold `r study$external_control$balance_threshold`. If a standardised difference stays at or above the threshold after weighting, the imbalance is reported and the primary result is interpreted as limited by residual measured imbalance.
 
-Safety events are summarised in the trial cohort by system organ class and preferred term. Progression-free survival and duration of response are summarised with Kaplan-Meier estimates.
+### Sensitivity analyses {#sensitivity}
 
-# References
+The following analyses are prespecified:
 
-<!---BLOCK_BIBLIOGRAPHY--->
+1. Overlap weights.
+2. Trimming records with a propensity score below `r study$external_control$trim` or above `r fmt_num(1 - as.numeric(study$external_control$trim), 2)`.
+3. The unweighted comparison, labelled as unweighted.
+4. Missing week-26 binary outcomes counted as not healed.
+5. The E-value of the primary ratio and of the confidence limit nearer 1. It describes the strength of unmeasured confounding needed to explain the estimate; it does not show that such confounding exists or that the estimate is causal [@vanderweele2017].
+
+### Supplementary analyses
+
+No supplementary analyses are planned.
+
+## Secondary endpoints {#secondary}
+
+Healing at week 12 is compared with the external control in the same way as the primary endpoint, using the same weights and the same composite rule. The weighted proportions, difference in percentage points and ratio are reported with a descriptive p-value and without adjustment for multiplicity. Time to healing is described in the trial cohort with Kaplan-Meier estimates of time to the first visit with complete healing, including the median and its confidence interval. Ulcer area and pain are described in the trial cohort by visit with the number of observations, mean, standard deviation, median, quartiles, minimum and maximum, and change from the treatment-defined time zero where available.
+
+## Exploratory endpoints
+
+No exploratory endpoints are planned.
+
+
+# Safety analyses
+
+Safety analyses are descriptive and use the trial cohort only; the external control has no safety data in this analysis.
+
+## Extent of exposure
+
+Exposure and compliance are summarised for participants who received Product Q through week 24.
+
+## Adverse events
+
+Adverse events are coded with the Medical Dictionary for Regulatory Activities. A treatment-emergent adverse event began or became worse after the first dose and before the end of the planned assessment period. Events before the first dose are listed only. Events are summarised overall, by coded system organ class and preferred term, by highest severity, and for events judged related to Product Q. Missing causality counts as related and missing severity as severe in summaries; both are listed as recorded.
+
+
+## Deaths and other serious adverse events
+
+Deaths, serious adverse events and events that led to discontinuation are listed with onset, duration, severity, causality, action taken and outcome.
+
+## Clinical laboratory
+
+The category of each value against the reference range (low, normal, high) at the last visit is compared with that at baseline (Table \@ref(tab:tbl-shell-shift)). Values that the investigator judged clinically significant are listed.
+
+
+## Vital signs, physical examination and electrocardiogram
+
+Vital signs are summarised by scheduled visit and change from baseline where defined. Clinically important abnormal physical-examination findings are listed.
+
+
+# Other analyses
+
+No other analyses are planned.
+
+# Reporting conventions {#reporting}
+
+- Continuous variables: n, mean, standard deviation (SD), median, quartiles, minimum and maximum. Mean, SD, median and quartiles have one decimal more than the recorded values; minimum and maximum have the same number.
+- Quartiles: average of the two neighbouring values where the empirical distribution function has a step (definition 5 in SAS, type 2 in R).
+- P-values have three decimals; smaller ones are given as "<0.001".
+- Rounding is the last step. A final 5 is rounded away from zero, as SAS does.
+- Estimates and confidence limits have two decimals; percentages have one decimal unless a table shell states otherwise.
+- Each output states its analysis set, its source data and the program that made it.
+
+# Computing environment
+
+The analyses are done with R, version `r paste(R.version$major, R.version$minor, sep = ".")`, using trialdown and its declared dependencies, including survival. Package versions are recorded with the results. The package functions `external_weights()`, `external_balance()`, `external_effect()`, `effective_n()`, `external_evalue()` and `fig_survival()` implement the stated weighting, balance, effect, effective-sample-size, E-value and weighted-survival methods.
+
+
+# Quality assurance of statistical programming
+
+The analysis data sets, primary comparison and safety summaries are checked against source data and table and figure shells by a second statistician. Programs, logs and resolved discrepancies are kept.
+
+
+# Changes to the protocol or to this plan {#changes}
+
+The SAP adds operational detail for the composite strategy, missing binary outcomes, weighting, balance, variance calculation and E-values. These details implement the protocol estimand and do not change the population, endpoint or intercurrent-event strategy. Changes after the first signed version are listed in the version history.
+
+
+# References {.unnumbered}
+
+
+::: {#refs}
+:::
+
+# Planned tables, listings and figures {.appendix}
+
+
+```{r planned, tab.id="tbl-planned", tab.cap="Planned tables, listings and figures"}
+text_table(widths = c(1.2, 3.9, 1.4), "
+Number | Title | Analysis set
+Table 14.1.1 | Disposition and external-control selection | Screened set and external control analysis set
+Table 14.1.1.1 | Covariates before and after weighting | Trial and external full analysis sets
+Table 14.1.3 | Important protocol deviations and external exclusions | Trial and external full analysis sets
+Table 14.1.4 | Demographic and baseline characteristics | Trial and external full analysis sets
+Table 14.1.5 | Medical history | Trial safety set
+Table 14.1.6 | Concomitant medication | Trial safety set
+Table 14.1.7 | Exposure and compliance | Trial safety set
+Table 14.2.1 | Primary and sensitivity analyses of the external comparison | Trial and external full analysis sets
+Table 14.2.2 | E-values of the external comparison | Trial and external full analysis sets
+Table 14.3.1.1 | Overview of adverse events | Trial safety set
+Table 14.3.1.2 | Adverse events by system organ class and preferred term | Trial safety set
+Table 14.3.1.3 | Adverse events by system organ class, preferred term and severity | Trial safety set
+Table 14.3.1.4 | Adverse events related to Product Q | Trial safety set
+Table 14.3.2 | Serious adverse events and deaths | Trial safety set
+Table 14.3.4 | Laboratory values and shifts | Trial safety set
+Table 14.3.5 | Vital signs | Trial safety set
+Figure 14.1.1 | Participant flow | Screened set and external control analysis set
+Figure 14.2.1 | External comparison: balance, overlap and effects | Trial and external full analysis sets
+Listing 16.2.5 | Discontinued participants | Trial safety set
+Listing 16.2.6 | Individual efficacy data | Trial and external full analysis sets
+Listing 16.2.7 | Adverse events | Trial safety set
+Listing 16.2.8 | Laboratory values | Trial safety set
+Listing 16.2.9 | Vital signs and physical examination: abnormal findings | Trial safety set
+")
+```
+
+# Table shells {.appendix}
+
+
+```{r shell-disposition, tab.id="tbl-shell-disposition", tab.cap="Shell: disposition"}
+tlf_disposition()
+```
+
+```{r shell-sets, tab.id="tbl-shell-sets", tab.cap="Shell: analysis sets"}
+tlf_sets(sets = sets)
+```
+
+```{r shell-deviations, tab.id="tbl-shell-deviations", tab.cap="Shell: important protocol deviations"}
+tlf_terms(any = "Any important deviation", events = TRUE,
+          shell_labels = c("Category", "Deviation"))
+```
+
+```{r shell-baseline, tab.id="tbl-shell-baseline", tab.cap="Shell: demographic and baseline characteristics"}
+tlf_baseline()
+```
+
+```{r shell-conmed, tab.id="tbl-shell-conmed", tab.cap="Shell: concomitant medication"}
+tlf_terms(any = "Any concomitant medication", shell_labels = c("ATC class", "Substance"))
+```
+
+```{r shell-external-sources, tab.id="tbl-shell-external-sources", tab.cap="Shell: selection of the trial cohort and external control"}
+tlf_external_sources()
+```
+
+```{r shell-external-balance, tab.id="tbl-shell-external-balance", tab.cap="Shell: covariates before and after weighting"}
+tlf_external_balance()
+```
+
+```{r shell-external-effect, tab.id="tbl-shell-external-effect", tab.cap="Shell: primary and sensitivity analyses of the external comparison"}
+tlf_external_effect()
+```
+
+```{r shell-external-evalue, tab.id="tbl-shell-external-evalue", tab.cap="Shell: E-values of the external comparison"}
+tlf_external_evalue()
+```
+
+```{r shell-ae-overview, tab.id="tbl-shell-ae-overview", tab.cap="Shell: overview of adverse events"}
+tlf_ae_overview()
+```
+
+```{r shell-ae-terms, tab.id="tbl-shell-ae-terms", tab.cap="Shell: adverse events by system organ class and preferred term"}
+tlf_ae_terms()
+```
+
+```{r shell-ae-severity, tab.id="tbl-shell-ae-severity", tab.cap="Shell: adverse events by system organ class, preferred term and highest severity"}
+tlf_ae_terms(severity = "AESEV", events = FALSE)
+```
+
+```{r shell-shift, tab.id="tbl-shell-shift", tab.cap="Shell: laboratory values against the reference range"}
+tlf_shift()
+```
+
+```{r shell-history, tab.id="tbl-shell-history", tab.cap="Shell: medical history"}
+tlf_terms(any = "Any medical history", shell_labels = c("System organ class", "Preferred term"))
+```
+
+```{r shell-compliance, tab.id="tbl-shell-compliance", tab.cap="Shell: treatment compliance"}
+tlf_baseline(vars = c("Compliance (%)" = "COMPL"), arm = "TRTA", total = FALSE)
+```
+
+```{r shell-exposure, tab.id="tbl-shell-exposure", tab.cap="Shell: exposure"}
+tlf_baseline(vars = c("Duration of treatment (days)" = "TRTDURD"), arm = "TRTA", total = FALSE)
+```
+
+```{r shell-ae-related, tab.id="tbl-shell-ae-related", tab.cap="Shell: adverse events related to treatment"}
+tlf_ae_terms(any = "Any related adverse event")
+```
+
+```{r shell-lab, tab.id="tbl-shell-lab", tab.cap="Shell: laboratory values"}
+tlf_change(NULL)
+```
+
+```{r shell-lab-shift, tab.id="tbl-shell-lab-shift", tab.cap="Shell: laboratory shifts"}
+tlf_shift(NULL)
+```
+
+```{r shell-vitals, tab.id="tbl-shell-vitals", tab.cap="Shell: vital signs"}
+tlf_change(NULL)
+```
+
+<!---BLOCK_LANDSCAPE_START--->
+
+# Listing shells {.appendix}
+
+```{r shell-listing-ae, tab.id="tbl-shell-listing-ae", tab.cap="Shell: listing of adverse events"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Treatment" = "TRTA", "System organ class" = "AEBODSYS",
+  "Preferred term" = "AEDECOD", "Onset (study day)" = "ASTDY", "End (study day)" = "AENDY",
+  "Severity" = "AESEV", "Related" = "AEREL", "Serious" = "AESER", "Action taken" = "AEACN",
+  "Outcome" = "AEOUT"
+))
+```
+
+```{r shell-listing-dev, tab.id="tbl-shell-listing-dev", tab.cap="Shell: listing of protocol deviations"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Treatment" = "TRTP", "Category" = "DVCAT",
+  "Deviation" = "DVTERM", "Study day" = "DVSTDY", "Important" = "DVIMP"
+))
+```
+
+```{r shell-listing-disc, tab.id="tbl-shell-listing-disc", tab.cap="Shell: listing of discontinued participants"}
+tlf_listing(NULL, c(
+  "Participant" = "USUBJID", "Treatment" = "TRT01P", "Reason" = "DCSREAS", sets,
+  "Last study day" = "EOSDY"
+))
+```
+
+<!---BLOCK_LANDSCAPE_STOP--->
+
+# Figure shells {.appendix}
+
+```{r fig-shell-flow, fig.cap="Shell: participant flow"}
+fig_flow(sets = sets)
+```
+
+```{r fig-shell-external-balance, fig.cap="Shell: absolute standardised differences before and after weighting"}
+fig_external_balance()
+```
+
+```{r fig-shell-external-overlap, fig.cap="Shell: propensity-score overlap"}
+fig_external_overlap()
+```
+
+```{r fig-shell-external-effect, fig.cap="Shell: external comparison across the planned analyses"}
+fig_external_effect()
+```

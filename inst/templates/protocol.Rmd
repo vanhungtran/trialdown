@@ -174,7 +174,7 @@ ICH M11 4.2. Without a control group the result is compared with this rate and w
 <!-- if: external_control -->
 ## Reasons for the design and the external control
 
-[Why a concurrent comparator assigned at the same time is not feasible or ethical.] [Why the external data source fits: the same disease definition, line of treatment, period, standard care then and now, completeness of the covariates and outcome, and how outcomes were assessed.] [What this comparison can and cannot show.]
+[Why a concurrent comparator assigned at the same time is not feasible or ethical.] [Why the external data source fits: the same disease definition, line of treatment, period, standard care then and now, completeness of the covariates and outcome, and how outcomes were assessed.] [Name the organisation that holds the external data, how the records were collected and when they were extracted.] [What this comparison can and cannot show.]
 
 ::: guidance
 FDA draft guidance on externally controlled trials (February 2023) [@fda2023ect], ICH E10 2.5 [@ich_e10] and the EMA reflection paper on single-arm trials (2024) [@ema_singlearm2024]. Give the source, period, data completeness and outcome assessment in enough detail to judge transportability.

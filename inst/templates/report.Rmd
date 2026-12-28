@@ -241,7 +241,7 @@ The investigational plan prespecified the external-control source, period and ti
 ## Overall study design and plan
 
 <!-- if: external_control -->
-`r study$design_text`. The trial cohort is compared with the external control from `r study$external_control$source`, collected in `r study$external_control$period`. The protocol is given in appendix 16.1.1.
+`r study$design_text`. The trial cohort is compared with the external control from the `r study$external_control$source`, collected in `r study$external_control$period`. The protocol is given in appendix 16.1.1.
 <!-- end -->
 
 <!-- if: !cluster && !goal -->
