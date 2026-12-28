@@ -326,6 +326,9 @@ external_effect <- function(data, adsl, study = current_study(), method = NULL, 
   keep <- !is.na(data[[value]])
   if (type == "time_to_event") need(data, "CNSR")
   ids <- unique(as.character(data$USUBJID[keep]))
+  if (anyDuplicated(as.character(data$USUBJID[keep]))) {
+    stop2("external_effect() requires at most one outcome row per participant after filtering")
+  }
   a <- adsl[as.character(adsl$USUBJID) %in% ids, , drop = FALSE]
   w <- external_weights(a, study, method, trim)
   d <- merge(data[keep, setdiff(names(data), c("SOURCE", "WEIGHT", "KEEP", "PS")), drop = FALSE],
@@ -523,7 +526,7 @@ external_sample_size_text <- function(study, n, show, past) {
   text <- paste0("The external control ", if (past) "was" else "is", " expected to hold ", count(n$external_n),
                  " eligible people. The weights ", if (past) "were" else "are",
                  " assumed to leave them the information of ",
-                 eff, " (design effect ", show("design_effect", "design effect"), "). With ", count(n$per_arm),
+                 eff, " (design effect ", if (is.na(n$design_effect)) "[design effect]" else fmt_num(n$design_effect, 2), "). With ", count(n$per_arm),
                  " evaluable participants in the trial cohort, a ", test, " test at the ", show("alpha", "level"),
                  " level has ", show("power", "power"), " power to detect ", what, ".")
   if (n$type == "time_to_event" && !is.na(n$events)) {
@@ -568,6 +571,7 @@ sim_external_value <- function(x, default) {
 
 # Simulate the external cohort and replace the primary endpoint with both cohorts.
 sim_external <- function(out, study) {
+  # Read the declared sample-size settings and identify the trial records.
   size <- tryCatch(sample_size(study), error = function(e) list())
   trial <- out$adsl
   if (!"ENRLFL" %in% names(trial) && "RANDFL" %in% names(trial)) {
@@ -581,10 +585,28 @@ sim_external <- function(out, study) {
   total_n <- as.integer(external_n + excluded_n)
   if (!trial_n) stop2("sim_external() needs trial participants in the full analysis set")
 
+  # Add each declared covariate to the trial records when the generic simulator did not.
+  covariates <- external_covariates(study)
+  for (i in seq_len(nrow(covariates))) {
+    id <- covariates$id[i]
+    type <- covariates$type[i]
+    levels <- covariates$levels[[i]]
+    if (id %in% names(trial)) next
+    if (type == "yes_no") {
+      trial[[id]] <- sim_pick_external(c("Yes", "No"), nrow(trial), c(0.45, 0.55))
+    } else if (type == "category") {
+      if (!length(levels)) levels <- c("Level 1", "Level 2")
+      trial[[id]] <- sim_pick_external(levels, nrow(trial), seq_along(levels) / sum(seq_along(levels)))
+    } else {
+      trial[[id]] <- stats::rnorm(nrow(trial), 50, 10)
+    }
+  }
+
+  # Copy the trial record structure into the external cohort and assign new identifiers.
   external <- trial[rep(seq_len(nrow(trial)), length.out = total_n), , drop = FALSE]
   external$USUBJID <- sprintf("%s-E%04d", gsub("[^A-Za-z0-9-]", "", study$id %||% "S"),
                               seq_len(total_n))
-  external$SITEID <- sim_pick_external(sprintf("R%02d", 1:12), total_n)
+  external$SITEID <- sim_pick_external(sprintf("R%02d", 1:14), total_n)
   external$SOURCE <- "External"
   external$EXCLREAS <- NA_character_
   external$TRT01P <- unname(external_labels(study)["External"])
@@ -595,24 +617,27 @@ sim_external <- function(out, study) {
   external$PPROTFL <- "N"
   external$EOSSTT <- "COMPLETED"
   external$DCSREAS <- NA_character_
-  covariates <- external_covariates(study)
+
+  # Shift every declared numeric covariate and change every declared yes/no distribution outside.
   for (i in seq_len(nrow(covariates))) {
     id <- covariates$id[i]
     type <- covariates$type[i]
     levels <- covariates$levels[[i]]
-    if (id %in% c("AGE", "HEIGHTBL", "WEIGHTBL", "BMIBL") && id %in% names(trial)) {
-      values <- as.numeric(trial[[id]][trial$FASFL == "Y"])
-      external[[id]] <- round(sample(values, total_n, replace = TRUE) + 0.4 * sd(values, na.rm = TRUE),
-                               if (id == "BMIBL") 1 else 0)
+    if (type == "numeric" || is.numeric(trial[[id]])) {
+      values <- suppressWarnings(as.numeric(trial[[id]][trial$FASFL == "Y"]))
+      spread <- stats::sd(values, na.rm = TRUE)
+      if (!is.finite(spread) || spread <= 0) spread <- 1
+      digits <- if (id %in% c("AGE", "AREAULC", "DURULC")) 1 else 2
+      external[[id]] <- round(sample(values, total_n, replace = TRUE) + 0.4 * spread, digits)
     } else if (type == "yes_no") {
-      external[[id]] <- sim_pick_external(c("Yes", "No"), total_n, c(0.45, 0.55))
+      external[[id]] <- sim_pick_external(c("Yes", "No"), total_n, c(0.30, 0.70))
     } else if (type == "category") {
       if (!length(levels)) levels <- sort(unique(as.character(trial[[id]])))
       external[[id]] <- sim_pick_external(levels, total_n, seq_along(levels) / sum(seq_along(levels)))
-    } else {
-      external[[id]] <- rnorm(total_n, 54, 10)
     }
   }
+
+  # Mark external records that fail the harmonised trial criteria and retain eligible records.
   reasons <- c("Did not meet an inclusion criterion of the trial",
                "Met an exclusion criterion of the trial",
                "A covariate of the model not recorded at time zero",
@@ -627,84 +652,123 @@ sim_external <- function(out, study) {
   adsl <- rbind(trial, external)
   fas <- adsl[adsl$FASFL == "Y", , drop = FALSE]
   trial_fas <- fas$SOURCE == "Trial"
+
+  # Build the prognostic score from the six declared covariates only.
   lp <- external_lp(fas, covariates)
   endpoint <- primary_type(study)
+
+  # Draw one rescue visit per participant, with higher probability for a worse prognostic score.
+  rescue_visit <- rep(Inf, nrow(fas))
+  rescue_probability <- function(score, target) {
+    intercept <- stats::uniroot(function(x) mean(stats::plogis(x + 0.45 * score)) - target,
+                                c(-10, 10))$root
+    stats::plogis(intercept + 0.45 * score)
+  }
+  for (cohort in c(TRUE, FALSE)) {
+    who <- which(trial_fas == cohort)
+    if (!length(who)) next
+    target <- if (cohort) 0.10 else 0.15
+    has_rescue <- stats::runif(length(who)) < rescue_probability(lp[who], target)
+    rescue_visit[who[has_rescue]] <- sample(c(4, 8), sum(has_rescue), replace = TRUE)
+  }
+  trial_leaver <- trial_fas & !is.na(fas$DCSREAS)
+  rescue_visit[trial_leaver] <- Inf
+
+  # RESCFL in adeff, and RESCFL with CNSR in adtte, carries rescue from its visit onward.
+
   if (endpoint == "binary") {
+    # Generate the primary binary outcome at source weeks 4, 8 and 12 with a shared participant effect.
     p_test <- sim_external_value(size$p_test, 0.6)
     p_external <- sim_external_value(size$p_external, 0.4)
     visits <- c(4, 8, 12)
-    target <- p_test * c(0.45, 0.8, 1)
-    quantile_for <- function(probability, score) {
-      stats::uniroot(function(q) mean(stats::pnorm(q - score)) - probability, c(-10, 10))$root
+    profile <- c(0.45, 0.80, 1)
+    target <- p_test * profile
+    target_external <- p_external * profile
+    quantile_for <- function(probability) {
+      stats::uniroot(function(q) mean(stats::pnorm(q - lp[trial_fas])) - probability,
+                     c(-10, 10))$root
     }
-    trial_rows <- fas[trial_fas, , drop = FALSE]
-    external_rows <- fas[!trial_fas, , drop = FALSE]
-    u <- stats::rnorm(nrow(fas), 0, 0.8)
-    make_trial <- function(visit, probability) {
-      q <- quantile_for(probability, lp[trial_fas])
-      y <- as.numeric(lp[trial_fas] + u[trial_fas] + stats::rnorm(nrow(trial_rows), 0, 0.6) < q)
-      y[!is.na(trial_rows$DCSREAS)] <- NA_real_
-      data.frame(USUBJID = trial_rows$USUBJID, SITEID = trial_rows$SITEID,
-                 TRTP = trial_rows$TRT01P, PARAMCD = "PRIM", PARAM = "Response",
-                 AVISITN = visit, AVISIT = paste("Week", visit), BASE = NA_real_, AVAL = y,
-                 AVALC = ifelse(is.na(y), NA, ifelse(y == 1, "Y", "N")),
-                 RESCFL = ifelse(stats::runif(nrow(trial_rows)) < 0.08, "Y", "N"),
-                 stringsAsFactors = FALSE)
+    subject_effect <- stats::rnorm(nrow(fas), 0, 0.8)
+    make_rows <- function(who, probabilities) {
+      rows <- fas[who, , drop = FALSE]
+      score <- lp[who]
+      effect <- subject_effect[who]
+      do.call(rbind, lapply(seq_along(visits), function(j) {
+        visit <- visits[j]
+        q <- quantile_for(probabilities[j])
+        y <- as.numeric(score + effect + stats::rnorm(length(who), 0, 0.6) < q)
+        missing_value <- !is.na(rows$DCSREAS) |
+          stats::runif(length(who)) < stats::plogis(-2 + 0.5 * score)
+        y[missing_value] <- NA_real_
+        rescue <- rescue_visit[who] <= visit
+        data.frame(USUBJID = rows$USUBJID, SITEID = rows$SITEID,
+                   TRTP = rows$TRT01P, PARAMCD = "PRIM", PARAM = "Response",
+                   AVISITN = visit, AVISIT = paste("Week", visit), BASE = NA_real_, AVAL = y,
+                   AVALC = ifelse(is.na(y), NA, ifelse(y == 1, "Y", "N")),
+                   RESCFL = ifelse(rescue, "Y", "N"), stringsAsFactors = FALSE)
+      }))
     }
-    trial_effect <- do.call(rbind, Map(make_trial, visits, target))
-    y <- as.numeric(lp[!trial_fas] + u[!trial_fas] + stats::rnorm(nrow(external_rows), 0, 0.6) <
-                      quantile_for(p_external, lp[trial_fas]))
-    y[stats::runif(nrow(external_rows)) < stats::plogis(-2 + 0.5 * lp[!trial_fas])] <- NA_real_
-    external_effect <- data.frame(USUBJID = external_rows$USUBJID, SITEID = external_rows$SITEID,
-                                  TRTP = external_rows$TRT01P, PARAMCD = "PRIM", PARAM = "Response",
-                                  AVISITN = 12, AVISIT = "Week 12", BASE = NA_real_, AVAL = y,
-                                  AVALC = ifelse(is.na(y), NA, ifelse(y == 1, "Y", "N")),
-                                  RESCFL = ifelse(stats::runif(nrow(external_rows)) < 0.08, "Y", "N"),
-                                  stringsAsFactors = FALSE)
+    trial_effect <- make_rows(which(trial_fas), target)
+    external_effect <- make_rows(which(!trial_fas), target_external)
     out$adeff <- rbind(trial_effect, external_effect)
     out$adeff$AVISIT <- factor(out$adeff$AVISIT, paste("Week", visits))
   } else if (endpoint == "continuous") {
+    # Generate one baseline and one primary-visit row for every participant.
     delta <- sim_external_value(size$delta, 4)
     sd_value <- sim_external_value(size$sd, 7.5)
     base <- round(stats::rnorm(nrow(fas), 14, 3.5), 1)
-    u <- stats::rnorm(nrow(fas), 0, 0.55 * sd_value)
+    subject_effect <- stats::rnorm(nrow(fas), 0, 0.55 * sd_value)
     error <- stats::rnorm(nrow(fas), 0, 0.55 * sd_value)
-    change <- -0.25 * base - delta * trial_fas + 0.35 * sd_value * lp + u + error
-    trial_rows <- fas[trial_fas, , drop = FALSE]
-    external_rows <- fas[!trial_fas, , drop = FALSE]
-    trial_effect <- data.frame(USUBJID = trial_rows$USUBJID, SITEID = trial_rows$SITEID,
-                               TRTP = trial_rows$TRT01P, PARAMCD = "PRIM", PARAM = "Change",
-                               AVISITN = 12, AVISIT = "Week 12", BASE = base[trial_fas],
-                               AVAL = base[trial_fas] + change[trial_fas], CHG = change[trial_fas],
-                               RESCFL = "N", stringsAsFactors = FALSE)
-    external_effect <- data.frame(USUBJID = rep(external_rows$USUBJID, 2),
-                                  SITEID = rep(external_rows$SITEID, 2), TRTP = rep(external_rows$TRT01P, 2),
-                                  PARAMCD = "PRIM", PARAM = "Change",
-                                  AVISITN = rep(c(0, 12), each = nrow(external_rows)),
-                                   AVISIT = rep(c("Baseline", "Week 12"),
-                                           each = nrow(external_rows)),
-                                  BASE = rep(base[!trial_fas], 2),
-                                  AVAL = c(base[!trial_fas], base[!trial_fas] + change[!trial_fas]),
-                                  CHG = c(rep(NA_real_, nrow(external_rows)), change[!trial_fas]),
-                                  RESCFL = c(rep("N", nrow(external_rows)),
-                                             ifelse(stats::runif(nrow(external_rows)) < 0.08, "Y", "N")),
-                                  stringsAsFactors = FALSE)
-    out$adeff <- rbind(trial_effect, external_effect)
+    change <- -0.25 * base - delta * trial_fas + 0.35 * sd_value * lp + subject_effect + error
+    make_rows <- function(who) {
+      rows <- fas[who, , drop = FALSE]
+      b <- base[who]
+      chg <- change[who]
+      rescue <- rescue_visit[who] <= 12
+      leaver <- trial_fas[who] & !is.na(rows$DCSREAS)
+      week_aval <- b + chg
+      week_chg <- chg
+      week_aval[leaver] <- NA_real_
+      week_chg[leaver] <- NA_real_
+      baseline <- data.frame(USUBJID = rows$USUBJID, SITEID = rows$SITEID,
+                             TRTP = rows$TRT01P, PARAMCD = "PRIM", PARAM = "Change",
+                             AVISITN = 0, AVISIT = "Baseline", BASE = b,
+                             AVAL = b, CHG = NA_real_, RESCFL = "N",
+                             stringsAsFactors = FALSE)
+      week <- data.frame(USUBJID = rows$USUBJID, SITEID = rows$SITEID,
+                         TRTP = rows$TRT01P, PARAMCD = "PRIM", PARAM = "Change",
+                         AVISITN = 12, AVISIT = "Week 12", BASE = b,
+                         AVAL = week_aval, CHG = week_chg,
+                         RESCFL = ifelse(rescue, "Y", "N"),
+                         stringsAsFactors = FALSE)
+      rbind(baseline, week)
+    }
+    out$adeff <- rbind(make_rows(which(trial_fas)), make_rows(which(!trial_fas)))
     out$adeff$AVISIT <- factor(out$adeff$AVISIT, c("Baseline", "Week 12"))
   } else {
+    # Generate the time-to-event outcome with rescue and trial-leaver censoring.
     hazard_ratio <- sim_external_value(size$hazard_ratio, 0.65)
     event_external <- sim_external_value(size$event_external, 0.5)
     h0 <- stats::uniroot(function(h) {
       mean(1 - exp(-h * exp(0.4 * lp[trial_fas]) * 18)) - event_external
     }, c(1e-6, 10))$root
     follow <- pmin(24, stats::runif(nrow(fas), 12, 27))
-    leaver <- ifelse(trial_fas & !is.na(fas$DCSREAS), stats::runif(nrow(fas), 0.5, 0.9 * follow), Inf)
+    leaver <- ifelse(trial_fas & !is.na(fas$DCSREAS),
+                     stats::runif(nrow(fas), 0.5, 0.9 * follow), Inf)
     event_time <- stats::rexp(nrow(fas), h0 * exp(0.4 * lp) * ifelse(trial_fas, hazard_ratio, 1))
-    time <- pmin(event_time, leaver, follow)
+    rescue_time <- ifelse(is.finite(rescue_visit), rescue_visit / 4.345, Inf)
+    time <- pmin(event_time, rescue_time, leaver, follow)
+    rescued <- is.finite(rescue_time) & rescue_time < pmin(event_time, leaver, follow)
+    observed_event <- event_time < pmin(rescue_time, leaver, follow)
+    discontinued <- is.finite(leaver) & leaver < pmin(event_time, rescue_time, follow)
+    censored <- !(rescued | observed_event)
+    description <- ifelse(rescued, "Rescue treatment",
+                          ifelse(observed_event, "Event",
+                                 ifelse(discontinued, "Discontinued", "End of follow-up")))
     out$adtte <- data.frame(USUBJID = fas$USUBJID, SITEID = fas$SITEID, TRTP = fas$TRT01P,
                             PARAMCD = "PRIM", PARAM = "Time to event (months)", AVAL = round(time, 2),
-                            CNSR = as.integer(event_time != time),
-                            EVNTDESC = ifelse(event_time == time, "Event", "End of follow-up"),
+                            CNSR = as.integer(censored), EVNTDESC = description,
+                            RESCFL = ifelse(is.finite(rescue_time) & rescue_time <= time, "Y", "N"),
                             stringsAsFactors = FALSE)
   }
   out$adsl <- adsl
@@ -712,7 +776,6 @@ sim_external <- function(out, study) {
   attr(out[[key]], "adsl") <- out$adsl
   out
 }
-
 # Convert participant data to a balance result when a figure or table accepts either form.
 # Normalise an external-effect result for table and figure output.
 external_result <- function(x, study) {

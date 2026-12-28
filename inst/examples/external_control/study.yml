@@ -1,28 +1,29 @@
 # An invented trial. The sponsor, people and data do not exist.
 id: "DEMO-14"
-title: "A single-arm phase 2 trial of Product Q in adults with relapsed diffuse large B-cell lymphoma compared with a registry external control"
-short_title: "Product Q in relapsed diffuse large B-cell lymphoma"
+title: "An open-label, single-arm, multicentre phase 2 trial of Product Q injection in adults with pyoderma gangrenosum, compared with an external control from a cohort study"
+short_title: "Product Q injection in pyoderma gangrenosum"
 phase: "2"
 design: single_arm
-design_text: "Prospective single-arm trial compared with a prespecified registry external control cohort"
+design_text: "Open-label, prospective single-arm, multicentre trial compared with a prespecified external control cohort"
 primary_endpoint: binary
+comparison: superiority
 product_type: drug
 style: navy
-indication: "Relapsed diffuse large B-cell lymphoma after at least two systemic treatments"
-centres: "12 centres in 3 countries"
+indication: "Classic ulcerative pyoderma gangrenosum"
+centres: "8 centres in 2 countries"
 planned_period: "January 2027 to December 2029"
-duration: "up to 40 weeks (screening up to 4 weeks, treatment 24 weeks, follow-up 12 weeks)"
-confidentiality: "This document is confidential and belongs to Example Oncology. The trial is invented: the sponsor, products, people and data do not exist."
+duration: "up to 30 weeks (screening up to 2 weeks, treatment and follow-up 26 weeks)"
+confidentiality: "This document is confidential and belongs to Example Dermatology. The trial is invented: the sponsor, product, people and data do not exist."
 registry:
   EU CT number: "2099-000014-00-00 (invented)"
   ClinicalTrials.gov: "NCT00000014 (invented)"
 sponsor:
-  name: "Example Oncology"
+  name: "Example Dermatology"
   address: "14 Example Street, 1000 Exampletown"
 contacts:
   - role: Sponsor representative
     name: "Dr A. Example"
-    organisation: "Example Oncology"
+    organisation: "Example Dermatology"
     address: "14 Example Street, 1000 Exampletown"
     phone: "+00 000 000 14"
     email: "a.example@example.org"
@@ -43,12 +44,13 @@ contacts:
     organisation: "Example Monitoring"
     email: "e.trial@example.org"
 external_control:
-  source: "The Example Oncology lymphoma registry"
-  label: "Registry external control"
-  period: "January 2021 to December 2025"
-  treatment: "standard care recorded in the registry"
-  time_zero: "the date of first treatment after the registry eligibility assessment"
-  eligibility: "adults with relapsed diffuse large B-cell lymphoma after at least two systemic treatments, measurable disease, and no previous Product Q"
+  source: "Example PG Cohort Study"
+  label: "Example PG Cohort external control"
+  period: "January 2016 to December 2025"
+  treatment: "prednisolone or ciclosporin"
+  centres: "14 dermatology centres in 3 countries"
+  time_zero: "the first day of prednisolone or ciclosporin after the cohort eligibility assessment"
+  eligibility: "adults with classic ulcerative pyoderma gangrenosum and an ulcer of at least 2 cm\u00b2 who started prednisolone or ciclosporin"
   covariates:
     - id: AGE
       label: "Age (years)"
@@ -57,102 +59,172 @@ external_control:
       label: "Sex"
       type: category
       levels: [Female, Male]
-    - id: BMIBL
-      label: "Body-mass index"
+    - id: AREAULC
+      label: "Target ulcer area (cm\u00b2)"
       type: numeric
+    - id: DURULC
+      label: "Target ulcer duration (months)"
+      type: numeric
+    - id: IBD
+      label: "Inflammatory bowel disease"
+      type: yes_no
+    - id: EARLIER
+      label: "Earlier systemic treatment for pyoderma gangrenosum"
+      type: yes_no
   weighting: att
   trim: 0.05
   balance_threshold: 0.10
-
 arms:
   - id: A
-    label: "Product Q 200 mg"
-    product: "Product Q 200 mg tablets"
-    dose: "Two tablets once daily for 24 weeks"
-    route: "Oral"
+    label: "Product Q injection"
+    product: "Product Q injection"
+    dose: "400 mg subcutaneously at week 0, then 200 mg every 2 weeks to week 24"
+    route: "Subcutaneous"
 schema:
-  screening: "up to 4 weeks"
-  treatment: "24 weeks"
-  follow_up: "12 weeks"
+  screening: "up to 2 weeks"
+  treatment: "26 weeks"
+  follow_up: "26 weeks"
 objectives:
   - type: primary
-    objective: "To estimate the response rate with Product Q and compare it with the prespecified registry external control"
-    endpoint: "Complete or partial response at week 12, assessed by an independent review committee using Lugano 2014"
+    objective: "To estimate healing with Product Q and compare it with the prespecified external control"
+    endpoint: "Healing of the target ulcer by week 26, defined as complete re-epithelialisation confirmed on photographs by a central reader who does not know the cohort"
     estimand:
-      population: "Adults with relapsed diffuse large B-cell lymphoma who meet the harmonised eligibility criteria"
-      treatment: "Product Q 200 mg compared with the registry external control"
-      variable: "Response at week 12"
+      population: "Adults with classic ulcerative pyoderma gangrenosum and an ulcer of at least 2 cm\u00b2 who meet the harmonised criteria"
+      treatment: "Product Q injection compared with prednisolone or ciclosporin in the external cohort"
+      variable: "Healing of the target ulcer by week 26"
       intercurrent_events:
-        - event: "Discontinuation before week 12 without documented progression"
-          strategy: treatment policy
-          detail: "The participant remains in the denominator and is counted as not having a response unless a response was documented before discontinuation."
-      summary: "Risk difference and risk ratio after stabilized inverse-probability weighting"
+        - event: "Change of systemic treatment for lack of effect before week 26"
+          strategy: composite variable
+          detail: "The target ulcer is counted as not healed in both cohorts."
+      summary: "Difference in weighted healing proportions and ratio of weighted healing proportions"
   - type: secondary
-    objective: "To describe the duration of response and progression-free survival"
-    endpoint: "Time from first response to progression or death, and time from time zero to progression or death"
+    objective: "To compare healing by week 12"
+    endpoint: "Healing of the target ulcer by week 12, analysed with the primary method"
+  - type: secondary
+    objective: "To describe time to healing in the trial cohort"
+    endpoint: "Time from time zero to complete re-epithelialisation of the target ulcer"
+  - type: secondary
+    objective: "To describe change in ulcer area and pain in the trial cohort"
+    endpoint: "Change from time zero in target ulcer area and pain on a 0 to 10 scale"
   - type: safety
     objective: "To describe the safety of Product Q"
-    endpoint: "Adverse events, serious adverse events, laboratory values and vital signs during treatment and follow-up"
+    endpoint: "Adverse events, serious adverse events, laboratory values and vital signs in the trial cohort"
 inclusion:
   - "Age 18 years or older"
-  - "Diffuse large B-cell lymphoma confirmed by pathology"
-  - "Relapsed disease after at least two systemic treatments"
-  - "Measurable disease by Lugano 2014"
-  - "ECOG performance status 0 or 1"
-  - "Adequate organ function"
+  - "Classic ulcerative pyoderma gangrenosum confirmed by a dermatologist"
+  - "At least one ulcer with an area of at least 2 cm\u00b2 at time zero"
+  - "The target ulcer can be photographed at each planned assessment"
   - "Written informed consent before any trial procedure"
 exclusion:
-  - "Previous treatment with Product Q"
-  - "Primary central nervous system lymphoma"
-  - "Active infection requiring systemic treatment"
-  - "Another active malignancy requiring treatment"
+  - "Pyoderma gangrenosum that is not ulcerative"
+  - "A change in systemic treatment for pyoderma gangrenosum within the protocol-defined period before time zero"
+  - "Active infection needing systemic treatment at time zero"
+  - "Another active skin disease that prevents assessment of the target ulcer"
   - "Pregnancy or breast-feeding"
+  - "Participation in another trial with an investigational product within the protocol-defined period"
 sample_size:
   type: binary
-  external_n: 120
-  p_test: 0.58
-  p_external: 0.35
+  external_n: 240
+  p_test: 0.65
+  p_external: 0.45
   alpha: 0.05
   sides: 2
-  power: 0.90
+  power: 0.80
   dropout: 0.10
-  planned: 87
-  # Number of the external cohort divided by its effective number after weighting, estimated from earlier data of the source; 1 means that the weights lose nothing.
-  design_effect: 1
-  rationale: "The registry contains 120 eligible participants. A response rate of 58% in the trial cohort and 35% in the registry cohort is assumed. The calculation gives 78 evaluable trial participants; 87 are enrolled to allow for 10% without a week-12 response value."
+  planned:
+  design_effect: 1.5
+  rationale: "The calculation uses the prespecified external cohort size, design effect, endpoint proportions and dropout assumption."
 analysis_sets:
   - name: Screened set
-    definition: "All participants who signed informed consent."
+    definition: "All trial participants who signed informed consent."
     use: "Disposition"
-  - name: Trial analysis set
-    definition: "All enrolled participants in the trial cohort who meet the harmonised eligibility criteria and have the prespecified baseline covariates."
-    use: "Primary and secondary efficacy analyses"
+  - name: Trial full analysis set
+    definition: "All enrolled trial participants who meet the harmonised eligibility criteria and have all prespecified baseline covariates."
+    use: "Primary and secondary analyses"
   - name: External control analysis set
-    definition: "All registry participants who meet the harmonised eligibility criteria, have the same time zero, and have the prespecified baseline covariates."
+    definition: "All cohort records that meet the harmonised eligibility criteria, have the common time zero and have all prespecified baseline covariates."
     use: "Primary weighted comparison"
   - name: Safety set
     definition: "All trial-cohort participants who received at least one dose of Product Q."
     use: "Safety analyses"
-statistics: "The response rate is estimated in the trial cohort and in the registry external control after stabilized inverse-probability weighting from age, sex and body-mass index at the common time zero. The primary effect measures are the risk difference and risk ratio with 95% confidence intervals. Covariate balance uses absolute standardised differences with a threshold of 0.10. The outcome model, missing-data rule, overlap restriction, alternative weighting and E-value sensitivity analysis are given in the statistical analysis plan."
+statistics: "Healing is estimated in the trial cohort and in the external cohort after odds weighting from age, sex, target ulcer area, target ulcer duration, inflammatory bowel disease and earlier systemic treatment at the common time zero. Balance uses absolute standardised differences with a threshold of 0.10. The primary effect measures are the weighted difference in percentage points and ratio with 95% confidence intervals. The analysis leaves out propensity-score estimation uncertainty. The SAP prespecifies alternative weighting, trimming, an unweighted comparison and E-value sensitivity analyses."
+facts:
+  ulcer_area: "target ulcer area"
+  assessment_weeks: [6, 12, 26]
+  primary_week: 26
+  secondary_week: 12
+  pain_scale: 10
 milestones:
   database_lock: 2030-03-15
 schedule_notes:
-  - "Screening takes place within 28 days before the first dose. Visits after week 1 have a window of plus or minus 3 days."
-  - "Response at week 12 is assessed by the independent review committee without knowledge of the cohort weights."
-  - "Adverse events are recorded from informed consent until the end of follow-up."
+  - "Screening takes place within 14 days before the first dose. Trial assessments are at weeks 6, 12 and 26 with a window of plus or minus 3 days."
+  - "The external cohort has no trial visits. Records used are the eligibility assessment, the first systemic-treatment date and photographs at weeks 6, 12 and 26."
+  - "Adverse events are recorded from informed consent until the end of follow-up in the trial cohort."
 documents:
   protocol:
     version: "1.0"
-    date: "2027-01-05"
-    status: "Final"
-    title: "Clinical Trial Protocol"
+    date: 2027-01-05
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2026-10-12
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2027-01-05
+        author: "C. Demo"
+        changes: "External-control data source and assessment plan added; first final version"
+    signatures:
+      - role: Sponsor representative
+        name: "Dr A. Example"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Trial statistician
+        name: "C. Demo"
   sap:
     version: "1.0"
-    date: "2027-01-05"
-    status: "Final"
-    title: "Statistical Analysis Plan"
+    date: 2027-02-01
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2026-12-10
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2027-02-01
+        author: "C. Demo"
+        changes: "Weighting, overlap checks, missing-data rules and sensitivity analyses added"
+    signatures:
+      - role: Trial statistician
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
   report:
-    version: "1.0"
-    date: "2030-03-20"
-    status: "Final"
     title: "Clinical Study Report"
+    version: "1.0"
+    date: 2030-03-20
+    status: "Final (invented example)"
+    history:
+      - version: "0.1"
+        date: 2030-02-14
+        author: "C. Demo"
+        changes: First draft
+      - version: "1.0"
+        date: 2030-03-20
+        author: "C. Demo"
+        changes: "Database-lock results and sensitivity analyses added"
+    signatures:
+      - role: Trial statistician
+        name: "C. Demo"
+      - role: Principal investigator
+        name: "Prof. B. Sample"
+      - role: Sponsor representative
+        name: "Dr A. Example"
+abbreviations:
+  ATT: Average treatment effect in the treated
+  E-value: E-value for unmeasured confounding
+  IBD: Inflammatory bowel disease
+  PG: Pyoderma gangrenosum
+  PS: Propensity score

@@ -1,14 +1,15 @@
-Activity,Screening,Week 1,Week 4,Week 8,Week 12,Week 16,Week 24,Follow-up week 12
-Visit number,1,2,3,4,5,6,7,8
-Eligibility and consent,X,,,,,,,
-Informed consent,X,,,,,,,
-Inclusion and exclusion criteria,X,,,,,,,
-Demographic data and medical history,X,,,,,,,
-Baseline covariates for weighting,X,,,,,,,
-Product Q dispensing,,X,X,X,X,X,X,
-Disease assessment,,,X,X,X,X,X,,
-Independent review committee response assessment,,,,,X,,,
-Laboratory tests,X,X,X,X,X,X,X,
-Vital signs,X,X,X,X,X,X,X,X
-Adverse events,X,X,X,X,X,X,X,X
-Concomitant medication,X,X,X,X,X,X,X,X
+Activity,Screening,Week 0,Week 6,Week 12,Week 26,Follow-up
+Visit number,1,2,3,4,5,6
+Eligibility and consent,X,,,,,
+Informed consent,X,,,,,
+Inclusion and exclusion criteria,X,,,,,
+Demographic data and medical history,X,,,,,
+Baseline covariates for weighting,X,,,,,
+Product Q injection,,X,X,X,X,
+Target ulcer photograph,,X,X,X,X,
+Central reader assessment,,,X,X,X,
+Ulcer area and pain score,,X,X,X,X,
+Laboratory tests,X,X,X,X,X,
+Vital signs,X,X,X,X,X,
+Adverse events,X,X,X,X,X,
+Concomitant medication,X,X,X,X,X

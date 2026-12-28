@@ -238,7 +238,7 @@ Each participant receives both treatments at the same time, one on each of `r st
 There is no control group and no randomisation; the result is compared with a fixed rate, the performance goal.
 <!-- end -->
 <!-- if: external_control -->
-Participants are not assigned by chance. The trial cohort is compared with an external control: people of `r study$external_control$source` who started `r study$external_control$treatment` in `r study$external_control$period` and meet the criteria of the trial.
+Participants are not assigned by chance. The trial cohort is compared with an external control: people of the `r study$external_control$source` who started `r study$external_control$treatment` in `r study$external_control$period` and meet the criteria of the trial.
 <!-- end -->
 The trial is conducted in `r study$centres`. The planned duration for one participant is `r study$duration`. The trial ends with the last visit of the last participant [or: other definition].
 
@@ -553,7 +553,7 @@ ICH E9 2.3.1. Say who sees which results while the trial is running. If the cent
 <!-- if: external_control -->
 ## Enrolment {#enrolment}
 
-The trial cohort is enrolled after the eligibility criteria are applied. Every screened person is recorded with the reason for non-enrolment. The external cohort is selected from `r study$external_control$source`; records are retained with the reason for each exclusion from the trial criteria.
+The trial cohort is enrolled after the eligibility criteria are applied. Every screened person is recorded with the reason for non-enrolment. The external cohort is selected from the `r study$external_control$source`; records are retained with the reason for each exclusion from the trial criteria.
 
 ## Open treatment
 

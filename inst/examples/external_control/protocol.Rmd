@@ -6,7 +6,6 @@ bibliography: references.bib
 link-citations: true
 ---
 
-<!-- Protocol of the invented trial DEMO-14. -->
 
 ```{r setup, include=FALSE}
 library(trialdown)
@@ -27,7 +26,7 @@ contacts_table()
 
 # Signatures {.unnumbered}
 
-The undersigned have read this protocol and approve it. They will conduct the trial in accordance with it and with the applicable law.
+The undersigned approve this protocol and will conduct the trial in accordance with it, Good Clinical Practice and applicable law.
 
 ```{r signatures}
 signature_page()
@@ -47,71 +46,339 @@ version_history()
 synopsis_table()
 ```
 
+
+\newpage
+
+# Contents {.unnumbered .unlisted}
+
+
+# Abbreviations {.unnumbered}
+
+```{r abbreviations}
+abbreviation_table()
+```
+
+\newpage
+
 # Background
 
-Product Q is being studied in adults with relapsed diffuse large B-cell lymphoma after at least two systemic treatments. The clinical need and earlier evidence are described in the investigator brochure.
+This protocol concerns adults with classic ulcerative pyoderma gangrenosum and compares Product Q with a prespecified external cohort using the same clinical endpoint.
 
-The external control is the Example Oncology lymphoma registry, version 4.2. It was selected before this trial's outcomes were reviewed. The eligibility criteria are harmonised between the two cohorts.
+## Disease and need for the trial
 
-# Objectives and endpoints
+Pyoderma gangrenosum is an inflammatory skin disease with painful ulcers that can enlarge and heal slowly. Classic ulcerative disease is the population of this protocol. Systemic treatment is used when wound care alone is not enough, but evidence for a new systemic option remains limited.
+
+
+## Previous data
+
+Product Q is invented for this example. An invented phase 1 study in healthy adults tested single and repeated subcutaneous doses and selected the regimen; injection-site reactions were the most frequent adverse event. Human safety data are limited to that study.
+
+## Benefits and risks
+
+Participants may have complete healing of the target ulcer and may benefit from standard wound care. Product Q may cause injection-site reactions or other unexpected effects; human safety data are limited to the invented phase 1 study. The investigator checks eligibility, records adverse events, reviews laboratory values and vital signs, and can stop Product Q for safety.
+
+
+## Reasons for the design and the external control
+
+Pyoderma gangrenosum is rare, so a concurrent comparison with standard systemic treatment would be slow. The Example PG Cohort Study is a prospective cohort at `r study$external_control$centres`. Its records cover `r study$external_control$period` and include people who started `r study$external_control$treatment`. It used the same disease definition, target-ulcer threshold, treatment line and photograph-based assessment. The six baseline covariates were collected at the common time zero. The comparison estimates an adjusted association in the trial-cohort population but cannot remove unmeasured differences or prove identical assessment.
+
+
+# Details of the trial
+
+This section defines the trial cohort, the external cohort and the prespecified comparison.
+
+## Objectives, endpoints and estimands
 
 ```{r objectives, tab.id="tbl-objectives", tab.cap="Objectives and endpoints"}
 objectives_table()
 ```
 
-```{r estimand, tab.id="tbl-estimand", tab.cap="Primary estimand"}
+Table \@ref(tab:tbl-estimand) states precisely what is to be estimated for the primary objective.
+
+```{r estimand, tab.id="tbl-estimand", tab.cap="Estimand of the primary objective"}
 estimand_table()
 ```
 
-# Design
 
-This is a prospective single-arm trial compared with a prespecified external control cohort. The common time zero is the date of first treatment after the registry eligibility assessment. The external cohort is not randomised in this study.
+## Design
 
-```{r fig-schema, fig.cap="Design of the trial and external control"}
+`r study$design_text`.
+Participants are not assigned by chance. The trial cohort is compared with an external control: people of the `r study$external_control$source` who started `r study$external_control$treatment` in `r study$external_control$period` and meet the criteria of the trial.
+The trial ends after the last planned assessment and database lock.
+
+```{r fig-schema, fig.cap="Design of the trial"}
 fig_schema()
 ```
 
-# Study population
+## Study population
 
-Participants meet the same eligibility criteria in both cohorts.
+Adults are recruited at the trial centres after consent and eligibility review. The external cohort is obtained from the `r study$external_control$source` and screened against the same disease, ulcer and follow-up criteria.
 
-## Inclusion criteria
+### Inclusion criteria
+
+Participants must meet all of the following criteria:
 
 `r eligibility_list("inclusion")`
 
-## Exclusion criteria
+### Exclusion criteria
+
+Participants who meet any of the following criteria are not included:
 
 `r eligibility_list("exclusion")`
 
-# Study procedures
 
-Participants take two Product Q 100 mg tablets once daily for 24 weeks. Disease assessments occur at weeks 4, 8, 12, 16 and 24. An independent review committee assesses response at week 12.
+### Contraception and restrictions
+
+Participants use highly effective contraception during treatment and for 8 weeks after the last dose, as required by the investigator's brochure. The protocol imposes no food, alcohol or exercise restriction.
+
+### Screening failures
+
+Participants who sign consent but are not enrolled are screening failures. The reason, demographic data and any serious adverse event are recorded. A failed screen can be repeated only after the investigator confirms that the reason has resolved.
+
+## Trial procedures
+
+At screening, the investigator confirms consent, eligibility, medical history, the target ulcer and baseline covariates. Product Q is given with standard wound care from time zero. At the planned assessments, the site photographs the ulcer and records healing, ulcer area, pain, safety, laboratory values, vital signs and medication.
 
 ```{r schedule, tab.id="tbl-schedule", tab.cap="Schedule of assessments"}
 schedule_table("schedule.csv", orientation = "portrait")
 ```
 
-# Sample size
+
+## Assessments
+
+Assessments use the same endpoint definition, time zero and follow-up window in the trial and external cohorts.
+
+### Efficacy
+
+The primary endpoint is complete re-epithelialisation of the target ulcer at week `r study$facts$primary_week`. A central reader confirms the status from photographs and does not know the cohort. Healing at week `r study$facts$secondary_week` uses the same definition. The trial cohort also has ulcer-area, pain and time-to-healing assessments. Pain is recorded for the target ulcer over the past 24 hours on a numeric rating scale from 0 (no pain) to 10 (worst pain imaginable).
+
+### Safety
+
+Adverse events are recorded as described in section \@ref(ae). Physical examination, vital signs and the laboratory tests in the appendix are performed at scheduled visits. The investigator judges each value outside the reference range as clinically significant or not.
+
+
+# Investigational products
+
+Product Q is given to the trial cohort. External exposure is the prednisolone or ciclosporin recorded at its time zero.
+
+## Description and dose
+
+```{r arms, tab.id="tbl-arms", tab.cap="Investigational products"}
+arms_table()
+```
+
+Product Q is supplied as an injectable solution for subcutaneous use. The regimen is `r study$arms[[1]]$dose`. Standard wound care continues during follow-up.
+
+## Packaging, labelling and storage
+
+Example Dermatology supplies labelled Product Q to each trial centre under the approved clinical-trial procedures.
+Staff store Product Q at 2 to 8 °C, protected from light, in a restricted-access area, and record storage excursions.
+
+## Accountability
+
+The investigator records product received, dispensed, returned and destroyed. Unused product is returned or destroyed after sponsor approval.
+
+## Enrolment {#enrolment}
+
+The trial cohort is enrolled after the eligibility criteria are applied. Every screened person is recorded with the reason for non-enrolment. The external cohort is selected from the `r study$external_control$source`; records are retained with the reason for each exclusion from the trial criteria.
+
+## Open treatment
+
+The trial is open-label. The investigator confirms trial eligibility, and the external data manager links eligible source records using the prespecified time zero and participant identifier. The covariates, propensity model, weights and balance threshold are fixed before external outcomes are linked.
+
+
+## Compliance
+
+The site records each Product Q administration and reviews missed or delayed administrations at every visit. The investigator classifies compliance before the analysis sets are finalised.
+
+# Concomitant medication
+
+Medication from the eligibility assessment through the last planned assessment is recorded with substance, dose, reason and dates.
+
+## Permitted medication
+
+Standard wound care and stable medication for other conditions are permitted when the investigator considers them safe.
+
+## Prohibited medication
+
+Investigational products other than Product Q and systemic treatment for pyoderma gangrenosum outside the protocol are not permitted in the trial cohort.
+
+## Rescue medication
+
+A systemic-treatment change for lack of effect is recorded with its date, reason and product. Assessments continue when possible. A change before the primary assessment counts as not healed in either cohort.
+
+
+# Completion, discontinuation and withdrawal {#withdrawal}
+
+A participant completes the trial with the last planned visit. Two situations are kept apart:
+
+- **Discontinuation of treatment.** The participant stops the product but stays in the trial, and the visits continue as planned.
+- **Withdrawal from the trial.** The participant withdraws consent or cannot be followed. A final examination is offered.
+
+Product Q is stopped if the participant requests it, if safety requires it, or if the investigator considers continued exposure inappropriate. The reason and date are recorded. Participants who withdraw are not replaced.
+
+The sponsor may stop the trial or close a centre for safety, regulatory or operational reasons. Investigators, ethics committees and authorities are informed.
+
+
+# Adverse events {#ae}
+
+Safety events are collected and analysed in the trial cohort only because the external source supplies no safety data.
+
+## Definitions
+
+An **adverse event (AE)** is any untoward medical occurrence after Product Q exposure, whether or not it is related to Product Q. A clinically significant laboratory value is an AE.
+
+An **adverse drug reaction** is an AE for which a causal relation to Product Q is reasonably possible.
+
+A **serious adverse event (SAE)** is an AE that causes death, is life-threatening, requires or prolongs hospitalisation, causes persistent disability or is a congenital anomaly.
+
+- results in death,
+- is life-threatening,
+- requires or prolongs a stay in hospital,
+- results in persistent or significant disability or incapacity, or
+- is a congenital anomaly or birth defect.
+
+Other important medical events may be judged serious if they put the participant at risk or need treatment to prevent one of these outcomes.
+
+A suspected unexpected serious adverse reaction is a serious adverse reaction that is not consistent with the current Product Q reference safety information.
+
+No adverse event of special interest is prespecified for this invented product.
+
+## Severity and causality
+
+The investigator grades the severity as
+
+- **mild**: noticed, but daily activities are not affected;
+- **moderate**: daily activities are affected;
+- **severe**: daily activities are not possible.
+
+The causal relationship with Product Q is judged as related when a reasonable possibility exists that Product Q caused the event and not related otherwise.
+
+## Recording
+
+Adverse events are recorded from consent through the last planned assessment. At each visit the participant is asked about health since the previous visit. Diagnosis, onset, end, severity, causality, seriousness, action and outcome are recorded. An ongoing event is followed until it resolves or stabilises.
+
+## Reporting of serious adverse events
+
+The investigator reports every SAE to the sponsor without delay and supplies further information when available.
+
+The sponsor reports suspected unexpected serious reactions through the applicable regulatory system and informs investigators and ethics committees as required by law.
+
+
+## Pregnancy
+
+A pregnancy in a participant is reported to the sponsor without delay. Product Q is stopped, and the pregnancy is followed to its outcome.
+
+# Data management
+
+Data are entered by the centres into an electronic case report form (eCRF). Automatic checks and data-manager review generate queries; each answer and change has a time, person and reason.
+
+Participants are identified by a number. The list that links numbers and names stays at the centre.
+
+Medical history and adverse events are coded with the Medical Dictionary for Regulatory Activities (MedDRA), medication with the WHO Drug Dictionary; the versions are given in the data management plan (DMP).
+
+The database is locked after all questions are answered, coding is complete, serious adverse events agree with the safety database, and deviations have been classified.
+
+
+# Quality control and monitoring
+
+Example Dermatology monitors the trial under a risk-based monitoring plan.
+
+A deviation from the protocol is recorded with its reason. A deviation is allowed without prior approval only to remove an immediate hazard to a participant. Serious breaches are reported as the law requires.
+
+No independent data monitoring committee is planned because no interim analysis is planned.
+
+
+# Statistics
+
+The statistical analysis plan (SAP) is signed before the first participant receives Product Q and before any external outcome is linked to a covariate.
+
+## Sample size
 
 `r sample_size_text()`
 
 
-# Analysis sets
+## Analysis sets
 
 ```{r sets, tab.id="tbl-sets", tab.cap="Analysis sets"}
 analysis_sets_table()
 ```
 
-The trial and registry analysis sets require the harmonised eligibility criteria, the common time zero, and the three prespecified baseline covariates.
+The full analysis set is the trial cohort that meets the criteria and has the covariates needed for the model, together with external records that meet the same criteria and have those covariates. The safety set is the trial cohort only. The external cohort has no safety data in this analysis.
 
-# Safety
+## Primary analysis
 
-Adverse events are recorded from informed consent until the end of follow-up. Safety analyses use the trial cohort.
+The primary analysis estimates the effect of Product Q against `r study$external_control$treatment` in the population of the trial cohort. The propensity model uses the covariates fixed before any outcome is linked. Each trial participant has weight 1. Each external record has weight e/(1 - e), where e is its estimated propensity score, scaled to sum to the number of external records.
+The binary endpoint uses weighted healing proportions, their difference in percentage points and their ratio.
+The sandwich variances leave out uncertainty in the estimated propensity scores.
 
-# Data handling
+The two-sided hypothesis is tested at the `r fmt_num(100 * sample_size(study)$alpha, 0)`% level. The unweighted comparison is shown and labelled as unweighted.
 
-Baseline covariates and response assessments are checked against source records. The source version and the data-extraction date are recorded with the analysis data.
+## Sensitivity analyses
 
-# References
+Overlap weights, trimming at `r study$external_control$trim`, and the unweighted comparison are reported. Missing primary outcomes are counted as not healed. The E-value describes the confounding strength needed to explain the estimate and the confidence limit nearer the null.
 
-<!---BLOCK_BIBLIOGRAPHY--->
+## Safety
+
+AEs are summarised in the trial safety set with participant counts, percentages and event counts. Laboratory values and vital signs are summarised by scheduled visit, including change from baseline where defined. No safety comparison with the external cohort is made.
+
+## Interim analysis {#interim-analysis}
+
+No interim analysis is planned. The database is locked after follow-up and data review are complete.
+
+
+# Ethics and regulatory aspects
+
+The external data source, linkage and privacy safeguards are described in the ethics and regulatory submission.
+
+## Applicable rules
+
+The trial follows this protocol, the Declaration of Helsinki, Good Clinical Practice and applicable national law.
+
+## Approval and amendments
+
+The trial starts after the approval of the competent authorities and the ethics committees. Substantial changes to the protocol need their approval before they are applied, except where an immediate hazard has to be removed. All changes are listed in the version history.
+
+## Informed consent
+
+The investigator explains the trial in plain language and writing, allows questions and obtains written consent before any trial procedure. Participants can withdraw without a reason or loss of appropriate care.
+
+## Data protection
+
+Personal data are processed under Regulation (EU) 2016/679, and participants are identified in the study data by participant numbers only. The cohort study transfers pseudonymised records under a data-use agreement and keeps the key.
+
+## Insurance and compensation
+
+Example Dermatology maintains insurance for trial-related harm under approved clinical-trial arrangements. Consent information states the arrangements for reasonable participant expenses.
+
+## Registration, publication and data sharing
+
+The trial is registered before the first participant is enrolled in both registries: `r paste(paste(names(study$registry), unlist(study$registry), sep = ": "), collapse = "; ")`. Both numbers are invented. The results are published in both registries within 12 months of the end of the trial and submitted to a journal whatever they are. The protocol, SAP and simulated data are retained with the package.
+
+## Records
+
+The sponsor and centres keep essential records for the period required by applicable law.
+
+
+# References {.unnumbered}
+
+
+::: {#refs}
+:::
+
+# Laboratory tests {.appendix}
+
+```{r laboratory, tab.id="tbl-laboratory", tab.cap="Laboratory tests"}
+text_table(widths = c(1.5, 5), "
+Group | Tests
+Haematology | Haemoglobin, haematocrit, erythrocytes, leucocytes with differential count, platelets
+Chemistry | Sodium, potassium, creatinine, urea, bilirubin, ALT, AST, GGT, alkaline phosphatase, albumin, glucose
+Urinalysis | pH, protein, glucose, blood, leucocytes, nitrite
+Pregnancy | Serum or urine pregnancy test when clinically indicated
+Other | None prespecified
+")
+```
+
+# Scales and questionnaires {.appendix}
+
+No questionnaire is used. The target-ulcer pain rating runs from 0 for no pain to 10 for the worst pain imaginable and recalls the previous 24 hours. It is recorded at weeks 0, 6, 12 and 26.
