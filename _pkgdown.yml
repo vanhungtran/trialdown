@@ -127,6 +127,24 @@ reference:
   - accuracy
   - tlf_accuracy
 
+- title: External control
+  desc: A single-arm trial compared with an external control. Propensity scores and weights, the balance of the baseline covariates, the weighted comparison of the endpoints and the E-value, with their tables and figures.
+  contents:
+  - external_covariates
+  - external_labels
+  - external_number
+  - external_weights
+  - external_balance
+  - external_effect
+  - external_evalue
+  - tlf_external_sources
+  - tlf_external_balance
+  - tlf_external_effect
+  - tlf_external_evalue
+  - fig_external_overlap
+  - fig_external_balance
+  - fig_external_effect
+
 - title: Data of the report
   desc: Simulated data to try the report, and your own data sets.
   contents:
