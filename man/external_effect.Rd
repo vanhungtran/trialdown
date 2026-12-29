@@ -50,5 +50,8 @@ uncertainty of the estimated propensity scores.
 study <- read_study(example_study("external_control"))
 d <- example_trial_data(study)
 fas <- d$adsl[d$adsl$FASFL == "Y", ]
-external_effect(d$adeff[d$adeff$USUBJID \%in\% fas$USUBJID, ], fas)$contrast
+# one row per participant: the primary endpoint, at the last visit
+week <- max(d$adeff$AVISITN)
+last <- d$adeff[d$adeff$AVISITN == week & d$adeff$USUBJID \%in\% fas$USUBJID, ]
+external_effect(last, fas)$contrast
 }

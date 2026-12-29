@@ -380,6 +380,8 @@ tlf_survival <- function(data = NULL, time = "AVAL", censor = "CNSR", arm = "TRT
 #' @param least Fewest participants of an arm for which a curve is drawn.
 #' @param medians Draw dashed lines at the median of each curve? With `NULL` they are drawn
 #'   if they stand far enough apart to be read.
+#' @param weights Name of a column of `data` with a weight for each participant, for
+#'   weighted curves such as those of an external control; `NULL` draws unweighted curves.
 #' @return A ggplot. [fig_height()] gives the height that suits it.
 #' @export
 #' @examples

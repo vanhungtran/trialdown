@@ -318,7 +318,10 @@ robust_wls <- function(formula, data, w) {
 #' study <- read_study(example_study("external_control"))
 #' d <- example_trial_data(study)
 #' fas <- d$adsl[d$adsl$FASFL == "Y", ]
-#' external_effect(d$adeff[d$adeff$USUBJID %in% fas$USUBJID, ], fas)$contrast
+#' # one row per participant: the primary endpoint, at the last visit
+#' week <- max(d$adeff$AVISITN)
+#' last <- d$adeff[d$adeff$AVISITN == week & d$adeff$USUBJID %in% fas$USUBJID, ]
+#' external_effect(last, fas)$contrast
 external_effect <- function(data, adsl, study = current_study(), method = NULL, trim = NULL, level = 0.95) {
   type <- primary_type(study)
   value <- if (type == "time_to_event") "AVAL" else if (type == "binary") "AVAL" else "CHG"

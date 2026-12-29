@@ -40,6 +40,9 @@ time if not given.}
 \item{medians}{Draw dashed lines at the median of each curve? With \code{NULL} they are drawn
 if they stand far enough apart to be read.}
 
+\item{weights}{Name of a column of \code{data} with a weight for each participant, for
+weighted curves such as those of an external control; \code{NULL} draws unweighted curves.}
+
 \item{study}{The study to use.}
 }
 \value{
